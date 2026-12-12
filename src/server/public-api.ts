@@ -32,6 +32,7 @@ type ProposalRow = {
   is_sample: boolean;
   created_at: string | Date;
   backers: number;
+  proposer_name?: string | null;
 };
 
 type AssemblyItemRow = {
@@ -228,9 +229,11 @@ async function getProposal(request: Request) {
   const rows = await db.query<ProposalRow>(`
     SELECT p.id, p.society_id, s.name AS society_name, p.title, p.summary, p.rationale,
            p.sources, p.status, p.threshold, p.threshold_note, p.is_sample, p.created_at,
+           m.name AS proposer_name,
            (SELECT count(*)::int FROM backing b WHERE b.proposal_id = p.id) AS backers
     FROM proposal p
     JOIN society s ON s.id = p.society_id
+    LEFT JOIN member m ON m.id = p.proposer_id
     WHERE p.id = $1
     LIMIT 1
   `, [id]);
@@ -269,6 +272,7 @@ async function getProposal(request: Request) {
       isSample: proposal.is_sample,
       backers: proposal.backers,
       namedBackers: named.map(row => row.name ?? 'Membru'),
+      proposerName: proposal.proposer_name ?? 'Membru',
       myBacking,
       myNamed,
       createdAt: iso(proposal.created_at),

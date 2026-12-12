@@ -26,6 +26,7 @@ type Proposal = {
   isSample: boolean;
   backers: number;
   namedBackers: string[];
+  proposerName: string;
   myBacking: boolean | null;
   myNamed: boolean | null;
   createdAt: string;
@@ -131,10 +132,14 @@ export default function ProposalDetailPage({id}: {id: string}) {
         await navigator.share({title: proposal?.title ?? 'Propunere Quorum', url});
         return;
       }
-      await navigator.clipboard.writeText(url);
-      setNotice('Linkul propunerii a fost copiat.');
+      try {
+        await navigator.clipboard.writeText(url);
+        setNotice('Linkul propunerii a fost copiat.');
+      } catch {
+        window.open(`https://wa.me/?text=${encodeURIComponent(`${proposal?.title ?? 'Propunere Quorum'} — ${url}`)}`, '_blank', 'noopener,noreferrer');
+      }
     } catch {
-      // The share sheet was dismissed or the clipboard is unavailable.
+      // The share sheet was dismissed.
     }
   }
 
@@ -183,10 +188,11 @@ export default function ProposalDetailPage({id}: {id: string}) {
 
       <Card padding={6}>
         <VStack gap={5} hAlign="start" width="100%">
-          <HStack gap={2} wrap="wrap">
+          <HStack gap={2} wrap="wrap" vAlign="center">
             <Badge label={statusLabels[proposal.status] ?? proposal.status} variant={isOpen ? 'info' : 'neutral'} />
             <Badge label={proposal.society.name} variant="neutral" />
             {proposal.isSample && <Badge label="Demonstrativ" variant="warning" />}
+            <Text type="label" color="secondary">Propusă de {proposal.proposerName}</Text>
           </HStack>
 
           <VStack gap={2} hAlign="start">
@@ -229,6 +235,11 @@ export default function ProposalDetailPage({id}: {id: string}) {
             </VStack>
           </HStack>
           {proposal.thresholdNote && <Text type="label" color="secondary">{proposal.thresholdNote}</Text>}
+          <Text as="p" color="secondary">
+            {proposal.threshold
+              ? `La ${proposal.threshold} susțineri, propunerea poate fi pregătită pentru depunere. Quorum pregătește documentele, dar nu le depune în locul tău.`
+              : 'Pragul se confirmă din statutul societății. Până atunci, susținerile arată sprijinul pentru idee, nu declanșează o procedură oficială.'}
+          </Text>
 
           {isOpen && (
             isSignedIn ? (
