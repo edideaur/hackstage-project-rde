@@ -1,10 +1,11 @@
 import './sentry/backend';
-import {authIPHeader, createAuth} from './auth-server';
+import {authIPHeader, createAuth, isLocalDemo} from './auth-server';
 import {galleryAssets} from './gallery-data';
 import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, workspacePath} from './gallery-navigation';
 import index from './index.html';
 import {adminPath, membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
 import {createAdminRoutes} from './src/server/admin-api';
+import {createAuthTwoFactorRoutes} from './src/server/admin-2fa';
 import {askApiRoutes} from './src/server/ask-api';
 import {hashIp, logAudit} from './src/server/audit';
 import {demoStatus} from './src/server/demo-mode';
@@ -129,7 +130,7 @@ const server = Bun.serve({
     ...engineDemoApiRoutes,
     ...pushApiRoutes,
     ...emailApiRoutes,
-    ...createAdminRoutes(auth),
+    ...createAdminRoutes(auth, {enforceTwoFactor: !isLocalDemo(hostname, development)}),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
       GET: async request => {
@@ -142,6 +143,7 @@ const server = Bun.serve({
     '/api/auth/get-session': {GET: authRequest},
     '/api/auth/sign-in/email': {POST: signInRequest},
     '/api/auth/sign-out': {POST: authRequest},
+    ...createAuthTwoFactorRoutes(auth),
     ...assetRoutes,
     ...productRoutes,
     ...quorumRoutes,
