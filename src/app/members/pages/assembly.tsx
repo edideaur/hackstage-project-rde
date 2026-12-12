@@ -26,11 +26,18 @@ type AgendaItem = {
   title: string;
   summary: string;
   summaryLong: string;
+  isPreGenerated?: boolean;
   impact: {performer: string | null; songwriter: string | null; producer: string | null};
   citations: Citation[];
   sourceUrl: string | null;
   counts: {for: number | null; against: number | null; abstain: number | null; total: number};
   myChoice: 'for' | 'against' | 'abstain' | null;
+};
+
+type DemoInfo = {
+  mode: boolean;
+  label: string;
+  preGeneratedLabel: string;
 };
 
 type Assembly = {
@@ -69,6 +76,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
   const {isSignedIn} = useMemberSession();
   const [assembly, setAssembly] = useState<Assembly | null>(null);
   const [agenda, setAgenda] = useState<AgendaItem[]>([]);
+  const [demo, setDemo] = useState<DemoInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [perspective, setPerspective] = useState<Perspective>('performer');
@@ -81,12 +89,13 @@ export default function AssemblyDetailPage({id}: {id: string}) {
       .then(async response => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.message ?? 'Adunarea nu a putut fi încărcată.');
-        return data as {assembly: Assembly; agenda: AgendaItem[]};
+        return data as {assembly: Assembly; agenda: AgendaItem[]; demo?: DemoInfo};
       })
       .then(data => {
         if (!active) return;
         setAssembly(data.assembly);
         setAgenda(data.agenda);
+        setDemo(data.demo ?? null);
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : 'Adunarea nu a putut fi încărcată.');
@@ -186,6 +195,13 @@ export default function AssemblyDetailPage({id}: {id: string}) {
           description="Punctele sunt extrase din documente publice, dar nu reprezintă încă o convocare oficială. Data adunării este de confirmat."
         />
       )}
+      {demo?.mode && (
+        <Banner
+          status="info"
+          title={demo.label}
+          description="Rezumatele și răspunsurile acestei demonstrații sunt pre-generate din documentul public și funcționează fără internet. Verifică întotdeauna sursa."
+        />
+      )}
       {error && <Banner status="error" title={error} />}
 
       <Card padding={5} variant="muted">
@@ -241,6 +257,9 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                 <HStack gap={2} vAlign="center" wrap="wrap">
                   <Badge label={`Punctul ${item.order}`} variant="neutral" />
                   <Badge label="Rezumat verificat" variant="success" />
+                  {item.isPreGenerated && (
+                    <Badge label={demo?.preGeneratedLabel ?? 'Pre-generat pentru demo'} variant="neutral" />
+                  )}
                 </HStack>
                 <Text size="lg" weight="semibold">{item.title}</Text>
                 <Text as="p">{item.summary}</Text>

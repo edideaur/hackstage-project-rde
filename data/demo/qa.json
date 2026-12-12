@@ -1,0 +1,163 @@
+{
+  "generatedAt": "2026-12-12T14:37:07.782Z",
+  "generatedBy": "scripts/precache-demo.ts",
+  "questions": [
+    {
+      "aliases": [
+        "ce raportează producătorii despre youtube",
+        "ce conține raportul youtube",
+        "ce date raportează producătorul"
+      ],
+      "answer": "Documentul spune că fiecare producător raportează trimestrial, în format tabelar, veniturile nete și vizualizările obținute din sursa YouTube. Raportul conține cel puțin titlul, numele interpretului, codul ISRC, venitul net în RON și numărul de vizualizări.",
+      "cached": true,
+      "citations": [
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 12,
+          "quote": "Fiecare producător va raporta trimestrial, în format tabelar, veniturile nete și vizualizările obținute din sursa YouTube.",
+          "section": "3.5.5",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=12"
+        },
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 12,
+          "quote": "acestea vor conține cel puțin informații conform tabelului",
+          "section": "3.5.7",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=12"
+        }
+      ],
+      "id": "qa-youtube-reporting",
+      "question": "Ce trebuie să raporteze un producător despre YouTube?"
+    },
+    {
+      "aliases": [
+        "cât timp are producătorul pentru raport",
+        "termenul raportului trimestrial",
+        "când se depune raportul youtube"
+      ],
+      "answer": "Termenul de comunicare al rapoartelor este de 45 de zile de la încheierea trimestrului. Rapoartele sunt supuse auditului.",
+      "cached": true,
+      "citations": [
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 12,
+          "quote": "Termenul de comunicare al acestor rapoarte este de 45 de zile de la încheierea trimestrului.",
+          "section": "3.5.13",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=12"
+        },
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 12,
+          "quote": "Rapoartele sunt supuse auditului.",
+          "section": "3.5.15",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=12"
+        }
+      ],
+      "id": "qa-reporting-deadline",
+      "question": "Care este termenul pentru raportarea trimestrială YouTube?"
+    },
+    {
+      "aliases": [
+        "ce platforme digitale contează",
+        "de ce doar youtube",
+        "ce surse digitale folosește upfr"
+      ],
+      "answer": "Sursele digitale luate în considerare în cadrul procesului de repartiție se limitează exclusiv la YouTube. Alte platforme nu sunt o sursă acceptată prin această politică.",
+      "cached": true,
+      "citations": [
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 11,
+          "quote": "Sursele digitale luate în considerare în cadrul procesului de repartiție se limitează exclusiv la YouTube.",
+          "section": "3.5.2",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=11"
+        }
+      ],
+      "id": "qa-digital-sources",
+      "question": "Ce surse digitale sunt luate în calcul la repartizare?"
+    },
+    {
+      "aliases": [
+        "cum se împart banii din copia privată",
+        "ce procent are youtube din copia privată",
+        "repartizarea copiei private"
+      ],
+      "answer": "Pentru copie privată, 20,04% se repartizează proporțional cu durata fonogramelor din playlisturile radio, ponderată cu audiența măsurată, iar 22,83% după playlisturile TV. Partea de 57,13% se repartizează conform influenței ascultării fonogramelor din sursa YouTube.",
+      "cached": true,
+      "citations": [
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 13,
+          "quote": "20,04% se repartizează proporțional cu durata fonogramelor identificate din playlisturile radio",
+          "section": "4.1.1 a",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=13"
+        },
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 13,
+          "quote": "22,83% se repartizează proporțional cu durata fonogramelor identificate din playlisturile tv",
+          "section": "4.1.1 b",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=13"
+        },
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 13,
+          "quote": "57,13% se repartizează conform influenței ascultării fonogramelor din sursa YouTube.",
+          "section": "4.1.1 c",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=13"
+        }
+      ],
+      "id": "qa-private-copy",
+      "question": "Cum se împarte suma pentru copie privată?"
+    },
+    {
+      "aliases": [
+        "sume nerevendicate",
+        "ce se întâmplă cu banii nerevendicați",
+        "cât timp se păstrează sumele nerevendicate"
+      ],
+      "answer": "Sumele nerevendicate se păstrează maximum 3 ani de la data notificării, în conturi analitice distincte UPFR. Ele se distribuie pe măsura revendicării sau, după această perioadă, potrivit Statutului UPFR.",
+      "cached": true,
+      "citations": [
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 12,
+          "quote": "Sumele nerevendicate rezultate în urma repartiției vor fi păstrate o perioadă de maxim 3 ani de la data notificării, în conturi analitice distincte UPFR",
+          "section": "3.6.1",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=12"
+        }
+      ],
+      "id": "qa-unclaimed",
+      "question": "Ce se întâmplă cu sumele nerevendicate?"
+    },
+    {
+      "aliases": [
+        "ce nu se raportează din youtube",
+        "shorts vlog podcast",
+        "ce conținut este exclus din raportul youtube"
+      ],
+      "answer": "Rapoartele YouTube nu conțin informații despre conținut de tip shorts, vlog, interviu, podcast, reclame, concursuri sau înregistrări din turnee și concerte. Sunt excluse și alte tipuri de conținut care nu se referă la fonograme.",
+      "cached": true,
+      "citations": [
+        {
+          "documentTitle": "Politica Generală de Repartiție 2026",
+          "page": 12,
+          "quote": "acestea nu vor conține informații care se referă la conținut de tip shorts, vlog, interviu, podcast, reclame, concursuri, înregistrări din turnee și concerte precum și orice alt tip de conținut care nu se referă la fonograme.",
+          "section": "3.5.10",
+          "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf#page=12"
+        }
+      ],
+      "id": "qa-youtube-scope",
+      "question": "Ce tip de conținut YouTube nu intră în raport?"
+    }
+  ],
+  "source": {
+    "documentId": "upfr-policy-2026",
+    "documentTitle": "Politica Generală de Repartiție 2026",
+    "filePath": "data/documents/upfr-politica-2026.pdf",
+    "publishedAt": "2026-05-02",
+    "sha256": "e3f9b27eea93ba820de794bab36883ddbcefe41bd3a1567f5ff66fa761c4be39",
+    "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf"
+  },
+  "version": 1
+}

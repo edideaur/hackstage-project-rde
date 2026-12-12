@@ -1,4 +1,10 @@
 import {randomUUID} from 'node:crypto';
+import {
+  demoOfflineAnswer,
+  demoQuestions,
+  isDemoMode,
+  matchCachedAnswer,
+} from './demo-mode';
 import {getDatabase} from './db';
 import {getRequestMember} from './member-api';
 
@@ -6,7 +12,7 @@ const noStore = {'Cache-Control': 'no-store'};
 const maxQuestionLength = 500;
 const questionsPerHour = 20;
 
-type Chunk = {
+export type Chunk = {
   id: string;
   page: number;
   section: string | null;
@@ -16,7 +22,7 @@ type Chunk = {
   document_id: string;
 };
 
-type Citation = {
+export type Citation = {
   documentTitle: string;
   page: number;
   quote: string;
@@ -109,6 +115,7 @@ function extractAnswer(question: string, chunks: Chunk[]) {
 }
 
 async function askModel(question: string, chunks: Chunk[]) {
+  if (isDemoMode()) return null;
   const url = Bun.env.LLM_API_URL?.trim();
   const key = Bun.env.LLM_API_KEY?.trim();
   if (!url || !key) return null;
@@ -173,6 +180,55 @@ async function askModel(question: string, chunks: Chunk[]) {
   return {answer: parsed.answer.trim(), citations};
 }
 
+export type DemoAskResult = {
+  answered: boolean;
+  answer: string;
+  citations: Citation[];
+  suggestions: string[];
+  cached: boolean;
+  demo: true;
+};
+
+// Demo-mode answer: only cached, reviewed content. When the question is not in
+// data/demo/qa.json the app says so instead of guessing or calling a model.
+// Local chunks are used to confirm a citation and to prefer the live document
+// URL; no network request is made.
+export function answerFromDemo(question: string, chunks: Chunk[] = []): DemoAskResult {
+  const cached = matchCachedAnswer(question);
+  if (!cached) {
+    return {
+      answered: false,
+      answer: demoOfflineAnswer,
+      citations: [],
+      suggestions: demoQuestions.questions.slice(0, 3).map(entry => entry.question),
+      cached: false,
+      demo: true,
+    };
+  }
+
+  const citations: Citation[] = cached.citations.map(citation => {
+    const local = chunks.find(chunk =>
+      chunk.page === citation.page &&
+      normalise(chunk.text).includes(normalise(citation.quote)),
+    );
+    return {
+      documentTitle: local?.title ?? citation.documentTitle,
+      page: citation.page,
+      quote: citation.quote,
+      sourceUrl: local ? `${local.source_url}#page=${citation.page}` : citation.sourceUrl,
+    };
+  });
+
+  return {
+    answered: true,
+    answer: cached.answer,
+    citations,
+    suggestions: [],
+    cached: true,
+    demo: true,
+  };
+}
+
 async function ask(request: Request) {
   const member = await getRequestMember(request);
   if (!member) return json({message: 'Intră în cont ca să poți pune o întrebare.'}, 401);
@@ -201,6 +257,17 @@ async function ask(request: Request) {
     FROM chunk c JOIN document d ON d.id = c.document_id
     ORDER BY c.page
   `);
+
+  // Demo mode: cached answers only. Chunks come from the local database and
+  // are used to confirm citations; the model is never called.
+  if (isDemoMode()) {
+    const demo = answerFromDemo(question, chunks);
+    await db.query(`INSERT INTO question_log (id, member_id) VALUES ($1, $2)`, [
+      `q_${randomUUID()}`,
+      member.id,
+    ]);
+    return json(demo);
+  }
 
   let result: {answer: string; citations: Citation[]} | null = null;
   try {

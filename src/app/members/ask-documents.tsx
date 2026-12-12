@@ -1,3 +1,4 @@
+import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
@@ -21,6 +22,7 @@ type Answer = {
   answer: string;
   citations: Citation[];
   suggestions: string[];
+  cached?: boolean;
 };
 
 export function AskDocuments() {
@@ -95,6 +97,7 @@ export function AskDocuments() {
         {answer && (
           answer.answered ? (
             <VStack gap={3} hAlign="start" width="100%">
+              {answer.cached && <Badge label="Pre-generat pentru demo" variant="neutral" />}
               <Banner status="success" title="Răspuns din documente" description={answer.answer} />
               {answer.citations.map(citation => (
                 <Card key={`${citation.page}-${citation.quote}`} padding={4} variant="muted">

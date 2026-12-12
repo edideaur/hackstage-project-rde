@@ -1,3 +1,4 @@
+import {demoStatus, demoSummaryFor} from './demo-mode';
 import {getDatabase} from './db';
 import {getRequestMember} from './member-api';
 
@@ -146,7 +147,14 @@ async function getAssembly(request: Request) {
     for (const vote of votes) intentions.set(vote.agenda_item_id, vote.choice);
   }
 
+  const demo = demoStatus();
+
   return json({
+    demo: {
+      mode: demo.mode,
+      label: demo.label,
+      preGeneratedLabel: demo.preGeneratedLabel,
+    },
     assembly: {
       id: assembly.id,
       society: {id: assembly.society_id, name: assembly.society_name},
@@ -165,6 +173,7 @@ async function getAssembly(request: Request) {
       title: item.title,
       summary: item.summary_short,
       summaryLong: item.summary_long,
+      isPreGenerated: demo.mode && demoSummaryFor(item.id) !== null,
       impact: {
         performer: item.impact_performer,
         songwriter: item.impact_songwriter,

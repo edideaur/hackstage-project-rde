@@ -6,7 +6,8 @@
     "start": "NODE_ENV=production bun ./server.ts",
     "build": "bun build --production --compile --outfile ./dist/gallery ./server.ts",
     "typecheck": "bun check",
-    "ingest:upfr": "bun ./scripts/ingest-upfr.ts"
+    "ingest:upfr": "bun ./scripts/ingest-upfr.ts",
+    "demo:precache": "bun ./scripts/precache-demo.ts"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.23",
