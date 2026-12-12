@@ -7,13 +7,14 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {assembliesPath} from '../../quorum/navigation';
 import {AskDocuments} from '../ask-documents';
 import {BallotGuide} from '../ballot-guide';
-import {memberPaths} from '../navigation';
+import {assemblyPath, memberPaths} from '../navigation';
 import {ProxyForm} from '../proxy-form';
 import {useMemberSession} from '../session';
+import {ShareMenu} from '../share';
 import {MemberPage, MetaRow} from '../ui';
 
 type Perspective = 'performer' | 'songwriter' | 'producer';
@@ -82,6 +83,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
   const [perspective, setPerspective] = useState<Perspective>('performer');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState<string | null>(null);
+  const recordedViews = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     let active = true;
@@ -108,13 +110,29 @@ export default function AssemblyDetailPage({id}: {id: string}) {
     };
   }, [id]);
 
+  // Counting "informed" only needs to know that a member opened an item, not how
+  // long they stayed. We send it once per item per page session, without any vote
+  // data, and ignore failures so sharing never blocks the agenda.
+  function recordView(itemId: string) {
+    if (!isSignedIn || recordedViews.current.has(itemId)) return;
+    recordedViews.current.add(itemId);
+    void fetch('/api/member/agenda-view', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({agendaItemId: itemId}),
+    }).catch(() => {});
+  }
+
   function toggleExpanded(itemId: string) {
+    const isOpening = !expanded.has(itemId);
     setExpanded(current => {
       const next = new Set(current);
       if (next.has(itemId)) next.delete(itemId);
       else next.add(itemId);
       return next;
     });
+    if (isOpening) recordView(itemId);
   }
 
   async function choose(itemId: string, choice: 'for' | 'against' | 'abstain') {
@@ -187,7 +205,15 @@ export default function AssemblyDetailPage({id}: {id: string}) {
       title={assembly.title}
       description="Fiecare punct are un rezumat, ce înseamnă pentru tine și citatul din documentul public. Verifică sursa înainte să decizi."
       backHref={assembliesPath}
-      backLabel="Toate adunările">
+      backLabel="Toate adunările"
+      actions={
+        <ShareMenu
+          kind="assembly"
+          title={assembly.title}
+          society={assembly.society.name}
+          path={assemblyPath(assembly.id)}
+        />
+      }>
       {assembly.isSample && (
         <Banner
           status="warning"
