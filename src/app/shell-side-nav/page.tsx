@@ -12,6 +12,7 @@ import {MobileNav} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {useState, type ReactNode} from 'react';
 import {useNavigate} from 'react-router';
+import {authClient} from '../../../auth-client';
 import {
   galleryCategories,
   galleryPath,
@@ -43,8 +44,8 @@ export default function ShellSideNav({
   async function signOut() {
     setSignOutFailed(false);
     try {
-      const response = await fetch('/api/auth/logout', {method: 'POST'});
-      if (response.ok) {
+      const {error} = await authClient.signOut();
+      if (!error) {
         void navigate(signInUrl(workspacePath), {replace: true});
         return;
       }

@@ -15,6 +15,7 @@ import {Heading, Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
 import {useNavigate} from 'react-router';
+import {authClient} from '../../../auth-client';
 import {publicGalleryPath} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {membersPath} from '../quorum/navigation';
@@ -55,6 +56,11 @@ const quorumErrors: Partial<Record<number, string>> = {
   429: 'Prea multe încercări. Încearcă din nou peste un minut.',
   503: 'Autentificarea în studio nu este configurată. Poți explora spațiul artiștilor.',
 };
+const galleryErrors: Partial<Record<number, string>> = {
+  401: 'Check your email and password, then try again.',
+  429: 'Too many sign-in attempts. Try again in a minute.',
+  503: 'Sign-in isn’t configured. Browse the public gallery or contact the operator.',
+};
 
 export default function LoginCard({destination, isGalleryLogin}: {
   destination: string;
@@ -74,8 +80,8 @@ export default function LoginCard({destination, isGalleryLogin}: {
 
     async function checkSession() {
       try {
-        const response = await fetch('/api/auth/session', {signal: request.signal});
-        if (response.status === 204 && !request.signal.aborted) {
+        const {data} = await authClient.getSession({fetchOptions: {signal: request.signal}});
+        if (data && !request.signal.aborted) {
           void navigate(destination, {replace: true});
         }
       } catch {
@@ -102,22 +108,14 @@ export default function LoginCard({destination, isGalleryLogin}: {
     setMessage('');
     setIsSigningIn(true);
     try {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({email, password}),
-      });
-      if (response.ok) {
+      const {error} = await authClient.signIn.email({email: email.trim(), password});
+      if (!error) {
         void navigate(destination, {replace: true});
         return;
       }
 
-      if (isGalleryLogin) {
-        const error = await response.json().catch(() => null);
-        showSignInError(typeof error?.message === 'string' ? error.message : copy.failed);
-      } else {
-        showSignInError(quorumErrors[response.status] ?? copy.failed);
-      }
+      const errors = isGalleryLogin ? galleryErrors : quorumErrors;
+      showSignInError(errors[error.status] ?? copy.failed);
     } catch {
       showSignInError(copy.unavailable);
     }

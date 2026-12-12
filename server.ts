@@ -1,5 +1,5 @@
 import './sentry/backend';
-import {createGalleryAuth} from './gallery-auth';
+import {authIPHeader, createAuth} from './auth-server';
 import {galleryAssets} from './gallery-data';
 import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, workspacePath} from './gallery-navigation';
 import index from './index.html';
@@ -7,7 +7,7 @@ import {quorumWorkspaces} from './src/app/quorum/navigation';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
-const auth = createGalleryAuth(hostname, development);
+const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};
 const gallery = galleryAssets.map(({file, ...image}) => image);
 const assetRoutes = Object.fromEntries(
@@ -23,6 +23,24 @@ const quorumRoutes = Object.fromEntries(
   Object.values(quorumWorkspaces).flatMap(workspace => workspace.pages.map(page => [page.path, index])),
 );
 
+async function authRequest(request: Bun.BunRequest, server: Bun.Server<unknown>) {
+  if (!auth) {
+    return request.method === 'GET'
+      ? Response.json(null, {headers: noCache})
+      : Response.json({message: 'Sign-in isn’t configured. Browse the public area or contact the operator.'}, {
+          status: 503,
+          headers: noCache,
+        });
+  }
+
+  // Use the connection address rather than trusting a client-supplied forwarding header.
+  const headers = new Headers(request.headers);
+  headers.set(authIPHeader, server.requestIP(request)?.address ?? '');
+  const response = await auth.handler(new Request(request, {headers}));
+  response.headers.set('Cache-Control', 'no-store');
+  return response;
+}
+
 const server = Bun.serve({
   hostname,
   development,
@@ -35,21 +53,16 @@ const server = Bun.serve({
     '/api/health': {GET: () => Response.json({status: 'ok'})},
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
-      GET: request => auth.hasSession(request)
-        ? Response.json(gallery, {headers: noCache})
-        : new Response(null, {status: 401, headers: noCache}),
+      GET: async request => {
+        const session = await auth?.api.getSession({headers: request.headers});
+        return session
+          ? Response.json(gallery, {headers: noCache})
+          : new Response(null, {status: 401, headers: noCache});
+      },
     },
-    '/api/auth/session': {
-      GET: request => new Response(null, {
-        status: auth.hasSession(request) ? 204 : 401,
-        headers: noCache,
-      }),
-    },
-    '/api/auth/login': {
-      POST: (request, server) =>
-        auth.signIn(request, server.requestIP(request)?.address ?? 'unknown'),
-    },
-    '/api/auth/logout': {POST: auth.signOut},
+    '/api/auth/get-session': {GET: authRequest},
+    '/api/auth/sign-in/email': {POST: authRequest},
+    '/api/auth/sign-out': {POST: authRequest},
     ...assetRoutes,
     ...productRoutes,
     ...quorumRoutes,

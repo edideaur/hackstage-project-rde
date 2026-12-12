@@ -2,3 +2,4 @@
 /dist/
 /.env
 /.env.*
+/quorum-auth.sqlite*

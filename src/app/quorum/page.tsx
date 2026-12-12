@@ -10,6 +10,7 @@ import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesig
 import {Spinner} from '@astryxdesign/core/Spinner';
 import {useEffect, useLayoutEffect, useState} from 'react';
 import {Navigate, useLocation, useNavigate} from 'react-router';
+import {authClient} from '../../../auth-client';
 import {signInPath, signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {QuorumContent} from './content';
@@ -42,10 +43,10 @@ export default function QuorumWorkspacePage({workspace}: {workspace: QuorumWorks
 
     async function checkSession() {
       try {
-        const response = await fetch('/api/auth/session', {signal: request.signal});
+        const {data, error} = await authClient.getSession({fetchOptions: {signal: request.signal}});
         if (request.signal.aborted) return;
-        if (response.status === 204) setSession('ready');
-        else setSession(response.status === 401 ? 'signed-out' : 'error');
+        if (error) setSession('error');
+        else setSession(data ? 'ready' : 'signed-out');
       } catch {
         if (!request.signal.aborted) setSession('error');
       }
@@ -60,8 +61,8 @@ export default function QuorumWorkspacePage({workspace}: {workspace: QuorumWorks
     setSignOutError(false);
     setIsSigningOut(true);
     try {
-      const response = await fetch('/api/auth/logout', {method: 'POST'});
-      if (response.ok) {
+      const {error} = await authClient.signOut();
+      if (!error) {
         void navigate(signInPath, {replace: true});
         return;
       }
