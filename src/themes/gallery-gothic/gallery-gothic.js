@@ -541,7 +541,8 @@ export const galleryGothicTheme = {
           "borderRadius": "var(--radius-page)",
           "--color-text-primary": "oklch(0.98 0.006 275)",
           "--color-text-secondary": "oklch(0.745 0.021 275)",
-          "--color-border-emphasized": "var(--color-quorum-start)"
+          "--color-border-emphasized": "color-mix(in srgb, var(--color-accent) 55%, transparent)",
+          "--color-text-accent": "var(--color-accent)"
         }
       },
       "variant:muted": {
@@ -597,10 +598,6 @@ export const galleryGothicTheme = {
           "--text-heading-2-size": "var(--font-size-2xl)",
           "--size-element-lg": "var(--spacing-12)",
           "--size-element-sm": "var(--spacing-9)"
-        },
-        ":where([data-quorum-landing=\"mint\"])": {
-          "--color-quorum-start": "oklch(0.87 0.114 170)",
-          "--color-quorum-end": "oklch(0.8 0.107 240)"
         }
       }
     },
@@ -642,7 +639,7 @@ export const galleryGothicTheme = {
         "--color-text-secondary": "#96a0ab",
         "--color-text-accent": "#e8f1f6",
         ":where([data-quorum-landing] *)": {
-          "backgroundImage": "radial-gradient(ellipse 32rem 21rem at calc(50% - 6rem) 10rem,\n            color-mix(in srgb, var(--color-quorum-start) 13%, transparent), transparent),\n            radial-gradient(ellipse 30rem 20rem at calc(50% + 7rem) 11rem,\n            color-mix(in srgb, var(--color-quorum-end) 12%, transparent), transparent)",
+          "backgroundImage": "radial-gradient(ellipse 38rem 23rem at 50% min(18svh, 12rem),\n            color-mix(in srgb, var(--color-accent) 15%, transparent), transparent)",
           "backgroundAttachment": "local"
         }
       }
@@ -933,6 +930,38 @@ export const galleryGothicTheme = {
       "2xl": 1536
     },
     "rules": [
+      {
+        "when": {
+          "width": {
+            "below": "sm"
+          }
+        },
+        "value": {
+          "components": {
+            "top-nav": {
+              "base": {
+                ":where([data-quorum-landing] *)": {
+                  "paddingInline": "var(--spacing-3)"
+                }
+              }
+            },
+            "top-nav-heading": {
+              "base": {
+                ":where([data-quorum-landing] *)": {
+                  "--text-large-size": "var(--font-size-xl)"
+                }
+              }
+            },
+            "button": {
+              "size:sm": {
+                ":where([data-quorum-landing] *)": {
+                  "paddingInline": "var(--spacing-3)"
+                }
+              }
+            }
+          }
+        }
+      },
       {
         "when": {
           "width": {

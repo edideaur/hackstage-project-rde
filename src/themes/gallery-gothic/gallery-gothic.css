@@ -665,7 +665,8 @@
     border-radius: var(--radius-page);
     --color-text-primary: oklch(0.98 0.006 275);
     --color-text-secondary: oklch(0.745 0.021 275);
-    --color-border-emphasized: var(--color-quorum-start);
+    --color-border-emphasized: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    --color-text-accent: var(--color-accent);
   }
 
   .astryx-clickable-card[data-variant="muted"] {
@@ -723,11 +724,6 @@
     --size-element-sm: var(--spacing-9);
   }
 
-  .astryx-app-shell[data-variant="elevated"]:where([data-quorum-landing="mint"]) {
-    --color-quorum-start: oklch(0.87 0.114 170);
-    --color-quorum-end: oklch(0.8 0.107 240);
-  }
-
   .astryx-app-shell-header[data-variant="surface"] {
     --color-text-primary: #e8f1f6;
     --color-text-secondary: #96a0ab;
@@ -764,10 +760,8 @@
   }
 
   .astryx-layout-content:where([data-quorum-landing] *) {
-    background-image: radial-gradient(ellipse 32rem 21rem at calc(50% - 6rem) 10rem,
-            color-mix(in srgb, var(--color-quorum-start) 13%, transparent), transparent),
-            radial-gradient(ellipse 30rem 20rem at calc(50% + 7rem) 11rem,
-            color-mix(in srgb, var(--color-quorum-end) 12%, transparent), transparent);
+    background-image: radial-gradient(ellipse 38rem 23rem at 50% min(18svh, 12rem),
+            color-mix(in srgb, var(--color-accent) 15%, transparent), transparent);
     background-attachment: local;
   }
 
@@ -1048,6 +1042,22 @@
 }
 
 @layer astryx-theme {
+@media (width < 640px) {
+  @scope ([data-astryx-theme="gallery-gothic"]) to ([data-astryx-theme]) {
+    .astryx-top-nav:where([data-quorum-landing] *) {
+    padding-inline: var(--spacing-3);
+  }
+
+    .astryx-top-nav-heading:where([data-quorum-landing] *) {
+    --text-large-size: var(--font-size-xl);
+  }
+
+    .astryx-button[data-size="sm"]:where([data-quorum-landing] *) {
+    padding-inline: var(--spacing-3);
+  }
+  }
+}
+
 @media (width < 768px) {
   @scope ([data-astryx-theme="gallery-gothic"]) to ([data-astryx-theme]) {
     .astryx-command-palette-input {
