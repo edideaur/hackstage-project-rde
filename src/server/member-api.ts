@@ -679,6 +679,16 @@ export type MemberExportPayload = {
     instructions: Record<string, string>;
     preparedAt: string | null;
   }>;
+  esignRequests: Array<{
+    assemblyId: string;
+    assemblyTitle: string;
+    type: string;
+    provider: string;
+    status: string;
+    signatureLevel: string | null;
+    createdAt: string | null;
+    completedAt: string | null;
+  }>;
 };
 
 // Everything here is scoped to one member id. No named backers, no other members'
@@ -750,6 +760,24 @@ export async function buildMemberExport(db: Database, member: MemberRow): Promis
     ORDER BY a.date
   `, [member.id]);
 
+  const esignRequests = await db.query<{
+    assembly_id: string;
+    assembly_title: string;
+    type: string;
+    provider: string;
+    status: string;
+    signature_level: string | null;
+    created_at: string;
+    completed_at: string | null;
+  }>(`
+    SELECT er.assembly_id, a.title AS assembly_title, er.type, er.provider,
+           er.status, er.signature_level, er.created_at, er.completed_at
+    FROM esign_request er
+    JOIN assembly a ON a.id = er.assembly_id
+    WHERE er.member_id = $1
+    ORDER BY er.created_at
+  `, [member.id]);
+
   return {
     format: 'quorum-member-export-v1',
     exportedAt: new Date().toISOString(),
@@ -794,6 +822,16 @@ export async function buildMemberExport(db: Database, member: MemberRow): Promis
       instructions: parseJsonValue<Record<string, string>>(row.instructions, {}),
       preparedAt: isoValue(row.prepared_at),
     })),
+    esignRequests: esignRequests.map(row => ({
+      assemblyId: row.assembly_id,
+      assemblyTitle: row.assembly_title,
+      type: row.type,
+      provider: row.provider,
+      status: row.status,
+      signatureLevel: row.signature_level,
+      createdAt: isoValue(row.created_at),
+      completedAt: isoValue(row.completed_at),
+    })),
   };
 }
 
@@ -803,6 +841,7 @@ export type DeletedAccountSummary = {
   intentions: number;
   backings: number;
   proxyForms: number;
+  esignRequests: number;
   sessions: number;
   questions: number;
 };
@@ -818,6 +857,7 @@ export async function deleteMemberAccount(db: Database, memberId: string): Promi
     intentions: number;
     backings: number;
     proxy_forms: number;
+    esign_requests: number;
     sessions: number;
     questions: number;
   }>(`
@@ -827,6 +867,7 @@ export async function deleteMemberAccount(db: Database, memberId: string): Promi
         (SELECT count(*)::int FROM vote_intention WHERE member_id = $1) AS intentions,
         (SELECT count(*)::int FROM backing WHERE member_id = $1) AS backings,
         (SELECT count(*)::int FROM proxy_form WHERE member_id = $1) AS proxy_forms,
+        (SELECT count(*)::int FROM esign_request WHERE member_id = $1) AS esign_requests,
         (SELECT count(*)::int FROM member_session WHERE member_id = $1) AS sessions,
         (SELECT count(*)::int FROM question_log WHERE member_id = $1) AS questions
     ), removed AS (
@@ -842,6 +883,7 @@ export async function deleteMemberAccount(db: Database, memberId: string): Promi
     intentions: row?.intentions ?? 0,
     backings: row?.backings ?? 0,
     proxyForms: row?.proxy_forms ?? 0,
+    esignRequests: row?.esign_requests ?? 0,
     sessions: row?.sessions ?? 0,
     questions: row?.questions ?? 0,
   };
@@ -858,6 +900,7 @@ async function exportAccount(request: Request) {
     intentions: payload.intentions.length,
     backings: payload.backings.length,
     proxyForms: payload.proxyForms.length,
+    esignRequests: payload.esignRequests.length,
   });
 
   const filename = `quorum-datele-mele-${new Date().toISOString().slice(0, 10)}.json`;

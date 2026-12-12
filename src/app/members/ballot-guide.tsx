@@ -27,21 +27,21 @@ const printCss = `
 }
 @media print {
   @page { size: A4; margin: 14mm; }
-  body > *:not([data-ballot-guide]) { display: none !important; }
-  [data-ballot-guide] {
+  html:not([data-print-sheet="proxy"]) body > *:not([data-ballot-guide]) { display: none !important; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] {
     display: flex !important; position: static; flex-direction: column; gap: 3mm;
     width: auto; background: #fff; color: #000;
     font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.35;
   }
-  [data-ballot-guide] [data-guide-item],
-  [data-ballot-guide] [data-guide-notes] { display: flex; flex-direction: column; gap: 1mm; }
-  [data-ballot-guide] * { color: #000 !important; }
-  [data-ballot-guide] h1 { font-size: 18pt; margin: 0 0 2mm; }
-  [data-ballot-guide] h2 { font-size: 12pt; margin: 0; }
-  [data-ballot-guide] p { margin: 0 0 2mm; }
-  [data-ballot-guide] [data-guide-item] { break-inside: avoid; border-top: 1px solid #000; padding-top: 2mm; }
-  [data-ballot-guide] [data-guide-notes] { min-height: 16mm; }
-  [data-ballot-guide] [data-guide-disclaimer] { border: 1px solid #000; padding: 2mm; margin-top: 4mm; font-size: 9pt; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-item],
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-notes] { display: flex; flex-direction: column; gap: 1mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] * { color: #000 !important; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] h1 { font-size: 18pt; margin: 0 0 2mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] h2 { font-size: 12pt; margin: 0; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] p { margin: 0 0 2mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-item] { break-inside: avoid; border-top: 1px solid #000; padding-top: 2mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-notes] { min-height: 16mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-disclaimer] { border: 1px solid #000; padding: 2mm; margin-top: 4mm; font-size: 9pt; }
 }
 `;
 
@@ -63,6 +63,17 @@ export function BallotGuide({
   const [name, setName] = useState('');
   const hasIntentions = agenda.some(item => item.choice);
 
+  function printGuide() {
+    document.documentElement.setAttribute('data-print-sheet', 'ballot');
+    const clear = () => {
+      if (document.documentElement.getAttribute('data-print-sheet') === 'ballot') {
+        document.documentElement.removeAttribute('data-print-sheet');
+      }
+    };
+    window.addEventListener('afterprint', clear, {once: true});
+    window.print();
+  }
+
   return (
     <>
       <style>{printCss}</style>
@@ -83,8 +94,34 @@ export function BallotGuide({
             controlStyle={{minHeight: 'var(--spacing-11)'}}
           />
           <HStack gap={2} wrap="wrap">
-            <Button label="Printează ghidul" variant="primary" onClick={() => window.print()} />
+            <Button label="Printează ghidul" variant="primary" onClick={printGuide} />
           </HStack>
+
+          <Divider />
+
+          <VStack gap={2} hAlign="start" width="100%">
+            <Heading level={3}>Semnare electronică</Heading>
+            <Text as="p" color="secondary">
+              Ghidul acesta este o pagină personală de lucru, nu un buletin oficial al societății,
+              așa că nu se semnează electronic și nu se trimite. Când societatea îți cere semnarea
+              electronică a unui document, folosește acțiunea „Semnează electronic” din secțiunea
+              de procură, dacă un furnizor este configurat.
+            </Text>
+            <Button
+              label="Semnează electronic"
+              isDisabled
+              tooltip="Ghidul nu este un document oficial. Semnarea electronică se face din secțiunea de procură."
+            />
+            <Text type="label" color="secondary">
+              Varianta tipărită rămâne mereu disponibilă: printează ghidul, scrie cu pixul ce
+              trebuie și păstrează o copie. Quorum nu îl trimite societății în locul tău.
+            </Text>
+            <Text type="label" color="secondary">
+              Quorum nu este un furnizor de servicii de încredere calificat și nu păstrează
+              documente semnate. Nivelul semnăturii îl stabilește și îl confirmă furnizorul ales,
+              nu Quorum.
+            </Text>
+          </VStack>
         </VStack>
       </Card>
 

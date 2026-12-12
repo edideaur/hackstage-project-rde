@@ -23,12 +23,18 @@ number is collected.
 | Vote intentions per agenda item | `vote_intention` | Show the member their own choice and count intentions anonymously | Until account deletion or intention removal |
 | Proposal backings and the `named` flag | `backing` | Count support; show a name only when the member chose it | Until account deletion or backing removal |
 | Prepared proxy record: holder name + instructions | `proxy_form` | Let the member prepare text they take to the society themselves | Until account deletion |
+| E-signature hand-off: provider, request id, status, confirmed level | `esign_request` | Send an unsigned PDF to the configured provider and show the member the result; no document bytes are stored | Until account deletion |
 | Local session token hash | `member_session` | Keep the member signed in without a password | 30 days, or sign-out/deletion |
 | Question counter | `question_log` | Rate-limit document questions; question text is not stored | Until account deletion |
 | Technical error reports | Sentry (browser and server) | Fix bugs; user info, cookies, headers and bodies disabled | Up to 90 days; browser reporting only after consent |
 | Deletion/export audit | `audit_log` | Prove the operation happened; hashed member ref and counts only | Up to 24 months |
 
 No email, address, payment data or government ID is stored. The schema has no email column.
+
+The optional e-signature hand-off (`docs/esign.md`) never stores the proxy PDF or the
+signed document. `esign_request` keeps only the provider, provider request id, status and
+the signature level the provider confirmed. Signing URLs and tokens are not stored or
+audited. Account deletion cascades this row like the rest of the member's data.
 
 ## Consent
 
@@ -54,6 +60,8 @@ It is scoped to the cookie session's member only:
 - intentions: agenda item title/order, assembly title/date, choice, updated time;
 - backings: proposal title, society name, named flag, created time;
 - prepared proxy forms: assembly title/date, holder name, instructions, prepared time.
+- e-signature hand-offs: assembly title, document type, provider, status, confirmed
+  signature level, request/completion times. No document bytes, signing URL or token.
 
 The query never reads another member's rows, named backers, admin data or society
 documents. Each export writes `audit_log` action `member.data.export` with counts only.
@@ -66,7 +74,7 @@ The account area has **Șterge contul**, which opens a dialog that requires typi
 1. reads counts from the personal tables for that member;
 2. deletes the `member` row in one atomic statement;
 3. `ON DELETE CASCADE` removes `membership`, `vote_intention`, `backing`, `proxy_form`,
-   `member_session` and `question_log` rows for that member;
+   `esign_request`, `member_session` and `question_log` rows for that member;
 4. `proposal.proposer_id` becomes `NULL` (the proposal text itself is not personal data and stays);
 5. writes `audit_log` action `member.account.delete` with counts only;
 6. clears the `quorum_member` cookie and returns a deletion summary.

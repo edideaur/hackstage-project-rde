@@ -11,6 +11,7 @@ import {demoStatus} from './src/server/demo-mode';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {emailApiRoutes} from './src/server/email-api';
+import {esignApiRoutes} from './src/server/esign-api';
 import {startEmailWorker} from './src/server/email';
 import {engineDemoApiRoutes} from './src/server/engine-demo-api';
 import {handleServerError} from './src/server/errors';
@@ -122,6 +123,7 @@ const server = Bun.serve({
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver, demo: demoStatus()})},
     ...memberApiRoutes,
     ...memberMembershipProofRoutes,
+    ...esignApiRoutes,
     ...publicApiRoutes,
     ...reportApiRoutes,
     ...askApiRoutes,

@@ -248,6 +248,9 @@ export default function AssemblyDetailPage({id}: {id: string}) {
 
       <ProxyForm
         assemblyId={assembly.id}
+        assemblyTitle={assembly.title}
+        assemblyDate={formatDate(assembly.date)}
+        place={assembly.place}
         society={assembly.society.name}
         proxyDeadline={assembly.proxyDeadline}
         proxyRules={assembly.proxyRules ?? {}}
