@@ -1,9 +1,12 @@
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test';
+import {mkdtempSync} from 'node:fs';
 import {rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {closeDatabase, ensureDatabase, type Database} from './db';
 import {consentVersion, memberApiRoutes} from './member-api';
 
-const dataDir = '/tmp/opencode/db-d47-privacy-test';
+const dataDir = mkdtempSync(join(tmpdir(), 'quorum-privacy-'));
 Bun.env.PGLITE_DATA_DIR = dataDir;
 
 type Json = Record<string, any>;

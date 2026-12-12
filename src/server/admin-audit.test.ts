@@ -1,6 +1,9 @@
 import {afterAll, beforeAll, beforeEach, describe, expect, test} from 'bun:test';
+import {mkdtempSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 
-Bun.env.PGLITE_DATA_DIR = '/tmp/opencode/db-c56';
+Bun.env.PGLITE_DATA_DIR = mkdtempSync(join(tmpdir(), 'quorum-audit-'));
 
 import {createAdminRoutes} from './admin-api';
 import {auditCsv, csvCell} from './audit-api';
