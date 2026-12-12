@@ -143,6 +143,36 @@ export default function AdminReview() {
     }
   }
 
+  async function generate() {
+    if (!selected) return;
+    setIsBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/summaries/generate', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id: selected.id}),
+      });
+      const data = await response.json();
+      if (data.status === 'fallback') {
+        setNotice(data.reason);
+      } else if (data.status === 'skipped_approved') {
+        setNotice('Rezumatul este aprobat, deci nu a fost schimbat.');
+      } else if (!response.ok) {
+        throw new Error(data.reason ?? data.message ?? 'Ciorna nu a putut fi generată.');
+      } else {
+        setNotice('Ciorna AI este salvată ca „De verificat”. Verifică-o și aprob-o ca să fie publică.');
+        await load();
+      }
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Ciorna nu a putut fi generată.');
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   const isDirty = !!selected && !!draft && JSON.stringify(draft) !== JSON.stringify(toDraft(selected));
 
   return (
@@ -238,6 +268,9 @@ export default function AdminReview() {
 
                 <HStack gap={2} wrap="wrap">
                   <Button label="Salvează modificările" isDisabled={isBusy || !isDirty} onClick={() => void run('edit')} />
+                  {selected.status !== 'approved' && (
+                    <Button label="Generează ciornă cu AI" isDisabled={isBusy} onClick={() => void generate()} />
+                  )}
                   {selected.status === 'approved' ? (
                     <Button label="Retrage din public" isDisabled={isBusy} onClick={() => void run('unpublish')} />
                   ) : (

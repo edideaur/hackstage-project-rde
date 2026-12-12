@@ -1,5 +1,6 @@
 import {listReviewItems, reviewAction} from './admin-review-api';
 import {getDatabase} from './db';
+import {generateDraftForItem} from './summary-generator';
 
 const noStore = {'Cache-Control': 'no-store'};
 
@@ -80,12 +81,29 @@ async function reviewPost(auth: AdminAuth, request: Request) {
   return reviewAction(request, guard.user);
 }
 
+async function generatePost(auth: AdminAuth, request: Request) {
+  const guard = await requireAdmin(auth, request);
+  if (!guard.ok) return guard.response;
+  let id = '';
+  try {
+    const body = await request.json() as {id?: unknown};
+    id = typeof body.id === 'string' ? body.id : '';
+  } catch {
+    return json({message: 'Cererea nu este validă.'}, 400);
+  }
+  if (!id) return json({message: 'Alege un punct de agendă.'}, 400);
+  const result = await generateDraftForItem(await getDatabase(), id, guard.user.email);
+  const status = result.status === 'failed' ? 422 : 200;
+  return json(result.status === 'generated' ? {status: result.status, itemId: id} : result, status);
+}
+
 export function createAdminRoutes(auth: AdminAuth) {
   return {
     '/api/admin/review': {
       GET: (request: Request) => reviewList(auth, request),
       POST: (request: Request) => reviewPost(auth, request),
     },
+    '/api/admin/summaries/generate': {POST: (request: Request) => generatePost(auth, request)},
     '/api/admin/session': {GET: (request: Request) => getAdminSession(auth, request)},
     '/api/admin/overview': {GET: (request: Request) => overview(auth, request)},
   };
