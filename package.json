@@ -7,7 +7,8 @@
     "build": "bun build --production --compile --outfile ./dist/gallery ./server.ts",
     "typecheck": "bun check",
     "ingest:upfr": "bun ./scripts/ingest-upfr.ts",
-    "demo:precache": "bun ./scripts/precache-demo.ts"
+    "demo:precache": "bun ./scripts/precache-demo.ts",
+    "engine:demo": "bun ./scripts/engine-demo.ts"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.23",

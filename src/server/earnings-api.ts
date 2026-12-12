@@ -1,7 +1,18 @@
 import {getDatabase} from './db';
 import {getRequestMember} from './member-api';
+import {loadUncountedViews} from './engine-demo-api';
+import {DEMO_SONG} from '../engine/youtube-groups';
 
 const noStore = {'Cache-Control': 'no-store'};
+
+async function uncountedForDemo() {
+  const isrc = Bun.env.ENGINE_DEMO_ISRC?.trim() || DEMO_SONG.isrc;
+  try {
+    return await loadUncountedViews(isrc);
+  } catch {
+    return null;
+  }
+}
 
 type EarningRow = {
   society: string;
@@ -36,6 +47,7 @@ async function earnings(request: Request) {
   const member = await getRequestMember(request);
   if (!member) return json({message: 'Intră în cont ca să vezi estimarea pentru tine.'}, 401);
 
+  const uncounted = await uncountedForDemo();
   const baseUrl = Bun.env.ENGINE_API_URL?.trim();
   if (!baseUrl) {
     return json({
@@ -45,6 +57,7 @@ async function earnings(request: Request) {
       currency: mockEarnings.currency,
       total: mockEarnings.total,
       rows: mockEarnings.rows,
+      uncounted,
       note: 'Date demonstrative până la conectarea motorului de urmărire. Nu sunt sume confirmate de societate.',
     });
   }
@@ -70,6 +83,7 @@ async function earnings(request: Request) {
     currency: data.currency ?? 'RON',
     total: typeof data.total === 'number' ? data.total : (data.rows ?? []).reduce((sum, row) => sum + row.amount, 0),
     rows: Array.isArray(data.rows) ? data.rows : [],
+    uncounted,
     note: 'Estimare din datele de monitorizare. Nu este o sumă confirmată de societate.',
   });
 }

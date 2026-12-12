@@ -1,0 +1,190 @@
+{
+  "isrc": "ROGRA2600901",
+  "song": {
+    "isrc": "ROGRA2600901",
+    "title": "Visele",
+    "artist": "Irina Rimes",
+    "label": "Global Records",
+    "query": "Irina Rimes Visele Global Records"
+  },
+  "asOf": "2026-12-10",
+  "fetchedAt": "2026-12-10T09:00:00.000Z",
+  "source": "cache",
+  "illustrative": true,
+  "uploads": [
+    {
+      "uploadId": "demo-visele-01",
+      "title": "Irina Rimes - Visele | Official Video",
+      "channel": "Irina Rimes",
+      "views": 48230115,
+      "group": "official",
+      "url": "https://www.youtube.com/watch?v=demo-visele-01",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-02",
+      "title": "Visele",
+      "channel": "Irina Rimes - Topic",
+      "views": 12040300,
+      "group": "official",
+      "url": "https://www.youtube.com/watch?v=demo-visele-02",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-03",
+      "title": "Irina Rimes - Visele (Lyric Video)",
+      "channel": "Irina Rimes",
+      "views": 6120400,
+      "group": "official",
+      "url": "https://www.youtube.com/watch?v=demo-visele-03",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-05",
+      "title": "Irina Rimes - Visele (Sped Up)",
+      "channel": "Speed Songs RO",
+      "views": 4510220,
+      "group": "sped-up-edit",
+      "url": "https://www.youtube.com/watch?v=demo-visele-05",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-06",
+      "title": "Irina Rimes - Visele (Official Video)",
+      "channel": "Music Romania",
+      "views": 3980200,
+      "group": "reupload",
+      "url": "https://www.youtube.com/watch?v=demo-visele-06",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-07",
+      "title": "Irina Rimes - Visele",
+      "channel": "Hituri Românești",
+      "views": 2760500,
+      "group": "reupload",
+      "url": "https://www.youtube.com/watch?v=demo-visele-07",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-08",
+      "title": "Irina Rimes - Visele (Versuri)",
+      "channel": "Versuri Românești",
+      "views": 2310900,
+      "group": "lyric",
+      "url": "https://www.youtube.com/watch?v=demo-visele-08",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-09",
+      "title": "Irina Rimes - Visele (Nightcore)",
+      "channel": "Nightcore RO",
+      "views": 1950100,
+      "group": "sped-up-edit",
+      "url": "https://www.youtube.com/watch?v=demo-visele-09",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-04",
+      "title": "Irina Rimes - Visele (Live la Sala Palatului)",
+      "channel": "Irina Rimes",
+      "views": 1450880,
+      "group": "official",
+      "url": "https://www.youtube.com/watch?v=demo-visele-04",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-10",
+      "title": "Irina Rimes - Visele (Lyrics)",
+      "channel": "Lyrics RO",
+      "views": 1120450,
+      "group": "lyric",
+      "url": "https://www.youtube.com/watch?v=demo-visele-10",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-11",
+      "title": "Irina Rimes - Visele [Full Song]",
+      "channel": "Audio Hits",
+      "views": 890300,
+      "group": "reupload",
+      "url": "https://www.youtube.com/watch?v=demo-visele-11",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-12",
+      "title": "Visele - Irina Rimes (Remix)",
+      "channel": "DJ Marco",
+      "views": 760400,
+      "group": "sped-up-edit",
+      "url": "https://www.youtube.com/watch?v=demo-visele-12",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-13",
+      "title": "Visele - Irina Rimes (Cover)",
+      "channel": "Andrei Acustic",
+      "views": 410550,
+      "group": "other",
+      "url": "https://www.youtube.com/watch?v=demo-visele-13",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    },
+    {
+      "uploadId": "demo-visele-14",
+      "title": "Irina Rimes - Visele (Piano Version)",
+      "channel": "Piano Covers",
+      "views": 220800,
+      "group": "other",
+      "url": "https://www.youtube.com/watch?v=demo-visele-14",
+      "fetchedAt": "2026-12-10T09:00:00.000Z",
+      "source": "cache"
+    }
+  ],
+  "groups": [
+    {
+      "type": "official",
+      "label": "Oficial",
+      "uploads": 4,
+      "views": 67841695
+    },
+    {
+      "type": "reupload",
+      "label": "Reîncărcări",
+      "uploads": 3,
+      "views": 7631000
+    },
+    {
+      "type": "lyric",
+      "label": "Versiuni lyric",
+      "uploads": 2,
+      "views": 3431350
+    },
+    {
+      "type": "sped-up-edit",
+      "label": "Editări și versiuni accelerate",
+      "uploads": 3,
+      "views": 7220720
+    },
+    {
+      "type": "other",
+      "label": "Altele",
+      "uploads": 2,
+      "views": 631350
+    }
+  ],
+  "totalViews": 86756115,
+  "estimatedUncountedViews": 18914420
+}
