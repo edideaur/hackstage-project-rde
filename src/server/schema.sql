@@ -356,3 +356,37 @@ CREATE POLICY membership_proof_self ON membership_proof
   USING (member_id = current_setting('app.member_id', true))
   WITH CHECK (member_id = current_setting('app.member_id', true));
 
+-- Email notifications (EDI-49). The address is optional and is collected only from the
+-- notification preferences screen, together with an explicit opt-in.
+ALTER TABLE member ADD COLUMN IF NOT EXISTS email text;
+ALTER TABLE member ADD COLUMN IF NOT EXISTS email_consent_at timestamptz;
+ALTER TABLE member ADD COLUMN IF NOT EXISTS email_suppressed_at timestamptz;
+
+CREATE TABLE IF NOT EXISTS email_preference (
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  category text NOT NULL CHECK (category IN ('assembly_announced', 'proxy_deadline', 'proposal_deadline', 'summary_published')),
+  enabled boolean NOT NULL DEFAULT false,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (member_id, category)
+);
+
+CREATE TABLE IF NOT EXISTS email_outbox (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  category text NOT NULL CHECK (category IN ('assembly_announced', 'proxy_deadline', 'proposal_deadline', 'summary_published')),
+  event_key text NOT NULL,
+  to_address text NOT NULL,
+  subject text NOT NULL,
+  payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'sending', 'sent', 'failed', 'skipped')),
+  attempts integer NOT NULL DEFAULT 0,
+  next_attempt_at timestamptz NOT NULL DEFAULT now(),
+  last_error text,
+  provider_id text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  sent_at timestamptz,
+  UNIQUE (member_id, event_key)
+);
+
+CREATE INDEX IF NOT EXISTS email_outbox_due_idx ON email_outbox(status, next_attempt_at);
+
