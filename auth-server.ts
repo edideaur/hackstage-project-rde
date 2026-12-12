@@ -2,6 +2,7 @@ import {captureException} from '@sentry/bun';
 import {betterAuth} from 'better-auth';
 import {APIError} from 'better-auth/api';
 import {getMigrations} from 'better-auth/db/migration';
+import {twoFactor} from 'better-auth/plugins';
 import {Database} from 'bun:sqlite';
 import {randomBytes} from 'node:crypto';
 import {closeSync, openSync} from 'node:fs';
@@ -39,11 +40,19 @@ function seedOperator(database: Database, email: string, passwordHash: string) {
   database.run('DELETE FROM "session" WHERE "userId" = ?', [operatorId]);
 }
 
+// The local demo is the only sign-in mode exempt from 2FA. It needs all three:
+// development mode, a loopback listener and no configured operator credentials.
+export function isLocalDemo(hostname: string, development: boolean) {
+  const onLoopback = loopback.includes(hostname) || hostname === '::1';
+  return development && onLoopback &&
+    !Bun.env.GALLERY_LOGIN_EMAIL?.trim() && !Bun.env.GALLERY_LOGIN_PASSWORD_HASH?.trim();
+}
+
 export async function createAuth(hostname: string, development: boolean) {
   const isLoopback = loopback.includes(hostname) || hostname === '::1';
   const configuredEmail = Bun.env.GALLERY_LOGIN_EMAIL?.trim().toLowerCase();
   const configuredHash = Bun.env.GALLERY_LOGIN_PASSWORD_HASH?.trim();
-  const localDemo = development && isLoopback && !configuredEmail && !configuredHash;
+  const localDemo = isLocalDemo(hostname, development);
   const email = localDemo ? 'demo@everyday.gallery' : configuredEmail;
   const passwordHash = localDemo ? await Bun.password.hash('gallery-preview') : configuredHash;
 
@@ -92,9 +101,32 @@ export async function createAuth(hostname: string, development: boolean) {
       useSecureCookies: publicURL?.protocol === 'https:',
       ipAddress: {ipAddressHeaders: [authIPHeader]},
     },
+    plugins: [
+      // TOTP plus one-time recovery codes for the operator account. The
+      // account lockout is a second line of defence behind the in-memory
+      // limiter in src/server/admin-2fa.ts; both are documented in
+      // docs/security.md.
+      twoFactor({
+        issuer: 'Quorum',
+        totpOptions: {digits: 6, period: 30},
+        backupCodeOptions: {amount: 10, length: 10, storeBackupCodes: 'encrypted'},
+        accountLockout: {enabled: true, maxFailedAttempts: 5, durationSeconds: 900},
+      }),
+    ],
     rateLimit: {
       enabled: true,
-      customRules: {'/sign-in/email': {window: 60, max: 10}, '/get-session': false},
+      customRules: {
+        '/sign-in/email': {window: 60, max: 10},
+        '/get-session': false,
+        // The 2FA plugin defaults to 3 requests per 10 seconds. The admin 2FA
+        // limiter below counts failed codes itself, so give it room to run and
+        // keep the generic per-IP throttle as a coarse outer guard.
+        '/two-factor/verify-totp': {window: 60, max: 20},
+        '/two-factor/verify-backup-code': {window: 60, max: 20},
+        '/two-factor/enable': {window: 60, max: 10},
+        '/two-factor/generate-backup-codes': {window: 60, max: 10},
+        '/two-factor/disable': {window: 60, max: 10},
+      },
     },
     onAPIError: {
       onError(error) {
