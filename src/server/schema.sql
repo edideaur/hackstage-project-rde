@@ -558,3 +558,29 @@ ALTER TABLE proposal_pack ADD COLUMN IF NOT EXISTS pack_version integer NOT NULL
 
 CREATE INDEX IF NOT EXISTS proposal_pack_proposal_idx ON proposal_pack(proposal_id, prepared_at);
 
+-- E-signature (EDI-53). This row only tracks the provider hand-off: the document
+-- bytes are streamed to the provider and never stored here. Status is deliberately
+-- limited to the member's own action; Quorum never marks a proxy as "submitted".
+CREATE TABLE IF NOT EXISTS esign_request (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  type text NOT NULL CHECK (type IN ('proxy', 'ballot')),
+  assembly_id text NOT NULL REFERENCES assembly(id) ON DELETE CASCADE,
+  provider text NOT NULL,
+  request_id text NOT NULL UNIQUE,
+  status text NOT NULL DEFAULT 'signing_requested'
+    CHECK (status IN ('signing_requested', 'signed_by_member', 'failed')),
+  signature_level text CHECK (signature_level IN ('simple', 'advanced', 'qualified')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS esign_request_member_idx
+  ON esign_request(member_id, assembly_id, created_at DESC);
+
+ALTER TABLE esign_request ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS esign_request_self ON esign_request;
+CREATE POLICY esign_request_self ON esign_request
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
