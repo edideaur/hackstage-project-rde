@@ -1,5 +1,5 @@
 import {VStack} from '@astryxdesign/core/Layout';
-import {useId, useLayoutEffect, useRef, type PointerEvent} from 'react';
+import {useLayoutEffect, useRef, type PointerEvent} from 'react';
 
 // The three semicircles in /icons/icon.svg. The holes grow from left to right.
 const dots = [9, 15, 21].flatMap((radius, row) => {
@@ -18,16 +18,10 @@ const dots = [9, 15, 21].flatMap((radius, row) => {
   });
 });
 
-type LogoProps = {
-  motion: boolean;
-  onChangeColor: () => void;
-};
-
-export function InteractiveLogo({motion, onChangeColor}: LogoProps) {
-  const gradient = useId();
+export function InteractiveLogo({motion}: {motion: boolean}) {
   const logo = useRef<SVGSVGElement>(null);
 
-  function spring(entering: boolean) {
+  function spring() {
     const svg = logo.current;
     if (!svg || !motion) return;
     const styles = getComputedStyle(svg);
@@ -37,17 +31,20 @@ export function InteractiveLogo({motion, onChangeColor}: LogoProps) {
       const {x, y, delay} = dots[index];
       circle.getAnimations().forEach(animation => animation.cancel());
       circle.animate([
-        entering ? {opacity: 0, transform: 'translateY(45%) scale(0.55)'} : {transform: 'none'},
-        {transform: `translate(${x * 3}%, ${y * 3}%) scale(1.05)`, offset: 0.4},
+        {transform: 'none', easing: 'ease-out'},
+        {transform: `translate(${x * 2}%, ${y * 2}%) scale(1.05)`, offset: 0.4, easing: 'ease-in-out'},
         {transform: 'none'},
-      ], {duration, delay: delay * duration, easing: 'ease-in-out', fill: 'backwards'});
+      ], {duration, delay: delay * duration});
     });
   }
 
   useLayoutEffect(() => {
     const svg = logo.current;
-    spring(true);
-    return () => svg?.getAnimations({subtree: true}).forEach(animation => animation.cancel());
+    spring();
+    return () => {
+      svg?.getAnimations({subtree: true}).forEach(animation => animation.cancel());
+      svg?.querySelectorAll('g').forEach(group => group.style.removeProperty('transform'));
+    };
   }, [motion]);
 
   function follow(event?: PointerEvent<HTMLElement>) {
@@ -61,41 +58,44 @@ export function InteractiveLogo({motion, onChangeColor}: LogoProps) {
       const dx = dots[index].x - px;
       const dy = dots[index].y - py;
       const force = event ? Math.exp(-(dx * dx + dy * dy) / 80) : 0;
-      group.style.transform = `translate(${dx * force * 9}%, ${dy * force * 9}%) scale(${1 + force * 0.14})`;
+      group.style.transform = `translate(${dx * force * 6}%, ${dy * force * 6}%) scale(${1 + force * 0.12})`;
     });
   }
 
   return (
     <VStack
-      as="button"
-      aria-label="Schimbă culoarea siglei Quorum"
+      as={motion ? 'button' : 'figure'}
+      aria-label={motion ? 'Animează sigla Quorum' : 'Sigla Quorum'}
       width="min(84%, clamp(19rem, 42svh, 28rem))"
-      style={{background: 'transparent', border: 'none', cursor: 'pointer', borderRadius: 'var(--radius-page)'}}
+      style={{
+        background: 'transparent',
+        border: 'none',
+        cursor: motion ? 'pointer' : 'default',
+        borderRadius: 'var(--radius-page)',
+        outlineOffset: 'var(--spacing-2)',
+      }}
       onPointerMove={follow}
       onPointerLeave={() => follow()}
       onPointerCancel={() => follow()}
-      onClick={() => {
-        onChangeColor();
-        spring(false);
-      }}>
-      <svg ref={logo} viewBox="-25 -25 50 29" width="100%" aria-hidden="true" style={{overflow: 'visible'}}>
-        <defs>
-          <linearGradient id={gradient} gradientUnits="userSpaceOnUse" x1="-24" y1="-16" x2="24" y2="0">
-            <stop stopColor="var(--color-text-primary)" />
-            <stop offset="0.4" stopColor="var(--color-quorum-start)" />
-            <stop offset="1" stopColor="var(--color-quorum-end)" />
-          </linearGradient>
-        </defs>
+      onClick={motion ? spring : undefined}>
+      <svg
+        ref={logo}
+        viewBox="-25 -25 50 29"
+        width="100%"
+        aria-hidden="true"
+        fill="none"
+        stroke="var(--color-text-primary)"
+        style={{overflow: 'visible'}}>
         {dots.map(({x, y, radius, stroke}, index) => (
           <g key={index} style={{
-            transformBox: 'fill-box',
+            transformBox: 'stroke-box',
             transformOrigin: 'center',
             transition: motion ? 'transform var(--duration-medium) var(--ease-entrance)' : 'none',
           }}>
             <circle
               cx={x} cy={y} r={radius}
-              fill="none" stroke={`url(#${gradient})`} strokeWidth={stroke}
-              style={{transformBox: 'fill-box', transformOrigin: 'center'}}
+              strokeWidth={stroke}
+              style={{transformBox: 'stroke-box', transformOrigin: 'center'}}
             />
           </g>
         ))}

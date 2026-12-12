@@ -73,7 +73,7 @@ export const galleryGothicTheme = defineTheme({
           '--color-quorum-end': 'oklch(0.79 0.135 308)',
           '--color-accent': 'var(--color-quorum-start)',
           '--color-on-accent': 'var(--color-background-body)',
-          '--text-display-1-size': 'clamp(2.5rem, 5.6vw, 4.75rem)',
+          '--text-display-1-size': 'clamp(min(2.5rem, 11.5vw), 5.6vw, 4.75rem)',
           '--text-display-1-leading': '1.04',
           '--text-heading-2-size': 'var(--font-size-2xl)',
           '--size-element-lg': 'var(--spacing-12)',
@@ -85,8 +85,10 @@ export const galleryGothicTheme = defineTheme({
     'layout-content': {
       base: {
         [landing]: {
-          backgroundImage: `radial-gradient(ellipse 38rem 23rem at 50% min(18svh, 12rem),
-            color-mix(in srgb, var(--color-accent) 15%, transparent), transparent)`,
+          backgroundImage: `radial-gradient(ellipse 32rem 21rem at calc(50% - 6rem) 10rem,
+            color-mix(in srgb, var(--color-quorum-start) 13%, transparent), transparent),
+            radial-gradient(ellipse 30rem 20rem at calc(50% + 7rem) 11rem,
+            color-mix(in srgb, var(--color-quorum-end) 12%, transparent), transparent)`,
           backgroundAttachment: 'local',
         },
       },
@@ -124,8 +126,7 @@ export const galleryGothicTheme = defineTheme({
         [landing]: {
           borderRadius: 'var(--radius-page)',
           ...landingText,
-          '--color-border-emphasized': 'color-mix(in srgb, var(--color-accent) 55%, transparent)',
-          '--color-text-accent': 'var(--color-accent)',
+          '--color-border-emphasized': 'var(--color-quorum-start)',
         },
       },
     },

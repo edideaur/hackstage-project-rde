@@ -19,6 +19,19 @@ What it does:
 
 The default local database (PGlite) allows one process at a time, so stop the dev server first. With `DATABASE_URL` set, no such restriction applies.
 
+## UCMR-ADA and CREDIDAM statutes
+
+```bash
+bun run ingest:societies              # index the committed page text
+bun run ingest:societies --download   # fetch the public PDFs and verify their sha256 first
+bun run ingest:societies --force      # re-index even if the hash is unchanged
+bun run ingest:societies --search vot # keyword search over the indexed chunks
+```
+
+The UCMR-ADA statute (`ucmr-statut-2025`) has an embedded text layer, but it is corrupted around Romanian diacritics (`5` for `ș`, `S` for `ă`). The CREDIDAM statute (`credidam-statut-2019`) is a scan with no text layer at all. Both were OCR'd page by page with Tesseract (`ron`, 300 dpi) and the page text is committed as `data/documents/*.pages.json`. The script indexes those pages with the same page-anchored chunker as UPFR, stores the public PDF URL, file path and sha256 on the `document` row, and verifies every seeded citation against the freshly indexed chunks. The PDFs themselves are committed under `data/documents/` so the page links and hashes stay reproducible offline.
+
+`--download` refuses to index a public file whose hash differs from the reviewed one: a changed statute needs a fresh OCR pass and a fresh review.
+
 ## Scanned PDFs (OCR path)
 
 The script requires a text layer. If a page has almost no text, it warns; if no page has text, it stops. For a scanned file:

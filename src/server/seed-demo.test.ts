@@ -62,7 +62,7 @@ async function approvedItems(assemblyId = 'upfr-aga-2026') {
 }
 
 describe('demo assembly', () => {
-  test('there are two labelled sample assemblies: one upcoming, one past', async () => {
+  test('there are four labelled sample assemblies: three upcoming, one past', async () => {
     const rows = await db.query<{
       id: string;
       title: string;
@@ -72,13 +72,21 @@ describe('demo assembly', () => {
       proposal_deadline: Date;
       status: string;
     }>(`SELECT * FROM assembly WHERE is_sample ORDER BY date`);
-    expect(rows.map(row => row.id)).toEqual(['upfr-aga-past-demo', 'upfr-aga-2026']);
+    expect(rows).toHaveLength(4);
+    expect(rows.map(row => row.id).sort()).toEqual(
+      ['credidam-aga-2026', 'ucmr-ada-aga-2026', 'upfr-aga-2026', 'upfr-aga-past-demo'].sort(),
+    );
 
-    const [pastAssembly, upcoming] = rows;
-    expect(upcoming!.id).toBe('upfr-aga-2026');
-    expect(upcoming!.status).toBe('upcoming');
-    expect(upcoming!.title.toLowerCase()).toContain('demonstrativ');
-    expect(upcoming!.place.toLowerCase()).toContain('demonstrativ');
+    const pastAssembly = rows.find(row => row.id === pastSampleAssemblyId)!;
+    const upcoming = rows.find(row => row.id === 'upfr-aga-2026')!;
+    expect(upcoming.status).toBe('upcoming');
+    expect(upcoming.title.toLowerCase()).toContain('demonstrativ');
+    expect(upcoming.place.toLowerCase()).toContain('demonstrativ');
+    for (const id of ['ucmr-ada-aga-2026', 'credidam-aga-2026']) {
+      const societyAssembly = rows.find(row => row.id === id)!;
+      expect(societyAssembly.status).toBe('upcoming');
+      expect(societyAssembly.title.toLowerCase()).toContain('demonstrativ');
+    }
 
     const now = Date.now();
     const date = new Date(upcoming!.date).getTime();

@@ -592,15 +592,11 @@ export const galleryGothicTheme = {
           "--color-quorum-end": "oklch(0.79 0.135 308)",
           "--color-accent": "var(--color-quorum-start)",
           "--color-on-accent": "var(--color-background-body)",
-          "--text-display-1-size": "clamp(2.5rem, 5.6vw, 4.75rem)",
+          "--text-display-1-size": "clamp(min(2.5rem, 11.5vw), 5.6vw, 4.75rem)",
           "--text-display-1-leading": "1.04",
           "--text-heading-2-size": "var(--font-size-2xl)",
           "--size-element-lg": "var(--spacing-12)",
           "--size-element-sm": "var(--spacing-9)"
-        },
-        ":where([data-quorum-landing=\"mint\"])": {
-          "--color-quorum-start": "oklch(0.87 0.114 170)",
-          "--color-quorum-end": "oklch(0.8 0.107 240)"
         }
       }
     },
@@ -933,6 +929,38 @@ export const galleryGothicTheme = {
       "2xl": 1536
     },
     "rules": [
+      {
+        "when": {
+          "width": {
+            "below": "sm"
+          }
+        },
+        "value": {
+          "components": {
+            "top-nav": {
+              "base": {
+                ":where([data-quorum-landing] *)": {
+                  "paddingInline": "var(--spacing-3)"
+                }
+              }
+            },
+            "top-nav-heading": {
+              "base": {
+                ":where([data-quorum-landing] *)": {
+                  "--text-large-size": "var(--font-size-xl)"
+                }
+              }
+            },
+            "button": {
+              "size:sm": {
+                ":where([data-quorum-landing] *)": {
+                  "paddingInline": "var(--spacing-3)"
+                }
+              }
+            }
+          }
+        }
+      },
       {
         "when": {
           "width": {

@@ -46,10 +46,10 @@ describe('societies', () => {
 });
 
 describe('assemblies', () => {
-  test('GET /api/assemblies lists both labelled samples, the past one first', async () => {
+  test('GET /api/assemblies lists every labelled sample, the past one first', async () => {
     const response = await anonymous().get('/api/assemblies');
     expect(response.status).toBe(200);
-    expect(response.body.assemblies).toHaveLength(2);
+    expect(response.body.assemblies).toHaveLength(4);
     expect(response.body.assemblies[0]).toMatchObject({
       id: 'upfr-aga-past-demo',
       status: 'past',
@@ -57,7 +57,15 @@ describe('assemblies', () => {
       isSample: true,
     });
     expect(response.body.assemblies[0].title).toContain('demonstrativ');
-    expect(response.body.assemblies[1]).toMatchObject({id: 'upfr-aga-2026', agendaCount: 3, isSample: true});
+    expect(response.body.assemblies.map((assembly: {id: string}) => assembly.id).sort()).toEqual([
+      'credidam-aga-2026', 'ucmr-ada-aga-2026', 'upfr-aga-2026', 'upfr-aga-past-demo',
+    ]);
+    for (const id of ['upfr-aga-2026', 'ucmr-ada-aga-2026', 'credidam-aga-2026']) {
+      expect(response.body.assemblies.find((assembly: {id: string}) => assembly.id === id)).toMatchObject({
+        agendaCount: 3,
+        isSample: true,
+      });
+    }
   });
 
   test('GET /api/assembly validates the id and returns 404 for unknown assemblies', async () => {

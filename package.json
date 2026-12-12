@@ -11,6 +11,7 @@
     "smoke": "bun ./scripts/smoke.ts",
     "perf:check": "bun ./scripts/perf-check.ts",
     "ingest:upfr": "bun ./scripts/ingest-upfr.ts",
+    "ingest:societies": "bun ./scripts/ingest-societies.ts",
     "demo:precache": "bun ./scripts/precache-demo.ts",
     "engine:demo": "bun ./scripts/engine-demo.ts",
     "benchmark:ai": "bun ./scripts/benchmark-ai.ts",

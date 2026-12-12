@@ -8,7 +8,7 @@ import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {TopNav, TopNavHeading, TopNavItem} from '@astryxdesign/core/TopNav';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
-import {useLayoutEffect, useRef, useState} from 'react';
+import {useLayoutEffect, useRef} from 'react';
 import {signInPath} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {InteractiveLogo} from './interactive-logo';
@@ -36,8 +36,8 @@ const spaces = [
 
 export default function QuorumLanding() {
   useRouteViewport('Quorum · Drepturi muzicale în România');
-  const [mint, setMint] = useState(false);
   const motion = useMediaQuery('(prefers-reduced-motion: no-preference)');
+  const compact = useMediaQuery('(max-width: 30rem)');
   const content = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -57,7 +57,7 @@ export default function QuorumLanding() {
 
   return (
     <AppShell
-      data-quorum-landing={mint ? 'mint' : 'iris'}
+      data-quorum-landing=""
       topNav={
         <TopNav
           label="Navigare Quorum"
@@ -76,14 +76,14 @@ export default function QuorumLanding() {
           }
           endContent={
             <Button label="Intră în cont" size="sm" href={signInPath}
-              endContent={<Icon icon="arrowUp" style={{rotate: '45deg'}} />} />
+              endContent={!compact && <Icon icon="arrowUp" style={{rotate: '45deg'}} />} />
           }
         />
       }>
       <Center axis="horizontal">
         <VStack ref={content} width="100%" maxWidth={1200} paddingInline={6} paddingBlock={10} gap={10} hAlign="center">
           <VStack width="100%" hAlign="center" gap={8} paddingBlock={5}>
-            <InteractiveLogo motion={motion} onChangeColor={() => setMint(value => !value)} />
+            <InteractiveLogo motion={motion} />
             <VStack gap={4} hAlign="center">
               <Heading data-enter="" level={1} type="display-1" textWrap="balance" justify="center"
                 style={{letterSpacing: '-0.055em'}}>
@@ -102,10 +102,10 @@ export default function QuorumLanding() {
                 </Text>
               </VStack>
             </VStack>
-            <HStack data-enter="" gap={3} wrap="wrap" hAlign="center">
-              <Button label="Deschide studioul" variant="primary" size="lg" href={labelsPath}
+            <HStack data-enter="" gap={3} wrap="wrap" hAlign="center" width="100%">
+              <Button label="Deschide studioul" variant="primary" size="lg" href={labelsPath} width={compact ? '100%' : undefined}
                 endContent={<Icon icon="arrowUp" style={{rotate: '90deg'}} />} />
-              <Button label="Spațiul artiștilor" size="lg" href={membersPath} />
+              <Button label="Spațiul artiștilor" size="lg" href={membersPath} width={compact ? '100%' : undefined} />
             </HStack>
           </VStack>
           <Grid columns={{minWidth: 340, max: 2, repeat: 'fit'}} gap={5} width="100%" maxWidth={1040}>

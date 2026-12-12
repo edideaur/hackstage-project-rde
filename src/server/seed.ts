@@ -1,4 +1,6 @@
 import type {Database} from './db';
+import {societyAgenda, societyAssemblies} from './society-agenda';
+import {societyDocumentChunks, societyDocumentSources} from './society-documents';
 
 const upfrPolicyUrl =
   'https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf';
@@ -403,6 +405,24 @@ export async function seedDatabase(db: Database) {
     [upfrPolicyUrl, policyPath, policySha256],
   );
 
+  for (const source of societyDocumentSources) {
+    await db.query(
+      `INSERT INTO document (id, society_id, title, type, source_url, file_path, published_at, sha256)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+       ON CONFLICT (id) DO NOTHING`,
+      [
+        source.documentId,
+        source.societyId,
+        source.title,
+        source.type,
+        source.sourceUrl,
+        source.filePath,
+        source.publishedAt,
+        source.sha256,
+      ],
+    );
+  }
+
   // The hand-written chunks are only a fallback for a fresh database. Once
   // `bun run ingest:upfr` has indexed the real PDF, they must not come back.
   const ingested = await db.query<{total: number}>(
@@ -415,6 +435,25 @@ export async function seedDatabase(db: Database) {
          VALUES ($1, 'upfr-policy-2026', $2, $3, $4)
          ON CONFLICT (id) DO NOTHING`,
         [chunk.id, chunk.page, chunk.section, chunk.text],
+      );
+    }
+  }
+
+  // Same fallback rule for the two public statutes: after `ingest:societies`
+  // has written the real chunks they are authoritative and must not be re-added.
+  for (const source of societyDocumentSources) {
+    const indexed = await db.query<{total: number}>(
+      `SELECT count(*)::int AS total FROM chunk
+       WHERE document_id = $1 AND id LIKE $2`,
+      [source.documentId, `${source.documentId}-p%`],
+    );
+    if ((indexed[0]?.total ?? 0) > 0) continue;
+    for (const chunk of societyDocumentChunks(source)) {
+      await db.query(
+        `INSERT INTO chunk (id, document_id, page, section, text)
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT (id) DO NOTHING`,
+        [chunk.id, source.documentId, chunk.page, chunk.section, chunk.text],
       );
     }
   }
@@ -444,6 +483,31 @@ export async function seedDatabase(db: Database) {
     ['upfr-aga-2026', sample.date, sample.proxyDeadline, sample.proposalDeadline],
   );
 
+  for (const assembly of societyAssemblies) {
+    await db.query(
+      `INSERT INTO assembly (
+        id, society_id, title, date, place, proxy_deadline, proposal_deadline, status, is_sample, source_url
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'upcoming', true, $8)
+      ON CONFLICT (id) DO NOTHING`,
+      [
+        assembly.id,
+        assembly.societyId,
+        assembly.title,
+        sample.date,
+        assembly.place,
+        sample.proxyDeadline,
+        sample.proposalDeadline,
+        assembly.sourceUrl,
+      ],
+    );
+    // Keep the sample assembly upcoming on a long-lived database, like UPFR.
+    await db.query(
+      `UPDATE assembly SET date = $2, proxy_deadline = $3, proposal_deadline = $4, status = 'upcoming'
+       WHERE id = $1 AND is_sample AND (proxy_deadline IS NULL OR proxy_deadline < now())`,
+      [assembly.id, sample.date, sample.proxyDeadline, sample.proposalDeadline],
+    );
+  }
+
   for (const item of agenda) {
     await db.query(
       `INSERT INTO agenda_item (
@@ -460,6 +524,37 @@ export async function seedDatabase(db: Database) {
         item.id,
         item.order,
         item.title,
+        item.short,
+        item.long,
+        item.performer,
+        item.songwriter,
+        item.producer,
+        JSON.stringify(item.citations),
+        now,
+      ],
+    );
+  }
+
+  for (const item of societyAgenda) {
+    await db.query(
+      `INSERT INTO agenda_item (
+        id, assembly_id, order_index, title, source_document_id,
+        summary_short, summary_long, impact_performer, impact_songwriter, impact_producer,
+        citations, status, reviewed_by, reviewed_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'approved',
+        'Echipa Quorum (demonstrativ)', $12)
+      ON CONFLICT (id) DO UPDATE SET
+        title = EXCLUDED.title, summary_short = EXCLUDED.summary_short, summary_long = EXCLUDED.summary_long,
+        impact_performer = EXCLUDED.impact_performer, impact_songwriter = EXCLUDED.impact_songwriter,
+        impact_producer = EXCLUDED.impact_producer, citations = EXCLUDED.citations
+      WHERE agenda_item.status = 'approved'
+        AND agenda_item.reviewed_by = 'Echipa Quorum (demonstrativ)'`,
+      [
+        item.id,
+        item.assemblyId,
+        item.order,
+        item.title,
+        item.documentId,
         item.short,
         item.long,
         item.performer,
