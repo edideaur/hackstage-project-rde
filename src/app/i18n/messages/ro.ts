@@ -1,7 +1,10 @@
 // Romanian member-app copy. This file is the canonical catalog: its keys
 // define the typed contract that every other locale must satisfy (EDI-58).
 // Only human-reviewed copy ships here; no machine translation.
+import {moneyRo} from './money';
+
 export const ro = {
+  ...moneyRo,
   'common.back': 'Înapoi',
   'common.loading': 'Se încarcă…',
   'common.notConfirmed': 'Neconfirmat',

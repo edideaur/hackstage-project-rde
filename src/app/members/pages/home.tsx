@@ -11,6 +11,7 @@ import {useEffect, useRef, useState} from 'react';
 import {useLocation} from 'react-router';
 import {assembliesPath, proposalsPath, societiesPath} from '../../quorum/navigation';
 import {useCopy} from '../../i18n/provider';
+import {PersonalMoneyCard} from '../../royalty/overview';
 import type {MessageKey} from '../../i18n/messages/ro';
 import {memberPaths} from '../navigation';
 import {useMemberSession, type DeletedAccountSummary} from '../session';
@@ -142,6 +143,7 @@ export default function MemberHome() {
           })}
         />
       )}
+      {isSignedIn && member && <PersonalMoneyCard key={member.id} memberId={member.id} />}
 
       <Grid columns={{minWidth: 220, max: 2, repeat: 'fit'}} gap={5} align="start" width="100%">
         <Card padding={6}>

@@ -1,7 +1,7 @@
 import {createElement, type ComponentPropsWithRef} from 'react';
 import {Link} from 'react-router';
 import {isWorkspacePath, productDetailPrefix, publicGalleryPath, signInPath} from './gallery-navigation';
-import {getQuorumWorkspace, isAdminPath} from './src/app/quorum/navigation';
+import {getQuorumWorkspace, isAdminPath, isMemberPath} from './src/app/quorum/navigation';
 
 type GalleryLinkProps = ComponentPropsWithRef<'a'> & {to?: string};
 
@@ -14,6 +14,7 @@ export default function GalleryLink({href, to, download, ...props}: GalleryLinkP
     pathname === signInPath ||
     pathname.startsWith(productDetailPrefix) ||
     isWorkspacePath(pathname) ||
+    isMemberPath(pathname) ||
     isAdminPath(pathname) ||
     getQuorumWorkspace(pathname) !== undefined;
 

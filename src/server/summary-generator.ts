@@ -192,7 +192,8 @@ type ChatResult = {
 };
 
 // Adapter: one place that knows the wire format, timeout and JSON parsing.
-async function callChat(messages: ChatMessage[], model?: string, timeoutMs = TIMEOUT_MS): Promise<ChatResult> {
+export async function callChat(messages: ChatMessage[], model?: string, timeoutMs = TIMEOUT_MS,
+  responseFormat: Record<string, unknown> = {type: 'json_object'}): Promise<ChatResult> {
   if (isDemoMode()) throw new Error('demo_mode');
   const url = Bun.env.LLM_API_URL?.trim();
   const key = Bun.env.LLM_API_KEY?.trim();
@@ -205,7 +206,7 @@ async function callChat(messages: ChatMessage[], model?: string, timeoutMs = TIM
     body: JSON.stringify({
       model: modelName,
       temperature: 0.1,
-      response_format: {type: 'json_object'},
+      response_format: responseFormat,
       messages,
     }),
     signal: AbortSignal.timeout(timeoutMs),

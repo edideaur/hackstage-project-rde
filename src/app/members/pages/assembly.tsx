@@ -298,7 +298,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                     <Badge label={copy.t('assembly.preGenerated')} variant="neutral" />
                   )}
                 </HStack>
-                <Text size="lg" weight="semibold">{item.title}</Text>
+                <Text id={item.id} size="lg" weight="semibold">{item.title}</Text>
                 <Text as="p">{item.summary}</Text>
 
                 {impact && (

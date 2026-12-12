@@ -1,8 +1,10 @@
 // Hungarian member-app copy (EDI-66). Complete for every member screen, so the
 // language switch never exposes a half-translated page. Review before beta.
 import type {MessageKey} from './ro';
+import {moneyEn} from './money';
 
 export const hu: Record<MessageKey, string> = {
+  ...moneyEn,
   'common.back': 'Vissza',
   'common.loading': 'Betöltés…',
   'common.notConfirmed': 'Megerősítés alatt',

@@ -10,6 +10,7 @@ import {Heading, Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useCallback, useEffect, useState} from 'react';
+import {useLocation} from 'react-router';
 import {useCopy} from '../../i18n/provider';
 import type {MessageKey} from '../../i18n/messages/ro';
 import {memberPaths, proposalPath} from '../navigation';
@@ -103,6 +104,8 @@ function parseSources(text: string) {
 
 export default function ProposalNewPage() {
   const copy = useCopy();
+  const {state} = useLocation();
+  const [origin, setOrigin] = useState<{originIssue: {workspaceId: string; issueId: string}; societyId: string} | null>(state ?? null);
   const {isSignedIn, isLoading: isSessionLoading} = useMemberSession();
   const [data, setData] = useState<MineResponse | null>(null);
   const [form, setForm] = useState<Form>(emptyForm);
@@ -118,13 +121,14 @@ export default function ProposalNewPage() {
       if (!response.ok) throw new Error(body.message ?? copy.t('newProposal.loadError'));
       const mine = body as MineResponse;
       setData(mine);
-      setForm(current => current.societyId || mine.societies.length === 0
-        ? current
-        : {...current, societyId: mine.societies[0].id});
+      setForm(current => current.societyId || mine.societies.length === 0 ? current : {
+        ...current,
+        societyId: mine.societies.find(society => society.id === origin?.societyId)?.id ?? mine.societies[0].id,
+      });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : copy.t('newProposal.loadError'));
     }
-  }, [copy]);
+  }, [copy, origin]);
 
   useEffect(() => {
     if (isSignedIn) void load();
@@ -157,6 +161,7 @@ export default function ProposalNewPage() {
   async function saveDraft() {
     const payload = {
       ...(editingId ? {id: editingId} : {}),
+      ...(!editingId && origin && origin.societyId === form.societyId ? {originIssue: origin.originIssue} : {}),
       societyId: form.societyId,
       title: form.title,
       summary: form.summary,
@@ -168,6 +173,7 @@ export default function ProposalNewPage() {
     const saved = await send('/api/member/proposals', editingId ? 'PUT' : 'POST', payload, copy.t('newProposal.draftSaved'));
     if (saved) {
       setEditingId(saved.id);
+      setOrigin(null);
     }
     return saved;
   }

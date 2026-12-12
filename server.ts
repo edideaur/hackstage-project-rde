@@ -10,6 +10,7 @@ import {askApiRoutes} from './src/server/ask-api';
 import {hashIp, logAudit} from './src/server/audit';
 import {createDemoRoutes} from './src/server/demo-api';
 import {demoStatus} from './src/server/demo-mode';
+import {proposalsForIssueType} from './src/server/civic/royalty-links';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {emailApiRoutes} from './src/server/email-api';
@@ -17,10 +18,10 @@ import {esignApiRoutes} from './src/server/esign-api';
 import {startEmailWorker} from './src/server/email';
 import {engineDemoApiRoutes} from './src/server/engine-demo-api';
 import {handleServerError} from './src/server/errors';
-import {memberApiRoutes} from './src/server/member-api';
+import {getRequestMember, memberApiRoutes} from './src/server/member-api';
 import {memberMembershipProofRoutes} from './src/server/member-membership-proof-api';
 import {startProofRetentionSweep} from './src/server/membership-proof';
-import {proposerApiRoutes} from './src/server/proposer-api';
+import {createProposerRoutes} from './src/server/proposer-api';
 import {proxyDeliveryRoutes} from './src/server/proxy-delivery';
 import {proxyPdfRoutes} from './src/server/proxy-pdf-api';
 import {publicApiRoutes} from './src/server/public-api';
@@ -28,12 +29,15 @@ import {pushApiRoutes} from './src/server/push-api';
 import {reportApiRoutes} from './src/server/report-api';
 import {createSecurity, securityWarnings} from './src/server/security';
 import {startRetentionSweep} from './src/server/retention';
+import {createRoyaltyRoutes, originIssueType} from './src/server/royalty/api';
+import {seedRoyaltyCivicDemo} from './src/server/royalty/demo';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
 import {submissionPackApiRoutes} from './src/server/submission-pack-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
 const database = await ensureDatabase();
+const royaltyDemo = Bun.env.ROYALTY_DEMO === '1' || isLocalDemo(hostname, development);
 startProofRetentionSweep(database);
 startRetentionSweep(database);
 startEmailWorker(database); // no-op unless EMAIL_WORKER=1
@@ -145,7 +149,18 @@ const server = Bun.serve(security.serveOptions({
     ...memberApiRoutes,
     ...memberMembershipProofRoutes,
     ...createDemoRoutes(isLocalDemo(hostname, development)),
-    ...proposerApiRoutes,
+    ...createProposerRoutes((memberId, value, societyId) => originIssueType(database, memberId, value, societyId)),
+    ...createRoyaltyRoutes({
+      db: database,
+      demo: royaltyDemo,
+      development,
+      memberFor: getRequestMember,
+      fixesFor: async types => {
+        if (royaltyDemo && types.includes('unallocated_foreign')) await seedRoyaltyCivicDemo(database);
+        return proposalsForIssueType(database, types);
+      },
+      societyName: async id => (await database.query<{name: string}>('SELECT name FROM public.society WHERE id = $1', [id]))[0]?.name ?? id,
+    }),
     ...proxyPdfRoutes,
     ...proxyDeliveryRoutes,
     ...esignApiRoutes,

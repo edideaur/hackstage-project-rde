@@ -1,5 +1,6 @@
 import {PGlite} from '@electric-sql/pglite';
 import schemaSql from './schema.sql' with {type: 'text'};
+import royaltySql from './royalty/migrations/001-royalty.sql' with {type: 'text'};
 import type {Database, DbRow} from './db';
 
 /**
@@ -10,6 +11,7 @@ export async function createTestDatabase(): Promise<Database> {
   const pg = new PGlite();
   await pg.waitReady;
   await pg.exec(schemaSql);
+  await pg.exec(royaltySql);
   return {
     driver: 'pglite',
     async query<T extends DbRow = DbRow>(text: string, params: unknown[] = []) {
@@ -19,6 +21,10 @@ export async function createTestDatabase(): Promise<Database> {
     async exec(text: string) {
       await pg.exec(text);
     },
+    transaction: run => pg.transaction(tx => run({
+      query: async (text, params = []) => (await tx.query(text, params as never[])).rows as never,
+      exec: async text => { await tx.exec(text); },
+    })),
     async close() {
       await pg.close();
     },

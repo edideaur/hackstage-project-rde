@@ -1,13 +1,18 @@
 import {PGlite} from '@electric-sql/pglite';
 import schemaSql from './schema.sql' with {type: 'text'};
+import royaltySql from './royalty/migrations/001-royalty.sql' with {type: 'text'};
 import {seedDatabase} from './seed';
 
 export type DbRow = Record<string, unknown>;
 
-export type Database = {
-  driver: 'pglite' | 'postgres';
+export type QuerySession = {
   query: <T extends DbRow = DbRow>(text: string, params?: unknown[]) => Promise<T[]>;
   exec: (text: string) => Promise<void>;
+};
+
+export type Database = QuerySession & {
+  driver: 'pglite' | 'postgres';
+  transaction?: <T>(run: (tx: QuerySession) => Promise<T>) => Promise<T>;
   close: () => Promise<void>;
 };
 
@@ -27,6 +32,12 @@ async function openDatabase(): Promise<Database> {
       async exec(text: string) {
         await sql.unsafe(text);
       },
+      async transaction(run) {
+        return await sql.begin(tx => run({
+          query: (text, params = []) => tx.unsafe(text, params),
+          exec: async text => { await tx.unsafe(text); },
+        }));
+      },
       async close() {
         await sql.close();
       },
@@ -45,6 +56,10 @@ async function openDatabase(): Promise<Database> {
     async exec(text: string) {
       await pg.exec(text);
     },
+    transaction: run => pg.transaction(tx => run({
+      query: async (text, params = []) => (await tx.query(text, params as never[])).rows as never,
+      exec: async text => { await tx.exec(text); },
+    })),
     async close() {
       await pg.close();
     },
@@ -65,8 +80,17 @@ export async function getDatabase(): Promise<Database> {
 export async function ensureDatabase(): Promise<Database> {
   const db = await getDatabase();
   await db.exec(schemaSql);
+  await transact(db, async tx => {
+    await tx.query('SELECT pg_advisory_xact_lock(27012)');
+    await tx.exec(royaltySql);
+  });
   await seedDatabase(db);
   return db;
+}
+
+export function transact<T>(db: Database, run: (session: QuerySession) => Promise<T>) {
+  if (!db.transaction) throw new Error('Database does not support transactions');
+  return db.transaction(run);
 }
 
 export async function closeDatabase() {

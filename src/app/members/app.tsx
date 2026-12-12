@@ -1,16 +1,19 @@
 import {AppShell} from '@astryxdesign/core/AppShell';
-import {Layout, LayoutContent, LayoutFooter, VStack} from '@astryxdesign/core/Layout';
+import {Button} from '@astryxdesign/core/Button';
+import {useMediaQuery} from '@astryxdesign/core/hooks';
+import {HStack, Layout, LayoutContent, LayoutFooter, LayoutHeader, VStack} from '@astryxdesign/core/Layout';
 import {MobileNav} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {useLayoutEffect, useState} from 'react';
-import {useLocation} from 'react-router';
+import {useLocation, useNavigationType} from 'react-router';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {QuorumLogo} from '../quorum/logo';
 import {htmlLang} from '../i18n/core';
 import {CopyProvider, useCopy} from '../i18n/provider';
 import type {MessageKey} from '../i18n/messages/ro';
 import {labelsPath, privacyPath} from '../quorum/navigation';
-import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths, type MemberPage} from './navigation';
+import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths, moneyNavigation, type MemberPage} from './navigation';
+import MoneyApp from '../royalty/app';
 import AssemblyDetailPage from './pages/assembly';
 import AssembliesPage from './pages/assemblies';
 import CookiesPage from './pages/cookies';
@@ -32,6 +35,12 @@ import {LanguageSelect, MemberFooter} from './ui';
 
 const titleKeys: Record<MemberPage['page'], MessageKey> = {
   home: 'app.titleHome',
+  civicHome: 'app.titleHome',
+  songs: 'money.songs',
+  song: 'money.work',
+  issues: 'money.issues',
+  moneySettings: 'money.settings',
+  moneySources: 'money.sources',
   societies: 'app.titleSocieties',
   assemblies: 'app.titleAssemblies',
   assembly: 'app.titleAssembly',
@@ -67,13 +76,15 @@ function MembersShell({pathname}: {pathname: string}) {
 }
 
 function MembersShellContent({pathname}: {pathname: string}) {
-  const {key} = useLocation();
-  const {member, isSignedIn, signOut, language, setLanguage} = useMemberSession();
+  const {key, hash} = useLocation();
+  const navigationType = useNavigationType();
+  const {member, isSignedIn, isLoading, signOut, language, setLanguage} = useMemberSession();
   const copy = useCopy();
+  const isMobile = useMediaQuery('(max-width: 48rem)');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const route = matchMemberRoute(pathname);
-  useRouteViewport(`${copy.t(titleKeys[route.page])} · Quorum`);
+  useRouteViewport(`${copy.t(route.page === 'home' && isSignedIn ? 'money.title' : titleKeys[route.page])} · Quorum`);
 
   useLayoutEffect(() => {
     document.documentElement.lang = htmlLang[language];
@@ -83,10 +94,28 @@ function MembersShellContent({pathname}: {pathname: string}) {
     setIsDrawerOpen(false);
   }, [key]);
 
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP' && !hash) window.scrollTo(0, 0);
+  }, [key, hash, navigationType]);
+
   let page;
   switch (route.page) {
     case 'home':
+      page = isSignedIn || isLoading ? <MoneyApp view="home" /> : <MemberHome />;
+      break;
+    case 'civicHome':
       page = <MemberHome />;
+      break;
+    case 'songs':
+    case 'issues':
+      page = <MoneyApp view={route.page} />;
+      break;
+    case 'song':
+      page = <MoneyApp view="song" songId={route.id} />;
+      break;
+    case 'moneySettings':
+    case 'moneySources':
+      page = <MoneyApp view={route.page === 'moneySettings' ? 'settings' : 'sources'} />;
       break;
     case 'societies':
       page = <SocietiesPage />;
@@ -145,7 +174,9 @@ function MembersShellContent({pathname}: {pathname: string}) {
 
   const navigation = (
     <SideNavSection title={copy.t('app.navSection')}>
-      {memberNavigation.map(item => (
+      {(isSignedIn ? [
+        ...moneyNavigation, ...memberNavigation.filter(item => !moneyNavigation.some(primary => primary.path === item.path)),
+      ] : memberNavigation).map(item => (
         <SideNavItem
           key={item.path}
           label={copy.t(item.labelKey)}
@@ -229,9 +260,26 @@ function MembersShellContent({pathname}: {pathname: string}) {
       <Layout
         height="auto"
         contentWidth={1000}
+        header={isSignedIn ? <LayoutHeader hasDivider>
+          <HStack gap={2} hAlign="end" wrap="wrap">
+            <Button label={copy.t('money.openSettings')} href={memberPaths.moneySettings} size="sm" variant="ghost" />
+            <Button label={copy.t('app.account')} href={memberPaths.join} size="sm" variant="ghost" />
+          </HStack>
+        </LayoutHeader> : undefined}
         footer={
           <LayoutFooter hasDivider role="contentinfo" label={copy.t('app.footerInfo')}>
-            <MemberFooter />
+            {isMobile && isSignedIn && <HStack as="nav" aria-label={copy.t('app.navSection')} hAlign="between" vAlign="center"
+              width="100%" style={{
+                position: 'fixed', insetInline: 0, bottom: 0, zIndex: 5, background: 'var(--color-background-body)',
+                borderTop: 'thin solid var(--color-border)', paddingBlockEnd: 'env(safe-area-inset-bottom)',
+              }}>
+              {moneyNavigation.map(item => <Button key={item.path} label={copy.t(item.labelKey)}
+                href={item.path} size="sm" variant={isNavigationSelected(pathname, item.path) ? 'primary' : 'ghost'}
+                aria-current={isNavigationSelected(pathname, item.path) ? 'page' : undefined} />)}
+            </HStack>}
+            <VStack style={isMobile && isSignedIn ? {paddingBlockEnd: 'calc(var(--spacing-10) + env(safe-area-inset-bottom))'} : undefined}>
+              <MemberFooter />
+            </VStack>
           </LayoutFooter>
         }
         content={

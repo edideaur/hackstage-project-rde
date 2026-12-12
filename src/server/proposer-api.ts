@@ -145,7 +145,9 @@ function readFields(body: Record<string, unknown>) {
   return validateFields({...body, summary}, false);
 }
 
-async function createProposal(request: Request) {
+type ResolveIssueType = (memberId: string, value: unknown, societyId: string) => Promise<string | null>;
+
+async function createProposal(request: Request, resolveIssueType?: ResolveIssueType) {
   const db = await getDatabase();
   const gate = await requireProposer(db, request);
   if (!gate.ok) return gate.response;
@@ -169,15 +171,17 @@ async function createProposal(request: Request) {
   }
 
   const value = fields.value as ProposalFields;
+  const origin = body.originIssue === undefined ? null : await resolveIssueType?.(member.id, body.originIssue, societyId);
+  if (body.originIssue !== undefined && !origin) return fail('Problema selectată nu este disponibilă pentru această societate.', 404);
   const id = `prop_${randomUUID()}`;
   await db.query(`
     INSERT INTO proposal (
       id, society_id, title, summary, rationale, requested_action, sources, status,
-      proposer_id, proposer_public, is_sample
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $9, false)
+      proposer_id, proposer_public, is_sample, origin_issue_type
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7, 'draft', $8, $9, false, $10)
   `, [
     id, societyId, value.title, value.summary, value.rationale, value.requestedAction,
-    JSON.stringify(value.sources), member.id, body.showName === true,
+    JSON.stringify(value.sources), member.id, body.showName === true, origin,
   ]);
   return json({proposal: await presentMine(db, id)}, 201);
 }
@@ -372,11 +376,15 @@ async function reportProposal(request: Request, server?: IpServer | null) {
   return json({ok: true, message: 'Mulțumim. Echipa Quorum va verifica propunerea.'}, 201);
 }
 
-export const proposerApiRoutes = {
-  '/api/member/proposals': {POST: createProposal, PUT: editProposal},
-  '/api/member/proposals/submit': {POST: submitProposal},
-  '/api/member/my-proposals': {GET: myProposals},
-  '/api/proposals/report': {POST: (request: Request, server?: IpServer | null) => reportProposal(request, server)},
-};
+export function createProposerRoutes(resolveIssueType?: ResolveIssueType) {
+  return {
+    '/api/member/proposals': {POST: (request: Request) => createProposal(request, resolveIssueType), PUT: editProposal},
+    '/api/member/proposals/submit': {POST: submitProposal},
+    '/api/member/my-proposals': {GET: myProposals},
+    '/api/proposals/report': {POST: (request: Request, server?: IpServer | null) => reportProposal(request, server)},
+  };
+}
+
+export const proposerApiRoutes = createProposerRoutes();
 
 export type {ProposalStatus};

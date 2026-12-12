@@ -67,7 +67,8 @@ export default function SocietiesPage() {
     <MemberPage
       eyebrow={copy.t('societies.eyebrow')}
       title={copy.t('societies.title')}
-      description={copy.t('societies.description')}>
+      description={copy.t('societies.description')}
+      actions={<Button label={copy.t('app.titleHome')} href={memberPaths.civicHome} />}>
       {isLoading ? (
         <Text color="secondary" role="status">{copy.t('societies.loading')}</Text>
       ) : (

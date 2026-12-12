@@ -1,0 +1,88 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    branches: [main]
+    types: [completed]
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: quorum-production
+      cancel-in-progress: false
+    steps:
+      - name: Install cloudflared
+        run: |
+          cloudflared="$RUNNER_TEMP/cloudflared"
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64 \
+            --output "$cloudflared"
+          printf '%s  %s\n' '55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef' "$cloudflared" \
+            | sha256sum --check
+          chmod 755 "$cloudflared"
+
+      - name: Download the scanned release
+        uses: actions/download-artifact@v4
+        with:
+          name: quorum-release
+          path: ${{ runner.temp }}/quorum-release
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Deploy and check health
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+          DEPLOY_API_KEY: ${{ secrets.DEPLOY_API_KEY }}
+          DEPLOY_SSH_KNOWN_HOSTS: ${{ vars.DEPLOY_SSH_KNOWN_HOSTS }}
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
+        run: |
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$main_sha" != "$RELEASE_SHA" ]]; then
+            echo 'A newer commit is on main; skipping this release.'
+            exit 0
+          fi
+          : "${DEPLOY_API_KEY:?Set the DEPLOY_API_KEY repository secret}"
+          : "${DEPLOY_SSH_KNOWN_HOSTS:?Set the DEPLOY_SSH_KNOWN_HOSTS repository variable}"
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          umask 077
+          ssh_dir=$(mktemp -d "$RUNNER_TEMP/quorum-ssh.XXXXXX")
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$DEPLOY_API_KEY" > "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          unset DEPLOY_API_KEY GH_TOKEN
+
+          remote_command=$(cat <<'EOF'
+          set -eu
+          umask 077
+          root="$HOME/quorum"
+          mkdir -p "$root"
+          stage=$(mktemp -d "$root/.incoming.XXXXXX")
+          cleanup() { rm -rf -- "$stage"; }
+          trap cleanup EXIT
+          tar -xf - -C "$stage"
+          docker image load --input "$stage/quorum-image.tar.gz"
+          bash "$stage/deploy/apply-release.sh" "$root" "$stage" "$1"
+          EOF
+          )
+          ssh -T -i "$ssh_dir/key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+            -o "ProxyCommand=$RUNNER_TEMP/cloudflared access ssh --hostname %h" \
+            edi@gpu.creamernation.men "bash -c '$remote_command' -- $RELEASE_SHA" \
+            < "$RUNNER_TEMP/quorum-release/quorum-release.tar"

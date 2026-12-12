@@ -34,7 +34,8 @@ function balanced(text: string, start: number) {
 
 function registeredRoutes() {
   const routes = new Set<string>();
-  const files = ['server.ts', ...sourceFiles('src/server/*.ts').filter(file => !file.endsWith('.test.ts') && !file.includes('test-helpers'))];
+  const files = ['server.ts', 'src/server/royalty/api.ts',
+    ...sourceFiles('src/server/*.ts').filter(file => !file.endsWith('.test.ts') && !file.includes('test-helpers'))];
   for (const file of files) {
     const text = readFileSync(join(root, file), 'utf8');
     for (const match of text.matchAll(/'(\/api\/[^']+)'\s*:/g)) {

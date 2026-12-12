@@ -1,8 +1,10 @@
 // English member-app copy. Complete and reviewed against the Romanian catalog;
 // the parity test fails if a key is missing or extra.
 import type {MessageKey} from './ro';
+import {moneyEn} from './money';
 
 export const en: Record<MessageKey, string> = {
+  ...moneyEn,
   'common.back': 'Back',
   'common.loading': 'Loading…',
   'common.notConfirmed': 'To be confirmed',
