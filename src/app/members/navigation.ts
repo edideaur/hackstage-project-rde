@@ -16,6 +16,7 @@ export const memberPaths = {
   societies: societiesPath,
   assemblies: assembliesPath,
   proposals: proposalsPath,
+  proposalNew: `${proposalsPath}/new`,
   earnings: earningsPath,
   join: joinPath,
   privacy: privacyPath,
@@ -39,6 +40,7 @@ export type MemberPage =
   | {page: 'assembly'; id: string}
   | {page: 'proposals'}
   | {page: 'proposal'; id: string}
+  | {page: 'proposalNew'}
   | {page: 'earnings'}
   | {page: 'report'}
   | {page: 'join'}
@@ -54,6 +56,7 @@ export function matchMemberRoute(pathname: string): MemberPage {
   if (path === memberPaths.societies) return {page: 'societies'};
   if (path === memberPaths.assemblies) return {page: 'assemblies'};
   if (path === memberPaths.proposals) return {page: 'proposals'};
+  if (path === memberPaths.proposalNew) return {page: 'proposalNew'};
   if (path === memberPaths.earnings) return {page: 'earnings'};
   if (path === memberPaths.report) return {page: 'report'};
   if (path === memberPaths.join) return {page: 'join'};
