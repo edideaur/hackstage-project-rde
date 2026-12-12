@@ -138,7 +138,7 @@ export default function ProposalsPage() {
             </VStack>
             <VStack gap={0} hAlign="start">
               <Text size="2xl" weight="semibold">{proposal.threshold ?? '?'}</Text>
-              <Text type="label" color="secondary">prag statutory</Text>
+              <Text type="label" color="secondary">{proposal.isSample ? 'prag demonstrativ' : 'prag statutar'}</Text>
             </VStack>
           </HStack>
           {proposal.thresholdNote && (

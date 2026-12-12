@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T14:37:07.782Z",
+  "generatedAt": "2026-12-12T14:40:56.661Z",
   "generatedBy": "scripts/precache-demo.ts",
   "items": [
     {
@@ -12,13 +12,13 @@
           "section": "3.5.2"
         }
       ],
-      "generatedAt": "2026-12-12T14:37:07.782Z",
+      "generatedAt": "2026-12-12T14:40:56.661Z",
       "id": "upfr-yt-single-source",
-      "impact_performer": "Dacă piesa ta se ascultă mult pe platforme care nu sunt YouTube, acele ascultări nu sunt luate în calcul aici. Merită să întrebi cum sunt acoperite.",
-      "impact_producer": "Raportarea ta digitală trebuie să fie pe YouTube. Alte platforme nu sunt o sursă acceptată în această politică.",
-      "impact_songwriter": "Ca autor, depinzi de datele producătorului pentru partea conexă. Dacă producătorul raportează doar YouTube, o parte din utilizări poate lipsi din bază.",
+      "impact_performer": "Politica numără doar utilizările de pe YouTube. Ascultările de pe alte platforme nu intră în acest calcul.",
+      "impact_producer": "Din mediul digital, UPFR ia în calcul doar raportările din YouTube. Alte platforme nu sunt o sursă digitală acceptată de politică.",
+      "impact_songwriter": "Politica UPFR privește drepturile conexe ale producătorilor de fonograme, nu drepturile de autor. Pentru drepturile de autor se aplică regulile societății de autori din care faci parte.",
       "order": 1,
-      "reviewedAt": "2026-12-12T14:31:56.696Z",
+      "reviewedAt": "2026-12-12T14:40:59.338Z",
       "reviewedBy": "Echipa Quorum",
       "source": {
         "documentId": "upfr-policy-2026",
@@ -30,8 +30,8 @@
         "sha256": "e3f9b27eea93ba820de794bab36883ddbcefe41bd3a1567f5ff66fa761c4be39",
         "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf"
       },
-      "summary_long": "Documentul spune că, atunci când repartizarea folosește indicatori din mediul digital, sursele luate în calcul se limitează la YouTube. Asta înseamnă că utilizările de pe alte platforme nu intră în calcul prin această politică, chiar dacă publicul le ascultă acolo. Pentru membri, punctul contează pentru că stabilește ce date ajung în formula de repartiție și ce date rămân în afara ei.",
-      "summary_short": "Politica limitează sursele digitale folosite la repartizare exclusiv la YouTube.",
+      "summary_long": "Politica prevede că, atunci când repartizarea folosește informații din mediul digital, singura sursă luată în calcul este YouTube. Utilizările de pe alte platforme nu intră în calcul prin această politică. Indicatorul digital este un punctaj construit din veniturile nete și din numărul de vizualizări ale fonogramei pe YouTube.",
+      "summary_short": "Politica prevede că, pentru repartizare, singura sursă digitală luată în calcul este YouTube.",
       "title": "YouTube devine singura sursă digitală luată în calcul"
     },
     {
@@ -47,28 +47,34 @@
           "page": 12,
           "quote": "Rapoartele sunt supuse auditului.",
           "section": "3.5.15"
+        },
+        {
+          "page": 13,
+          "quote": "nu vor fi luate în considerare în realizarea distribuției",
+          "section": "4.1.1 ii"
         }
       ],
-      "generatedAt": "2026-12-12T14:37:07.782Z",
+      "generatedAt": "2026-12-12T14:40:56.661Z",
       "id": "upfr-yt-reporting",
-      "impact_performer": "Dacă interpretul nu apare corect în raport, identificarea piesei poate eșua. Verifică numele și codul ISRC cu producătorul.",
-      "impact_producer": "Ai un termen de 45 de zile după fiecare trimestru. Un raport incomplet sau lipsa declarației poate scoate fonogramele din calcul.",
-      "impact_songwriter": "Veniturile nete raportate influențează baza din care se calculează drepturile conexe. Întreabă ce ajunge în raport pentru piesele tale.",
+      "impact_performer": "Numele interpretului sau al artistului este una dintre informațiile cerute în raport, alături de titlu și de codul ISRC.",
+      "impact_producer": "Ai 45 de zile de la încheierea fiecărui trimestru ca să trimiți raportul, cu declarația pe propria răspundere. Rapoartele fără informațiile cerute nu sunt luate în considerare la repartiție, iar raportul poate fi auditat.",
+      "impact_songwriter": "Raportul YouTube este întocmit de producătorul fonogramei, pentru drepturile conexe. Nu este un raport de drepturi de autor.",
       "order": 2,
-      "reviewedAt": "2026-12-12T14:31:56.696Z",
+      "reviewedAt": "2026-12-12T14:40:59.338Z",
       "reviewedBy": "Echipa Quorum",
       "source": {
         "documentId": "upfr-policy-2026",
         "documentTitle": "Politica Generală de Repartiție 2026",
         "filePath": "data/documents/upfr-politica-2026.pdf",
         "pages": [
-          12
+          12,
+          13
         ],
         "sha256": "e3f9b27eea93ba820de794bab36883ddbcefe41bd3a1567f5ff66fa761c4be39",
         "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf"
       },
-      "summary_long": "Politica cere fiecărui producător să raporteze trimestrial, în format tabelar, veniturile nete și vizualizările din YouTube. Raportul trebuie să conțină titlul, interpretul, codul ISRC, venitul net în RON și numărul de vizualizări. Termenul este de 45 de zile de la încheierea trimestrului, iar raportul este însoțit de o declarație pe propria răspundere și poate fi auditat.",
-      "summary_short": "Raportul YouTube se depune în 45 de zile de la încheierea trimestrului, cu declarație pe propria răspundere.",
+      "summary_long": "Politica prevede că fiecare producător raportează trimestrial, în format tabelar, veniturile nete și vizualizările din YouTube. Raportul conține cel puțin titlul, interpretul sau artistul, codul ISRC, venitul net în RON și numărul de vizualizări. Termenul este de 45 de zile de la încheierea trimestrului. Raportul este însoțit de o declarație pe propria răspundere și este supus auditului.",
+      "summary_short": "Fiecare producător raportează trimestrial veniturile nete și vizualizările din YouTube, în 45 de zile de la încheierea trimestrului.",
       "title": "Producătorii raportează trimestrial venituri și vizualizări"
     },
     {
@@ -81,13 +87,13 @@
           "section": "4.1.1 c"
         }
       ],
-      "generatedAt": "2026-12-12T14:37:07.782Z",
+      "generatedAt": "2026-12-12T14:40:56.661Z",
       "id": "upfr-private-copy-share",
-      "impact_performer": "Dacă publicul tău este online, ponderea YouTube poate conta mai mult decât difuzările radio. Verifică dacă piesa este raportată corect.",
-      "impact_producer": "Cea mai mare parte a copiei private depinde de raportarea YouTube. Datele trimise trimestrial contează direct.",
-      "impact_songwriter": "Partea de copie privată se împarte după criterii diferite de radio și TV. Merită să înțelegi care parte te afectează.",
+      "impact_performer": "La copia privată, ponderea YouTube (57,13%) este mai mare decât cea a radioului (20,04%) și a TV (22,83%). Ascultările de pe alte platforme nu intră în calcul.",
+      "impact_producer": "Partea YouTube din copia privată se calculează din rapoartele trimestriale transmise de producători. Părțile pentru radio și TV se calculează din playlisturi.",
+      "impact_songwriter": "Procentele privesc remunerația pentru fonograme repartizată de UPFR, adică drepturile conexe ale producătorilor. Ele nu descriu drepturile de autor.",
       "order": 3,
-      "reviewedAt": "2026-12-12T14:31:56.696Z",
+      "reviewedAt": "2026-12-12T14:40:59.338Z",
       "reviewedBy": "Echipa Quorum",
       "source": {
         "documentId": "upfr-policy-2026",
@@ -99,8 +105,8 @@
         "sha256": "e3f9b27eea93ba820de794bab36883ddbcefe41bd3a1567f5ff66fa761c4be39",
         "sourceUrl": "https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf"
       },
-      "summary_long": "Pentru sursa copie privată, politica împarte sumele în trei părți: radio, TV și YouTube. Partea de 57,13% se repartizează conform influenței ascultării fonogramelor din YouTube. Restul se împarte după durata din playlisturile radio și TV, ponderată cu audiența măsurată. Pentru un artist ale cărui piese se ascultă mult online și puțin la radio, ponderea poate schimba semnificativ suma primită.",
-      "summary_short": "Peste jumătate din suma pentru copie privată se împarte după punctajul YouTube, nu doar după radio și TV.",
+      "summary_long": "Pentru copia privată a fonogramelor, politica împarte suma în trei părți: 20,04% după durata difuzărilor la radio, 22,83% după durata difuzărilor la TV și 57,13% după influența ascultărilor de pe YouTube. Părțile pentru radio și TV sunt ponderate cu audiența măsurată. YouTube are astfel cea mai mare pondere dintre cele trei surse.",
+      "summary_short": "Din suma colectată pentru copia privată (fonograme), 57,13% se repartizează după ascultările de pe YouTube. Restul se repartizează după radio și TV.",
       "title": "57,13% din copia privată urmează influența YouTube"
     }
   ],
