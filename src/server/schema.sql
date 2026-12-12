@@ -390,3 +390,16 @@ CREATE TABLE IF NOT EXISTS email_outbox (
 
 CREATE INDEX IF NOT EXISTS email_outbox_due_idx ON email_outbox(status, next_attempt_at);
 
+
+-- EDI-68: record that a proposer prepared a submission pack ("prepared", never "submitted").
+-- named_backer_ids is an id-only snapshot of the opted-in backers; names are not copied.
+CREATE TABLE IF NOT EXISTS proposal_pack (
+  id text PRIMARY KEY,
+  proposal_id text NOT NULL REFERENCES proposal(id) ON DELETE CASCADE,
+  prepared_by text REFERENCES member(id) ON DELETE SET NULL,
+  prepared_at timestamptz NOT NULL DEFAULT now(),
+  backers_total integer NOT NULL,
+  named_backer_ids jsonb NOT NULL DEFAULT '[]'::jsonb
+);
+
+CREATE INDEX IF NOT EXISTS proposal_pack_proposal_idx ON proposal_pack(proposal_id, prepared_at);

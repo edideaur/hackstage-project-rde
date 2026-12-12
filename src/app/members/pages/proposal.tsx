@@ -10,6 +10,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {useCallback, useEffect, useState} from 'react';
 import {proposalsPath} from '../../quorum/navigation';
 import {memberPaths, proposalPath} from '../navigation';
+import ProposalPack from '../proposal-pack';
 import {useMemberSession} from '../session';
 import {ShareMenu} from '../share';
 import {MemberPage} from '../ui';
@@ -287,6 +288,7 @@ export default function ProposalDetailPage({id}: {id: string}) {
           </Text>
         </VStack>
       </Card>
+      <ProposalPack proposalId={id} />
     </MemberPage>
   );
 }

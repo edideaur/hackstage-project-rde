@@ -21,6 +21,7 @@ import {publicApiRoutes} from './src/server/public-api';
 import {pushApiRoutes} from './src/server/push-api';
 import {reportApiRoutes} from './src/server/report-api';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
+import {submissionPackApiRoutes} from './src/server/submission-pack-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
@@ -129,6 +130,7 @@ const server = Bun.serve({
     ...engineDemoApiRoutes,
     ...pushApiRoutes,
     ...emailApiRoutes,
+    ...submissionPackApiRoutes,
     ...createAdminRoutes(auth),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
