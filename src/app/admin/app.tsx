@@ -16,8 +16,9 @@ import {Navigate, useLocation, useNavigate} from 'react-router';
 import {authClient} from '../../../auth-client';
 import {signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
-import {adminAuditPath, adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
+import {adminAuditPath, adminFeedbackPath, adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
 import AdminAudit from './audit';
+import AdminFeedback from './feedback';
 import AdminMemberships from './memberships';
 import AdminProposals from './proposals';
 import AdminReview from './review';
@@ -31,6 +32,7 @@ export const adminSecurityPath = `${adminPath}/security`;
 const pages = [
   {path: adminPath, label: 'Prezentare', icon: 'viewColumns' as const},
   {path: adminReviewPath, label: 'Revizuire rezumate', icon: 'checkDouble' as const},
+  {path: adminFeedbackPath, label: 'Feedback adunări', icon: 'email' as const},
   {path: adminAuditPath, label: 'Jurnal de audit', icon: 'clock' as const},
   {path: documentsPath, label: 'Documente', icon: 'upload' as const},
   {path: proposalsPath, label: 'Propuneri', icon: 'check' as const},
@@ -189,6 +191,8 @@ export default function AdminApp({pathname}: {pathname: string}) {
     content = <AdminSecurity isEnabled={state.user.twoFactorEnabled === true} onChanged={refresh} />;
   } else if (pathname === adminReviewPath) {
     content = <AdminReview />;
+  } else if (pathname === adminFeedbackPath) {
+    content = <AdminFeedback />;
   } else if (pathname === adminAuditPath) {
     content = <AdminAudit />;
   } else if (pathname === membershipsPath) {

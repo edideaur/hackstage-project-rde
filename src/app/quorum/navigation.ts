@@ -15,6 +15,7 @@ export const participationPath = `${membersPath}/report`;
 export const adminPath = '/admin';
 export const adminReviewPath = `${adminPath}/review`;
 export const adminAuditPath = `${adminPath}/audit`;
+export const adminFeedbackPath = `${adminPath}/feedback`;
 
 export function isMemberPath(pathname: string) {
   return pathname === membersPath || pathname.startsWith(`${membersPath}/`);

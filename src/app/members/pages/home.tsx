@@ -7,7 +7,7 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Text} from '@astryxdesign/core/Text';
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {useLocation} from 'react-router';
 import {assembliesPath, proposalsPath, societiesPath} from '../../quorum/navigation';
 import {memberPaths} from '../navigation';
@@ -67,6 +67,19 @@ export default function MemberHome() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [societies, setSocieties] = useState<Society[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const recordedHome = useRef(false);
+
+  // One activation event per member. No anonymous visit is tracked.
+  useEffect(() => {
+    if (!isSignedIn || recordedHome.current) return;
+    recordedHome.current = true;
+    void fetch('/api/member/event', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({kind: 'home_visit'}),
+    }).catch(() => {});
+  }, [isSignedIn]);
 
   useEffect(() => {
     let active = true;
@@ -128,7 +141,7 @@ export default function MemberHome() {
         <Banner
           status="success"
           title="Contul a fost șters"
-          description={`Am șters ${accountDeleted.memberships} apartenențe, ${accountDeleted.intentions} intenții de vot, ${accountDeleted.backings} susțineri, ${accountDeleted.proxyForms} formulare de procură pregătite și ${accountDeleted.sessions} sesiuni. Contoarele anonime rămân, fără numele tău.`}
+          description={`Am șters ${accountDeleted.memberships} apartenențe, ${accountDeleted.intentions} intenții de vot, ${accountDeleted.backings} susțineri, ${accountDeleted.proxyForms} formulare de procură pregătite, ${accountDeleted.feedback} răspunsuri de feedback și ${accountDeleted.sessions} sesiuni. Contoarele anonime rămân, fără numele tău.`}
         />
       )}
 

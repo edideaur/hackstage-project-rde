@@ -2,6 +2,7 @@ import {createAdminProposalRoutes} from './admin-proposals-api';
 import {getAiUsageReport} from './ai-cost';
 import {auditCsv, parseAuditFilters, queryAuditExport, queryAuditPage} from './audit-api';
 import {hashIp, logAudit, requestIp, type IpServer} from './audit';
+import {createFeedbackRoutes} from './admin-feedback-api';
 import {createMembershipRoutes} from './admin-membership-api';
 import {listReviewItems, reviewAction} from './admin-review-api';
 import {isDemoMode} from './demo-mode';
@@ -227,7 +228,7 @@ export function createAdminRoutes(auth: AdminAuth, options: AdminAccessOptions =
       GET: (request: Request, server?: IpServer | null) => overview(auth, request, server, options),
     },
     '/api/admin/ai-usage': {
-      GET: (request: Request, server?: IpServer | null) => aiUsage(auth, request, server),
+      GET: (request: Request, server?: IpServer | null) => aiUsage(auth, request, server, options),
     },
     '/api/admin/audit': {
       GET: (request: Request, server?: IpServer | null) => auditList(auth, request, server, options),
@@ -237,5 +238,6 @@ export function createAdminRoutes(auth: AdminAuth, options: AdminAccessOptions =
     },
     ...createMembershipRoutes(request => requireAdmin(auth, request, undefined, options)),
     ...createAdminProposalRoutes((request, server) => requireAdmin(auth, request, server, options)),
+    ...createFeedbackRoutes(request => requireAdmin(auth, request, undefined, options)),
   };
 }

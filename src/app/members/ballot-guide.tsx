@@ -52,6 +52,7 @@ export function BallotGuide({
   place,
   isSample,
   agenda,
+  onPrint,
 }: {
   title: string;
   society: string;
@@ -59,6 +60,7 @@ export function BallotGuide({
   place: string;
   isSample: boolean;
   agenda: BallotAgendaItem[];
+  onPrint?: () => void;
 }) {
   const [name, setName] = useState('');
   const hasIntentions = agenda.some(item => item.choice);
@@ -83,7 +85,14 @@ export function BallotGuide({
             controlStyle={{minHeight: 'var(--spacing-11)'}}
           />
           <HStack gap={2} wrap="wrap">
-            <Button label="Printează ghidul" variant="primary" onClick={() => window.print()} />
+            <Button
+              label="Printează ghidul"
+              variant="primary"
+              onClick={() => {
+                onPrint?.();
+                window.print();
+              }}
+            />
           </HStack>
         </VStack>
       </Card>
