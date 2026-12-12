@@ -17,9 +17,18 @@ describe('demo account shortcuts', () => {
     expect(body.member.societies).toEqual(['upfr', 'ucmr-ada', 'credidam']);
   });
 
-  test('is hidden outside the local demo', async () => {
+  test('is hidden when neither demo mode is enabled', async () => {
     const response = await createDemoRoutes(false)['/api/demo/accounts'].GET();
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({enabled: false});
+  });
+
+  test('hosted demo exposes only member onboarding', async () => {
+    const response = await createDemoRoutes(false, true)['/api/demo/accounts'].GET();
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.enabled).toBe(true);
+    expect(body.member.name).toBe('Membru demo');
+    expect(body).not.toHaveProperty('admin');
   });
 });

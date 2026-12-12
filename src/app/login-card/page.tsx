@@ -18,7 +18,7 @@ import {authClient} from '../../../auth-client';
 import {publicGalleryPath} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {QuorumLogo} from '../quorum/logo';
-import {membersPath} from '../quorum/navigation';
+import {assembliesPath, membersPath} from '../quorum/navigation';
 import {usePageEntrance} from '../use-page-entrance';
 
 const loginCopy = {
@@ -75,9 +75,10 @@ export default function LoginCard({destination, isGalleryLogin}: {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [showOperatorDemo, setShowOperatorDemo] = useState(false);
   const [demo, setDemo] = useState<{
     enabled: boolean;
-    admin: {email: string; password: string};
+    admin?: {email: string; password: string};
     member: {name: string; societies: string[]};
   } | null>(null);
   useRouteViewport(`${copy.submit} · ${copy.brand}`);
@@ -144,7 +145,7 @@ export default function LoginCard({destination, isGalleryLogin}: {
   }
 
   async function signInAsDemoAdmin() {
-    if (!demo || isSigningIn) return;
+    if (!demo?.admin || isSigningIn) return;
     setMessage('');
     setIsSigningIn(true);
     try {
@@ -259,11 +260,21 @@ export default function LoginCard({destination, isGalleryLogin}: {
                     isDisabled={isSigningIn}
                   />
                   <Button
-                    label="Intră ca operator demo"
+                    label={demo.admin ? 'Intră ca operator demo' : 'Deschide demo operator'}
                     size="lg"
-                    onClick={() => void signInAsDemoAdmin()}
+                    onClick={demo.admin ? () => void signInAsDemoAdmin() : () => setShowOperatorDemo(value => !value)}
+                    aria-expanded={demo.admin ? undefined : showOperatorDemo}
                     isDisabled={isSigningIn}
                   />
+                  {showOperatorDemo && !demo.admin && (
+                    <Card padding={4}>
+                      <VStack gap={2} hAlign="start">
+                        <Heading level={2}>Demo operator · doar citire</Heading>
+                        <Text>Exemplu de revizuire: punctele din adunarea demonstrativă UPFR au rezumate aprobate și citate din politica publică.</Text>
+                        <Button label="Vezi rezumatele și citatele" href={`${assembliesPath}/upfr-aga-2026`} />
+                      </VStack>
+                    </Card>
+                  )}
                   <Divider label={copy.divider} />
                 </>
               )}
