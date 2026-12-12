@@ -272,3 +272,37 @@ END $$;
 
 -- Latest citation-verification and neutrality report for the item's summary.
 ALTER TABLE agenda_item ADD COLUMN IF NOT EXISTS checks jsonb;
+
+-- Web push (EDI-50): one row per browser/device, plus per-type preferences and quiet hours.
+CREATE TABLE IF NOT EXISTS push_subscription (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  endpoint text NOT NULL UNIQUE,
+  p256dh text NOT NULL,
+  auth text NOT NULL,
+  user_agent text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS push_subscription_member_idx ON push_subscription(member_id);
+
+-- A missing row means "enabled" so new notification types are on by default.
+CREATE TABLE IF NOT EXISTS push_preference (
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  type text NOT NULL CHECK (type IN ('assembly_announced', 'deadline_reminder', 'summary_published', 'proposal_milestone')),
+  enabled boolean NOT NULL DEFAULT true,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (member_id, type)
+);
+
+-- Quiet hours are per member (not per type): local HH:MM in the member's IANA timezone.
+CREATE TABLE IF NOT EXISTS push_quiet_hours (
+  member_id text PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
+  enabled boolean NOT NULL DEFAULT false,
+  quiet_hours_start text NOT NULL DEFAULT '22:00' CHECK (quiet_hours_start ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  quiet_hours_end text NOT NULL DEFAULT '08:00' CHECK (quiet_hours_end ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
+  timezone text NOT NULL DEFAULT 'Europe/Bucharest',
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+

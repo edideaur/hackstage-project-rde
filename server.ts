@@ -14,6 +14,7 @@ import {engineDemoApiRoutes} from './src/server/engine-demo-api';
 import {handleServerError} from './src/server/errors';
 import {memberApiRoutes} from './src/server/member-api';
 import {publicApiRoutes} from './src/server/public-api';
+import {pushApiRoutes} from './src/server/push-api';
 import {reportApiRoutes} from './src/server/report-api';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
 
@@ -117,6 +118,7 @@ const server = Bun.serve({
     ...askApiRoutes,
     ...earningsApiRoutes,
     ...engineDemoApiRoutes,
+    ...pushApiRoutes,
     ...createAdminRoutes(auth),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {

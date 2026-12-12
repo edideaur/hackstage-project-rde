@@ -1,5 +1,6 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
 import {clearConsent, recordConsent} from './consent';
+import {removePushOnSignOut} from './push-client';
 
 export type MemberProfile = {
   id: string;
@@ -119,11 +120,13 @@ export function MemberSessionProvider({children}: {children: ReactNode}) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await removePushOnSignOut();
     await call('/api/member/logout', {method: 'POST'});
     setSession(emptySession);
   }, []);
 
   const deleteAccount = useCallback(async (confirm: string) => {
+    await removePushOnSignOut();
     const result = await call<{ok: boolean; deleted: DeletedAccountSummary}>('/api/member/account', {
       method: 'DELETE',
       body: JSON.stringify({confirm}),
