@@ -16,8 +16,9 @@ import AdminApp from './src/app/admin/app';
 import LoginCard from './src/app/login-card/page';
 import MembersApp from './src/app/members/app';
 import {installPwaHead, registerServiceWorker} from './src/app/pwa';
+import ProxyConfirmPage from './src/app/proxy/confirm';
 import QuorumLanding from './src/app/quorum/landing';
-import {getQuorumWorkspace, isAdminPath, isMemberPath} from './src/app/quorum/navigation';
+import {getQuorumWorkspace, isAdminPath, isMemberPath, proxyConfirmPath} from './src/app/quorum/navigation';
 import QuorumWorkspacePage from './src/app/quorum/page';
 
 const themeMode = themeModes[defaultThemeSlug];
@@ -29,7 +30,7 @@ function AppRoutes() {
   const destination = pathname === signInPath ? signInDestination(search) : undefined;
   const isGalleryLogin = destination !== undefined &&
     isWorkspacePath(new URL(destination, location.origin).pathname);
-  const isQuorum = pathname === '/' || isMemberPath(pathname) || isAdminPath(pathname) ||
+  const isQuorum = pathname === '/' || pathname === proxyConfirmPath || isMemberPath(pathname) || isAdminPath(pathname) ||
     quorumWorkspace !== undefined || (destination !== undefined && !isGalleryLogin);
   const inWorkspace = isWorkspacePath(pathname);
 
@@ -42,6 +43,8 @@ function AppRoutes() {
     page = <LoginCard key={destination} destination={destination} isGalleryLogin={isGalleryLogin} />;
   } else if (pathname === '/') {
     page = <QuorumLanding />;
+  } else if (pathname === proxyConfirmPath) {
+    page = <ProxyConfirmPage />;
   } else if (isAdminPath(pathname)) {
     page = <AdminApp key="admin" pathname={pathname} />;
   } else if (isMemberPath(pathname)) {

@@ -14,6 +14,8 @@ type ReportCountKey =
   | 'informed'
   | 'intentions'
   | 'proxies'
+  | 'proxiesSent'
+  | 'proxiesConfirmed'
   | 'guidesPrepared'
   | 'printedGuides'
   | 'proposalBackers';

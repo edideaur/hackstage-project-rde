@@ -4,7 +4,7 @@ Quorum shows the movement around an assembly without exposing who moved. This
 document defines the numbers on `/members/report`, how they are suppressed, and
 what a share link may contain. The pre-registered version of the definitions,
 exclusions, comparison rules and causal limits is
-[`reporting-methodology.md`](./reporting-methodology.md) (v1.0, 2026-12-12);
+[`reporting-methodology.md`](./reporting-methodology.md) (v1.1, 2026-12-12);
 change both together.
 
 ## Definitions
@@ -17,6 +17,8 @@ cross-tab of a small society with a second dimension can identify a person.
 | **Membri informați** | Distinct members who opened **at least 2 distinct approved agenda items** of that assembly. |
 | **Intenții înregistrate** | Distinct members with at least one private vote intention on an approved item of the assembly. An intention is not a vote and is never sent to the society. |
 | **Procuri pregătite** | Proxy forms prepared in Quorum for the assembly. Quorum never receives or stores signed proxies. |
+| **Procuri trimise** | Members who marked „Am trimis procura” themselves. A self-report: Quorum does not see the signed proxy or its delivery. |
+| **Confirmări de la mandatar** | Proxies where the holder used a one-time link to confirm being designated. Self-reported and not identity-verified by Quorum. |
 | **Ghiduri pregătite** | Distinct members who prepared a proxy **or** printed the personal guide for the assembly. |
 | **Ghiduri tipărite** | Distinct members who clicked **„Printează ghidul”**. We do not measure whether the sheet was read. |
 | **Susțineri de propuneri** | Distinct members of the society who backed at least one open proposal of that society. Backing is a public signal, not an official vote. |
@@ -64,7 +66,7 @@ The minimum lives in one place (`minimumReportedCount` in
 
 - assembly id, title, date, status and sample flag;
 - the society id and name;
-- the six counts above, already suppressed;
+- the eight counts above, already suppressed;
 - the previous assembly of the same society, when it exists, plus one
   comparison line per metric and an explicit `n/a` when there is no earlier
   public assembly;
@@ -73,9 +75,9 @@ The minimum lives in one place (`minimumReportedCount` in
   limits, linking to `/reporting-methodology.md`.
 
 It contains no member ids, names, phone numbers, membership numbers, vote
-choices, proxy instructions or per-item breakdown. The report page also says
-explicitly that the numbers are a prototype and that no individual data is
-published.
+choices, proxy instructions, holder names, token hashes or per-item breakdown.
+The report page also says explicitly that the numbers are a prototype and that
+no individual data is published.
 
 Comparison with the previous assembly appears once the same society has an
 earlier assembly with data. The comparison is a per-assembly line, never a
