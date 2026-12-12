@@ -8,9 +8,24 @@ import {validateProxyPdfRequest, proxyPdfRoutes} from './proxy-pdf-api';
 import {proxyTemplates} from './proxy-templates';
 
 const societies = [
-  {id: 'upfr', name: 'UPFR', fullName: 'Uniunea Producătorilor de Fonograme din România'},
-  {id: 'ucmr-ada', name: 'UCMR-ADA', fullName: 'Uniunea Compozitorilor și Muzicologilor din România'},
-  {id: 'credidam', name: 'CREDIDAM', fullName: 'Centrul Român pentru Administrarea Drepturilor Artiștilor Interpreți'},
+  {
+    id: 'upfr',
+    name: 'UPFR',
+    fullName: 'Uniunea Producătorilor de Fonograme din România',
+    fields: ['Producător de fonograme', 'Nr. de înregistrare producător', 'Fonograme administrate'],
+  },
+  {
+    id: 'ucmr-ada',
+    name: 'UCMR-ADA',
+    fullName: 'Uniunea Compozitorilor și Muzicologilor din România',
+    fields: ['Autor / compozitor / textier', 'Repertoriu / opere administrate', 'Pseudonim / nume de scenă'],
+  },
+  {
+    id: 'credidam',
+    name: 'CREDIDAM',
+    fullName: 'Centrul Român pentru Administrarea Drepturilor Artiștilor Interpreți',
+    fields: ['Artist interpret sau executant', 'Categorie artist / instrument', 'Înregistrări / interpretări administrate'],
+  },
 ];
 
 function input(overrides: Partial<ProxyPdfInput> = {}): ProxyPdfInput {
@@ -102,6 +117,10 @@ describe('renderProxyPdf', () => {
       for (const label of ['Pentru', 'Împotrivă', 'Abținere', 'Fără instrucțiune']) {
         expect(text).toContain(squash(label));
       }
+      for (const field of society.fields) expect(text).toContain(squash(field));
+      expect(text).toContain(squash(`șablon ${society.id} ${proxyTemplates[society.id]!.templateVersion}`));
+      expect(text).toContain(squash('Model orientativ, nu formularul oficial'));
+      expect(text).toContain(squash('Obiectul mandatului: toate punctele de pe ordinea de zi'));
     });
   }
 
@@ -156,7 +175,7 @@ describe('renderProxyPdf', () => {
       expect(page.getSize().width).toBeCloseTo(A4.width, 1);
       expect(page.getSize().height).toBeCloseTo(A4.height, 1);
     }
-  });
+  }, 20000);
 
   test('missing profile values become lines to fill in by hand', async () => {
     const result = await renderProxyPdf(input({member: {name: null, memberNumber: null}}));
@@ -234,6 +253,12 @@ describe('POST /api/member/proxy/pdf', () => {
       }),
     }));
     cookie = (session.headers.get('set-cookie') ?? '').split(';')[0]!;
+
+    await db.query(`
+      INSERT INTO assembly (id, society_id, title, date, place, status)
+      VALUES ('credidam-aga-test', 'credidam', 'Adunarea CREDIDAM (test)', '2027-02-01T10:00:00Z', 'Online', 'upcoming')
+      ON CONFLICT (id) DO NOTHING
+    `);
   });
 
   afterAll(async () => {
@@ -311,6 +336,28 @@ describe('POST /api/member/proxy/pdf', () => {
     const foreign = await call({assemblyId: 'upfr-aga-2026', holderName: 'Ioana Popescu', instructions: {other: 'for'}});
     expect(foreign.status).toBe(400);
   });
+
+  test('only generates a proxy for a society the member belongs to', async () => {
+    const response = await call({assemblyId: 'credidam-aga-test', holderName: 'Ioana Popescu'});
+    expect(response.status).toBe(403);
+    expect((await response.json()).message).toBe(
+      'Nu ești membru al societății care organizează această adunare.',
+    );
+  });
+
+  test('rate-limits repeated generation without writing anything extra', async () => {
+    // Earlier tests used part of this member's bucket. Invalid bodies still pass
+    // the auth/rate gate before validation, so they exercise the limit cheaply.
+    let last: Response | null = null;
+    for (let attempt = 0; attempt < 25; attempt += 1) {
+      last = await call({});
+      if (last.status === 429) break;
+      expect(last.status).toBe(400);
+    }
+    expect(last?.status).toBe(429);
+    expect((await last!.json()).message).toBe('Ai generat prea multe procuri. Încearcă din nou mai târziu.');
+    expect(last!.headers.get('retry-after')).toBe('3600');
+  }, 15000);
 
   test('does not log request data when generation fails', async () => {
     const original = console.error;

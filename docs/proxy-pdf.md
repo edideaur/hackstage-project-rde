@@ -15,6 +15,22 @@ society uses an orientative layout that is clearly marked as such:
 
 Do not remove the footer or flip `isOfficialTemplate` for wording we wrote ourselves.
 
+### Per-society layouts
+
+Each society has its own entry and version. The field list is what we believe the society asks for;
+it has not been checked against an official form, so the PDF prints the extra fields as blanks.
+
+| Society | Template id | Version | Fields specific to the layout | Official status |
+| --- | --- | --- | --- | --- |
+| UPFR | `upfr` | `2026-12-orientativ-2` | Producer capacity, producer registration number, administered phonograms, producer declaration | Not obtained, not confirmed |
+| UCMR-ADA | `ucmr-ada` | `2026-12-orientativ-2` | Author/composer/lyricist capacity, administered repertoire, stage name, repertoire declaration | Not obtained, not confirmed |
+| CREDIDAM | `credidam` | `2026-12-orientativ-2` | Performer capacity, artist category/instrument, administered recordings, performer declaration | Not obtained, not confirmed |
+
+All three share: society name and full name, member name and number (when present), assembly title,
+date, place and proxy deadline, holder name, mandate scope (all agenda points, with per-point vote
+instructions), signature/date line and the "what to do next" instructions. A society without its own
+entry falls back to `genericProxyTemplate` (`generic`).
+
 ## Endpoint
 
 `POST /api/member/proxy/pdf` (member session cookie, `Content-Type: application/json`)
@@ -32,9 +48,13 @@ Do not remove the footer or flip `isOfficialTemplate` for wording we wrote ourse
 - Returns `application/pdf` with `Content-Disposition: attachment`, `Cache-Control: no-store` and
   `X-Proxy-Template-Version` / `X-Proxy-Template-Official` headers.
 - `society` is optional (id or name); when sent it must match the assembly's society.
+- The member must belong to the assembly's society (`membership` row); otherwise the endpoint returns
+  `403`. An unknown assembly is `404`, a cancelled assembly is `409`.
 - Holder name: 2 to 100 characters. Agenda points must belong to the assembly (approved items only).
   At most 30 points; titles longer than 140 characters are clipped on the PDF.
 - Errors are JSON `{message}` in Romanian. Nothing from the request is logged.
+- At most 20 proxy-PDF requests per member per hour (in memory, per process). Over the limit returns
+  `429` with `Retry-After`; malformed requests count too, because the gate runs before validation.
 - The PDF is built in memory and streamed back. It is not written to disk or the database.
 - `keepCopy: true` only upserts the existing unsigned prepared record (`proxy_form`: holder name and
   vote choices), exactly like the "Pregătește formularul" button. The default is `false`.
@@ -48,6 +68,25 @@ collected; the form always leaves it to be written by hand.
 
 The "what to do next" steps (verify, sign, send to the holder by the deadline, keep a copy) live in
 `src/shared/proxy-instructions.ts` and are used both on the page and in the PDF.
+
+## What is stored
+
+- Stored, and only when the member ticks "Păstrează în contul meu o copie nesemnată": one
+  `proxy_form` row per member and assembly with the holder name and the unsigned vote choices
+  (`for`, `against`, `abstain`). This is the same record the "Pregătește formularul" button writes.
+- Never stored: the generated PDF bytes, a signed proxy, a scan/photo of the signature, the member's
+  ID number/CNP, or any log line containing the member's or holder's name. The response is
+  `Cache-Control: no-store` and the endpoint does not write the document to disk.
+- The member's name and member number come from the signed-in account; the request cannot supply
+  another member's identity.
+
+## Tests
+
+`src/server/proxy-pdf.test.ts` (no network): a PDF per society (A4, one page, embedded font, the
+society's own field labels), diacritics read back with `pdfjs-dist`, long names and agenda titles
+wrap inside the margins, a maximal agenda stays within 2 pages, request validation, member-only
+access, the membership/society check, rate limiting, and the endpoint storing nothing unless
+`keepCopy` is set.
 
 ## Adding or replacing a layout
 

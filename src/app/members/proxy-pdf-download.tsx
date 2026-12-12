@@ -82,7 +82,7 @@ export function ProxyPdfDownload({
         onChange={setKeepCopy}
       />
       <Button
-        label={isLoading ? 'Se generează…' : 'Descarcă procura (PDF)'}
+        label={isLoading ? 'Se generează…' : 'Descarcă procura'}
         variant="secondary"
         isDisabled={isLoading || holderName.trim().length < 2}
         onClick={() => void download()}

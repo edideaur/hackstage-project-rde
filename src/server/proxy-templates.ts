@@ -32,10 +32,16 @@ export const unofficialFooterNote = 'Model orientativ, verifică formularul ofic
 // Placeholders: {{memberName}} {{memberNumber}} {{holderName}} {{societyName}}
 // {{societyFullName}} {{assemblyTitle}} {{assemblyDate}} {{assemblyPlace}}
 // {{proxyDeadline}} {{holderLimitNote}}. A missing value prints as a dotted line to fill by hand.
-function orientativeBlocks(opts: {title: string; capacity: string}): TemplateBlock[] {
+function orientativeBlocks(opts: {
+  title: string;
+  capacity: string;
+  // Fields the society is expected to ask for. They are printed as blanks for the
+  // member to complete; none of them is read from the account.
+  societyFields?: Array<{label: string; value: string}>;
+}): TemplateBlock[] {
   return [
     {kind: 'title', text: opts.title},
-    {kind: 'subtitle', text: '{{societyFullName}} ({{societyName}})'},
+    {kind: 'subtitle', text: '{{societyFullName}} ({{societyName}}) · Model orientativ, nu formularul oficial'},
     {kind: 'heading', text: 'Adunarea generală'},
     {
       kind: 'facts',
@@ -54,6 +60,7 @@ function orientativeBlocks(opts: {title: string; capacity: string}): TemplateBlo
         {label: 'Nr. membru {{societyName}}', value: '{{memberNumber}}'},
         {label: 'Act de identitate / CNP', value: '{{}}'},
         {label: 'Calitate', value: opts.capacity},
+        ...(opts.societyFields ?? []),
       ],
     },
     {kind: 'heading', text: 'Mandatar (persoana care votează în numele tău)'},
@@ -74,8 +81,8 @@ function orientativeBlocks(opts: {title: string; capacity: string}): TemplateBlo
     {
       kind: 'paragraph',
       text:
-        'Mandatarul votează conform instrucțiunilor din tabel. Pentru punctele fără instrucțiune ' +
-        'mandatarul votează potrivit propriei aprecieri. {{holderLimitNote}}',
+        'Obiectul mandatului: toate punctele de pe ordinea de zi afișată mai jos. Pentru punctele ' +
+        'fără instrucțiune mandatarul votează potrivit propriei aprecieri. {{holderLimitNote}}',
     },
     {kind: 'votes', heading: 'Instrucțiuni de vot'},
     {kind: 'signature', dateLabel: 'Data', signatureLabel: 'Semnătura mandantului'},
@@ -92,21 +99,42 @@ const orientative = {
 export const proxyTemplates: Record<string, ProxyTemplate> = {
   upfr: {
     id: 'upfr',
-    templateVersion: '2026-12-orientativ-1',
+    templateVersion: '2026-12-orientativ-2',
     ...orientative,
-    blocks: orientativeBlocks({title: 'PROCURĂ PENTRU ADUNAREA GENERALĂ', capacity: 'Producător de fonograme'}),
+    blocks: orientativeBlocks({
+      title: 'PROCURĂ PENTRU ADUNAREA GENERALĂ',
+      capacity: 'Producător de fonograme',
+      societyFields: [
+        {label: 'Nr. de înregistrare producător', value: '{{}}'},
+        {label: 'Fonograme administrate', value: '{{}}'},
+      ],
+    }),
   },
   'ucmr-ada': {
     id: 'ucmr-ada',
-    templateVersion: '2026-12-orientativ-1',
+    templateVersion: '2026-12-orientativ-2',
     ...orientative,
-    blocks: orientativeBlocks({title: 'PROCURĂ PENTRU ADUNAREA GENERALĂ', capacity: 'Autor / titular de drepturi de autor'}),
+    blocks: orientativeBlocks({
+      title: 'PROCURĂ PENTRU ADUNAREA GENERALĂ',
+      capacity: 'Autor / compozitor / textier',
+      societyFields: [
+        {label: 'Repertoriu / opere administrate', value: '{{}}'},
+        {label: 'Pseudonim / nume de scenă', value: '{{}}'},
+      ],
+    }),
   },
   credidam: {
     id: 'credidam',
-    templateVersion: '2026-12-orientativ-1',
+    templateVersion: '2026-12-orientativ-2',
     ...orientative,
-    blocks: orientativeBlocks({title: 'PROCURĂ SPECIALĂ DE REPREZENTARE', capacity: 'Artist interpret sau executant'}),
+    blocks: orientativeBlocks({
+      title: 'PROCURĂ SPECIALĂ DE REPREZENTARE',
+      capacity: 'Artist interpret sau executant',
+      societyFields: [
+        {label: 'Categorie artist / instrument', value: '{{}}'},
+        {label: 'Înregistrări / interpretări administrate', value: '{{}}'},
+      ],
+    }),
   },
 };
 

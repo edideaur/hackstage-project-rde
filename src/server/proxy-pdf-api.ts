@@ -7,6 +7,24 @@ const noStore = {'Cache-Control': 'no-store'};
 const maxHolderNameLength = 100;
 const choices = new Set(['for', 'against', 'abstain', 'none']);
 
+// A member has no reason to generate dozens of proxies per hour. The bucket is
+// per member and in memory only: nothing extra is written for rate limiting.
+const rateWindowMs = 60 * 60 * 1000;
+const maxPdfsPerWindow = 20;
+const rateBuckets = new Map<string, {count: number; resetAt: number}>();
+
+function allowPdf(memberId: string) {
+  const now = Date.now();
+  const bucket = rateBuckets.get(memberId);
+  if (!bucket || bucket.resetAt <= now) {
+    rateBuckets.set(memberId, {count: 1, resetAt: now + rateWindowMs});
+    return true;
+  }
+  if (bucket.count >= maxPdfsPerWindow) return false;
+  bucket.count += 1;
+  return true;
+}
+
 function fail(message: string, status = 400) {
   return Response.json({message}, {status, headers: noStore});
 }
@@ -70,6 +88,12 @@ function fileName(societyId: string, date: string | Date) {
 async function createProxyPdf(request: Request) {
   const member = await getRequestMember(request);
   if (!member) return fail('Trebuie să intri în cont.', 401);
+  if (!allowPdf(member.id)) {
+    return Response.json(
+      {message: 'Ai generat prea multe procuri. Încearcă din nou mai târziu.'},
+      {status: 429, headers: {...noStore, 'Retry-After': String(Math.ceil(rateWindowMs / 1000))}},
+    );
+  }
 
   if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
     return fail('Cererea nu este validă.', 415);
@@ -127,6 +151,9 @@ async function createProxyPdf(request: Request) {
   const memberships = await db.query<{member_number: string | null}>(`
     SELECT member_number FROM membership WHERE member_id = $1 AND society_id = $2 LIMIT 1
   `, [member.id, assembly.society_id]);
+  if (memberships.length === 0) {
+    return fail('Nu ești membru al societății care organizează această adunare.', 403);
+  }
 
   const rules = typeof assembly.proxy_rules === 'string'
     ? JSON.parse(assembly.proxy_rules) as Record<string, unknown>
