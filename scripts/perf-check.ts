@@ -101,10 +101,10 @@ async function timeRequest(baseUrl: string, route: Route): Promise<Sample> {
   const body = await response.text();
   const elapsed = performance.now() - started;
   if (response.status !== route.status) {
-    throw new Error(`expected ${route.status}, got ${response.status}`);
+    throw new Error(`${route.name} (${route.path}): expected ${route.status}, got ${response.status}`);
   }
   if (route.contains && !body.includes(route.contains)) {
-    throw new Error(`body does not contain ${JSON.stringify(route.contains)}`);
+    throw new Error(`${route.name} (${route.path}): body does not contain ${JSON.stringify(route.contains)}`);
   }
   return {name: route.name, path: route.path, status: response.status, bytes: body.length, times: [elapsed]};
 }
