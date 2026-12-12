@@ -121,7 +121,12 @@ async function generatePost(auth: AdminAuth, request: Request, server?: IpServer
   }
   const result = await generateDraftForItem(await getDatabase(), id, guard.user.email);
   const status = result.status === 'failed' ? 422 : 200;
-  return json(result.status === 'generated' ? {status: result.status, itemId: id} : result, status);
+  return json(
+    result.status === 'generated'
+      ? {status: result.status, itemId: id, checksPassed: result.report.passed}
+      : result,
+    status,
+  );
 }
 
 async function auditList(auth: AdminAuth, request: Request, server?: IpServer | null) {
