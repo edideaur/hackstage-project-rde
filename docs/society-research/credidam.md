@@ -22,7 +22,9 @@ Research date: 2026-12-12. Public sources only.
 Method: the statute PDF has no text layer (scanned pages). All 29 pages were
 rendered and OCR'd with Tesseract 5.5.4 (`ron`); pages 12–13 were then opened as
 images and read. Page numbers are PDF page numbers, which match the printed page
-numbers. The three convocations are 1-page scans and were OCR'd the same way.
+numbers. The three convocations are 1-page scans and were OCR'd the same way. Where
+the scan makes the Romanian cedilla/comma glyph ambiguous, the modern ș/ț form is
+used; the wording is unchanged.
 
 Version caveat: the public statute is the **2019 authenticated text**. The
 extraordinary assembly of 19 January 2026 approved Hotărârea nr. 103 (statute
@@ -33,9 +35,23 @@ statute is linked from the statute page checked on 2026-12-12. However, the 2025
 (25 days, authenticated form), so the rule below is operative. Flag the version when
 quoting in-product.
 
+## Public assembly calendar
+
+Public pages, **not confirmed in writing**. As of 2026-12-12 the most recent
+convocations are:
+
+- annual assembly **27 April 2026** (second convocation 28 April 2026),
+  https://credidam.ro/wp/adunarea-generala-anuala/;
+- extraordinary assembly **19 January 2026** (second convocation 20 January 2026),
+  https://credidam.ro/wp/aga-2026/.
+
+Both dates have passed. No later (2027) convocation is published on either page on
+2026-12-12, so there is no upcoming general assembly date to show.
+
 ## Agenda proposals
 
-- The Board (`consiliul director`) convenes the assembly and sets the agenda:
+- The Board (`consiliul director`) convenes the assembly and issues the convocation;
+  no separate member agenda-setting clause was found:
   "Convocarea şedinţelor se face de către consiliul director, cu 30 de zile înainte
   de data fixată" (art. 12 pct. I alin. (4), p. 12).
 - No clause was found giving an individual member the right to add an item to the
@@ -79,6 +95,21 @@ authenticate it and register it at CREDIDAM 25 days ahead. The product should sh
 the computed deadline prominently and warn that the deadline is earlier than the
 assembly.
 
+## Proxy form and signature acceptance
+
+| Aspect | What the public text says | Quote | Page / section |
+| --- | --- | --- | --- |
+| Handwritten signature | Not specified in the statute — confirm with CREDIDAM. The statute requires an **authenticated form** ("formă autentică"). In Romanian notarial practice that means the signature is given before a notary, but the statute does not use the word "olografă". Treat "handwritten before a notary" as an inference, not a quoted rule. | "Împuternicirea trebuie încheiată în formă autentică și înregistrată la sediul CREDIDAM, cu cel puţin 25 de zile înainte de data la care va avea loc adunarea generală." | p. 12, art. 12 pct. I alin. (7) |
+| Qualified electronic signature | Not specified in the statute — confirm with CREDIDAM. The text requires an authenticated instrument registered at the office; it contains no qualified-electronic-signature clause. | — (no clause) | — |
+| Delivery | Registered at the CREDIDAM office, at least 25 days before the assembly. No e-mail or post route is stated in the statute or in the 2026 convocation. | "Împuternicirea trebuie încheiată în formă autentică și înregistrată la sediul CREDIDAM, cu cel puţin 25 de zile înainte de data la care va avea loc adunarea generală." | p. 12, art. 12 pct. I alin. (7) |
+| Registration / approval | Registration at the office within the 25-day deadline is the stated step. No separate approval by the Board is stated. The proxy is valid for one assembly and cannot predate the published announcement. | "Împuternicirea este valabilă pentru o singură adunare generală și nu poate fi dată înainte de data publicării anunțului privind adunarea generală." | p. 13, art. 12 pct. I alin. (7) |
+
+Result: **authenticated form, registered at the office 25 days before.** The public
+text does not say "handwritten signature" or "qualified electronic signature"; both
+are therefore "not specified in the statute — confirm with CREDIDAM". Document
+version: statute Nr. reg. 8123/13.02.2019; 2026 convocation Nr. reg.
+15867/26.03.2026.
+
 ## Remote participation
 
 - The statute provides for an in-person assembly. No video-conference or online
@@ -87,8 +118,8 @@ assembly.
   ("Hotărârile adunării generale se pot vota și pe buletine de vot, semnate de
   titularul de drepturi") (art. 12 pct. I alin. (9), p. 13). This is a voting method,
   not remote attendance.
-- The 2026 convocations list "Acreditare: Reprezentanţi; Membri Individuali" at the
-  venue; no remote accreditation option is offered.
+- The 2026 convocations require access at the venue "în baza legitimației de membru
+  şi a delegaţiei"; no remote accreditation option is offered.
 
 ## Quorum and majorities
 

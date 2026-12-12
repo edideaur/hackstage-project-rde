@@ -19,6 +19,16 @@ Method: the PDF has no text layer (scanned pages). All 36 pages were rendered an
 OCR'd with Tesseract 5.5.4 (`ron`), then the quoted pages were opened as images and
 read again. Page numbers below are the PDF page numbers, which match the printed
 footer ("Pagină N din 36 pagini"). Diacritics and punctuation follow the printed page.
+Where the scan makes the Romanian cedilla/comma glyph ambiguous, the modern ș/ț form
+is used; the wording is unchanged.
+
+## Public assembly calendar
+
+Public page, **not confirmed in writing**. As of 2026-12-12 the most recent published
+convocation is the annual assembly of **27 April 2026** (second convocation
+28 April 2026), https://upfr.ro/convocare-pentru-adunarea-generala-anuala-a-membrilor-upfr-27-aprilie-2026/.
+That date has passed. No 2027 convocation is published on the site on 2026-12-12, so
+there is no upcoming general assembly date to show.
 
 ## Agenda proposals
 
@@ -62,6 +72,21 @@ Confirmed rule: **one holder may represent at most two members**.
 Working assumption check (EDI-33): the "maximum 2 members per holder" assumption is
 **correct**, not merely a working assumption. The seed status changes from
 `working-assumption` to `confirmed`; the cap stays `2`.
+
+## Proxy form and signature acceptance
+
+| Aspect | What the public text says | Quote | Page / section |
+| --- | --- | --- | --- |
+| Handwritten signature | Not specified in the statute — confirm with UPFR. The annual convocation asks for a **signed** proxy ("împuternicirea semnată") and accepts it by e-mail; the 2024 convocation also allowed post. It does not say "handwritten" or "olografă". | "În cazul membrilor care sunt reprezentați de alte persoane decât reprezentantul legal, aceștia sunt rugați să trimită împuternicirea semnată de către acesta la adresele de e-mail: office@upfr.ro/secretariat@upfr.ro până cel târziu înainte de ședința Adunării Generale." | web, Convocator 27.04.2026 |
+| Qualified electronic signature | Not specified in the statute — confirm with UPFR. The e-mail route shows that a scanned signed copy is the practical form; the statute has no qualified-electronic-signature clause. | — (silent) | — |
+| Delivery | E-mail to `office@upfr.ro` / `secretariat@upfr.ro` (2026). The 2024 convocation also allowed post. No specific days-before deadline; "before the meeting". | "În cazul membrilor care sunt reprezentați de alte persoane decât reprezentantul legal, aceștia sunt rugați să trimită împuternicirea semnată de către conducere la adresele de e-mail office@upfr.ro/ secretariat@upfr.ro sau prin poștă, până cel târziu la începutul ședinței Adunării Generale." | web, Convocator 2024 |
+| Registration / approval | No registration or prior-approval step is stated. UPFR receives the proxy by e-mail/post; the statute only requires the participation conditions and voting instructions to be in the proxy, valid for one assembly. | "Condiţiile de participare şi instrucţiunile de exercitare a votului sunt prevăzute în împuternicire, aceasta fiind valabilă pentru o singură adunare generală." | p. 34, Anexa 2 art. 4 |
+
+Result: **handwritten or electronic signature is not fixed by the statute; confirm
+with UPFR.** The convocation's "signed proxy by e-mail" is the operative
+instruction. This is a "not specified in the statute — confirm with UPFR" item, not
+a confirmed signature rule. Document versions: statute 5712/17.02.2026; convocation
+of 24.03.2026; 2024 convocation.
 
 ## Remote participation
 
