@@ -1,3 +1,4 @@
+import {reactErrorHandler} from './sentry/frontend';
 import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import {InternationalizationProvider} from '@astryxdesign/core/i18n';
@@ -51,7 +52,11 @@ function AppRoutes() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById('root')!, {
+  onUncaughtError: reactErrorHandler(),
+  onCaughtError: reactErrorHandler(),
+  onRecoverableError: reactErrorHandler(),
+}).render(
   <BrowserRouter>
     <LinkProvider component={GalleryLink}>
       <Theme

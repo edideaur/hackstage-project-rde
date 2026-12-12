@@ -1,3 +1,4 @@
+import './sentry/backend';
 import {createGalleryAuth} from './gallery-auth';
 import {galleryAssets} from './gallery-data';
 import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, workspacePath} from './gallery-navigation';

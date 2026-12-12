@@ -12,6 +12,8 @@
     "@astryxdesign/core": "^0.7.23",
     "@astryxdesign/theme-gothic": "0.7.23",
     "@astryxdesign/theme-neutral": "^0.7.23",
+    "@sentry/bun": "^11.27.0",
+    "@sentry/react": "^11.27.0",
     "@stylexjs/stylex": "^0.19.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
