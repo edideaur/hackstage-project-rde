@@ -79,8 +79,8 @@ export function checkLength(
 
 const ipv4 = /^\d{1,3}(\.\d{1,3}){3}$/;
 
-// Sources are public links shown to other members: https only, a real host name,
-// no credentials in the URL.
+// Sources are public links shown to other members: http or https, a real host
+// name, no credentials in the URL.
 export function parseSourceUrl(raw: string): string | null {
   let url: URL;
   try {
@@ -88,7 +88,7 @@ export function parseSourceUrl(raw: string): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== 'https:') return null;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
   if (url.username || url.password) return null;
   if (!url.hostname.includes('.') || ipv4.test(url.hostname) || url.hostname.startsWith('[')) return null;
   return url.href;
@@ -110,7 +110,7 @@ export function normalizeSources(raw: unknown): Validation<ProposalSource[]> {
       return {ok: false, message: 'Un link de sursă este prea lung.'};
     }
     const href = parseSourceUrl(urlText);
-    if (!href) return {ok: false, message: `Sursa „${urlText.slice(0, 60)}” nu este un link https valid.`};
+    if (!href) return {ok: false, message: `Sursa „${urlText.slice(0, 60)}” nu este un link http sau https valid.`};
     if (seen.has(href)) continue;
     seen.add(href);
     const label = clean(rawLabel).slice(0, fieldBounds.sourceLabel.max) || new URL(href).hostname.replace(/^www\./, '');

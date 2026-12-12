@@ -16,6 +16,7 @@ import {useCallback, useEffect, useState} from 'react';
 
 type Source = {label: string; url: string};
 type Status = 'draft' | 'pending_review' | 'open' | 'closed' | 'rejected';
+type NeutralityFlag = {field: string; text: string; reason: string; source: 'phrase_list' | 'model'};
 
 type Edit = {
   id: string;
@@ -35,6 +36,7 @@ type AdminProposal = {
   rationale: string;
   requestedAction: string;
   sources: Source[];
+  neutrality: NeutralityFlag[];
   status: Status;
   rejectionReason: string | null;
   proposer: {id: string; name: string | null; showsName: boolean} | null;
@@ -295,6 +297,13 @@ function Queue({onError, onNotice}: SectionProps) {
                 {selected.rejectionReason && (
                   <Banner status="error" title="Motivul respingerii" description={selected.rejectionReason} />
                 )}
+                {selected.neutrality.length > 0 && (
+                  <Banner
+                    status="warning"
+                    title="Limbaj de recomandare sau de judecată"
+                    description={`Verifică formularea înainte de publicare. Semnalări: ${selected.neutrality.map(flag => `„${flag.text}” (${flag.reason})`).join('; ')}.`}
+                  />
+                )}
 
                 <TextInput width="100%" label="Titlu" value={draft.title} isDisabled={!canEdit}
                   onChange={value => setDraft({...draft, title: value})} />
@@ -304,7 +313,7 @@ function Queue({onError, onNotice}: SectionProps) {
                   onChange={value => setDraft({...draft, rationale: value})} />
                 <TextArea width="100%" label="Acțiunea cerută" value={draft.requestedAction} rows={3} maxLength={600} isDisabled={!canEdit}
                   onChange={value => setDraft({...draft, requestedAction: value})} />
-                <TextArea width="100%" label="Surse (un link https pe linie)" value={draft.sources} rows={3} isDisabled={!canEdit}
+                <TextArea width="100%" label="Surse (un link http sau https pe linie)" value={draft.sources} rows={3} isDisabled={!canEdit}
                   onChange={value => setDraft({...draft, sources: value})} />
 
                 {canEdit && (

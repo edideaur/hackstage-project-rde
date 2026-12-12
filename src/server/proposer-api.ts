@@ -1,4 +1,5 @@
-import {randomUUID} from 'node:crypto';
+import {createHash, randomUUID} from 'node:crypto';
+import {hashIp, logAudit, requestIp, type IpServer} from './audit';
 import {getDatabase, type Database} from './db';
 import {getRequestMember, type RequestMember} from './member-api';
 import {
@@ -239,7 +240,7 @@ async function submitProposal(request: Request) {
   }
 
   const fields = fieldsOf(current);
-  if (fields.sources.length === 0) return fail('Adaugă cel puțin o sursă (link https) înainte de trimitere.');
+  if (fields.sources.length === 0) return fail('Adaugă cel puțin o sursă (link http sau https) înainte de trimitere.');
   const societies = await verifiedSocieties(db, member.id);
   if (!societies.some(society => society.id === current.society_id)) {
     return fail('Apartenența ta la această societate nu mai este verificată.', 403);
@@ -319,8 +320,13 @@ async function myProposals(request: Request) {
   });
 }
 
+// Audit rows must stay useful without keeping more personal data than needed.
+function memberAuditRef(memberId: string) {
+  return `member:${createHash('sha256').update(memberId).digest('hex').slice(0, 24)}`;
+}
+
 // Any signed-in member can flag a public proposal. One report per member per proposal.
-async function reportProposal(request: Request) {
+async function reportProposal(request: Request, server?: IpServer | null) {
   const db = await getDatabase();
   const member = await getRequestMember(request);
   if (!member) return fail('Trebuie să intri în cont.', 401);
@@ -346,13 +352,23 @@ async function reportProposal(request: Request) {
     return fail('Ai trimis prea multe raportări într-o oră. Încearcă mai târziu.', 429);
   }
 
+  const reportId = `rep_${randomUUID()}`;
   const inserted = await db.query(`
     INSERT INTO proposal_report (id, proposal_id, reporter_id, reason)
     VALUES ($1, $2, $3, $4)
     ON CONFLICT (proposal_id, reporter_id) DO NOTHING
     RETURNING id
-  `, [`rep_${randomUUID()}`, proposalId, member.id, reason]);
+  `, [reportId, proposalId, member.id, reason]);
   if (inserted.length === 0) return fail('Ai raportat deja această propunere.', 409);
+
+  await logAudit({
+    actor: 'member-self',
+    action: 'proposal.report',
+    objectType: 'proposal_report',
+    objectId: reportId,
+    detail: {proposalId, reporterRef: memberAuditRef(member.id)},
+    ipHash: hashIp(requestIp(request, server)),
+  });
   return json({ok: true, message: 'Mulțumim. Echipa Quorum va verifica propunerea.'}, 201);
 }
 
@@ -360,7 +376,7 @@ export const proposerApiRoutes = {
   '/api/member/proposals': {POST: createProposal, PUT: editProposal},
   '/api/member/proposals/submit': {POST: submitProposal},
   '/api/member/my-proposals': {GET: myProposals},
-  '/api/proposals/report': {POST: reportProposal},
+  '/api/proposals/report': {POST: (request: Request, server?: IpServer | null) => reportProposal(request, server)},
 };
 
 export type {ProposalStatus};

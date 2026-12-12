@@ -48,6 +48,7 @@ type MineResponse = {
 type Form = {
   societyId: string;
   title: string;
+  summary: string;
   rationale: string;
   requestedAction: string;
   sources: string;
@@ -78,7 +79,7 @@ const fieldLabel: Record<string, string> = {
   sources: 'Surse',
 };
 
-const emptyForm: Form = {societyId: '', title: '', rationale: '', requestedAction: '', sources: '', showName: false};
+const emptyForm: Form = {societyId: '', title: '', summary: '', rationale: '', requestedAction: '', sources: '', showName: false};
 
 function formatValue(value: unknown) {
   if (Array.isArray(value)) return value.map(item => (item as Source).url).join(', ');
@@ -159,6 +160,7 @@ export default function ProposalNewPage() {
       ...(editingId ? {id: editingId} : {}),
       societyId: form.societyId,
       title: form.title,
+      summary: form.summary,
       rationale: form.rationale,
       requestedAction: form.requestedAction,
       sources: parseSources(form.sources),
@@ -190,6 +192,7 @@ export default function ProposalNewPage() {
     setForm({
       societyId: proposal.society.id,
       title: proposal.title,
+      summary: proposal.summary,
       rationale: proposal.rationale,
       requestedAction: proposal.requestedAction,
       sources: sourcesToText(proposal.sources),
@@ -266,6 +269,14 @@ export default function ProposalNewPage() {
               isRequired
             />
             <TextArea width="100%"
+              label="Rezumat"
+              value={form.summary}
+              onChange={value => setForm({...form, summary: value})}
+              description="Opțional, cel mult 300 de caractere. Dacă lași gol, folosim acțiunea cerută."
+              rows={2}
+              maxLength={300}
+            />
+            <TextArea width="100%"
               label="Motivare"
               value={form.rationale}
               onChange={value => setForm({...form, rationale: value})}
@@ -287,7 +298,7 @@ export default function ProposalNewPage() {
               label="Surse"
               value={form.sources}
               onChange={value => setForm({...form, sources: value})}
-              description="Câte un link https pe linie, cel puțin unul. Poți scrie „Etichetă | https://…”. Cel mult 5."
+              description="Câte un link http sau https pe linie, cel puțin unul. Poți scrie „Etichetă | https://…”. Cel mult 5."
               rows={3}
               isRequired
             />

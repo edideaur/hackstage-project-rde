@@ -95,6 +95,15 @@ describe('shareMetaForPath', () => {
     expect(meta?.url).toBe('http://localhost:3000/members/proposals/prop-1');
   });
 
+  test('does not build proposal metadata for drafts or proposals in review', async () => {
+    for (const status of ['draft', 'pending_review', 'rejected']) {
+      await db.query(`UPDATE proposal SET status = $1 WHERE id = 'prop-1'`, [status]);
+      expect(await shareMetaForPath(db, '/members/proposals/prop-1', baseUrl)).toBeNull();
+    }
+    await db.query(`UPDATE proposal SET status = 'open' WHERE id = 'prop-1'`);
+    expect(await shareMetaForPath(db, '/members/proposals/prop-1', baseUrl)).not.toBeNull();
+  });
+
   test('ignores query parameters and unknown pages', async () => {
     const meta = await shareMetaForPath(db, '/members/assemblies/asm-1?member=m1&choice=for', baseUrl);
     expect(meta?.url).toBe('http://localhost:3000/members/assemblies/asm-1');

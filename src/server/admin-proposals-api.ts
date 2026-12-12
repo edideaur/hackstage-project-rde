@@ -14,6 +14,7 @@ import {
   type ProposalFields,
 } from './proposal-rules';
 import {fieldsOf, proposalSelect, type ProposalRecord} from './proposer-api';
+import {checkNeutralityPhrases, type NeutralityFlag} from './summary-checks';
 
 // Admin moderation of member proposals. Review is about accuracy and neutrality of
 // the wording, not about viewpoint. Every action, including blocked ones, writes
@@ -110,11 +111,22 @@ type EditRow = {
   at: string | Date;
 };
 
+function neutralityFlags(fields: ProposalFields): NeutralityFlag[] {
+  return checkNeutralityPhrases({
+    title: fields.title,
+    summary: fields.summary,
+    rationale: fields.rationale,
+    requestedAction: fields.requestedAction,
+  });
+}
+
 function present(row: ProposalAdminRow, edits: EditRow[]) {
+  const fields = fieldsOf(row);
   return {
     id: row.id,
     society: {id: row.society_id, name: row.society_name},
-    ...fieldsOf(row),
+    ...fields,
+    neutrality: neutralityFlags(fields),
     status: row.status,
     rejectionReason: row.rejection_reason,
     proposer: row.proposer_id
@@ -237,7 +249,13 @@ async function moderateProposal(guard: AdminGuard, request: Request, server?: Ip
       WHERE id = $1
     `, [id, actor.email]);
     await audit(request, server, actor, 'proposal.approve', 'proposal', id, {
-      before: {status}, after: {status: 'open'},
+      before: {status},
+      after: {status: 'open'},
+      neutrality: neutralityFlags(fieldsOf(current)).map(flag => ({
+        field: flag.field,
+        text: flag.text,
+        reason: flag.reason,
+      })),
     });
   } else {
     if (!canTransition(status, 'rejected')) return blocked('Această propunere nu poate fi respinsă.');

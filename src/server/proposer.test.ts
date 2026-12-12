@@ -108,9 +108,10 @@ describe('rules', () => {
     expect(canTransition('closed', 'open')).toBe(false);
   });
 
-  test('source links must be https with a real host', () => {
+  test('source links must be http or https with a real host', () => {
     expect(parseSourceUrl('https://upfr.ro/politica.pdf')).toBe('https://upfr.ro/politica.pdf');
-    expect(parseSourceUrl('http://upfr.ro')).toBeNull();
+    expect(parseSourceUrl('http://upfr.ro/politica.pdf')).toBe('http://upfr.ro/politica.pdf');
+    expect(parseSourceUrl('ftp://upfr.ro')).toBeNull();
     expect(parseSourceUrl('javascript:alert(1)')).toBeNull();
     expect(parseSourceUrl('https://user:pw@upfr.ro')).toBeNull();
     expect(parseSourceUrl('https://localhost/x')).toBeNull();
@@ -164,6 +165,16 @@ describe('proposer role', () => {
     await grant(member.id);
     expect((await create(member.cookie, {societyId: 'unknown'})).status).toBe(403);
   });
+
+  test('losing membership verification blocks new drafts with a clear message', async () => {
+    const member = await newMember('Verificare retrasă');
+    await grant(member.id);
+    const db = await getDatabase();
+    await db.query(`UPDATE membership SET status = 'rejected' WHERE member_id = $1`, [member.id]);
+    const response = await create(member.cookie);
+    expect(response.status).toBe(403);
+    expect((await response.json() as {message: string}).message).toContain('verificată');
+  });
 });
 
 describe('validation', () => {
@@ -173,9 +184,9 @@ describe('validation', () => {
     const short = await create(member.cookie, {title: 'Scurt'});
     expect(short.status).toBe(400);
     expect((await short.json() as {message: string}).message).toContain('Titlul');
-    const http = await create(member.cookie, {sources: ['http://example.com/a']});
+    const http = await create(member.cookie, {sources: ['ftp://example.com/a']});
     expect(http.status).toBe(400);
-    expect((await http.json() as {message: string}).message).toContain('https');
+    expect((await http.json() as {message: string}).message).toContain('http');
   });
 
   test('a proposal needs a source before it can be submitted', async () => {
@@ -187,6 +198,23 @@ describe('validation', () => {
 });
 
 describe('review flow', () => {
+  test('neutrality phrase list flags recommendation and judgment language', async () => {
+    const member = await newMember('Limbaj neutru');
+    await grant(member.id);
+    const id = await createDraft(member.cookie, {
+      rationale: 'Această regulă este nedreaptă și trebuie să votezi pentru schimbare, este evident că nouă ne convine.',
+    });
+    await submit(member.cookie, id);
+
+    const queue = await (await adminRoutes['/api/admin/proposals'].GET(
+      request('/api/admin/proposals?status=pending_review', 'GET'),
+    )).json() as {proposals: Array<{id: string; neutrality: Array<{field: string; text: string; reason: string}>}>};
+    const item = queue.proposals.find(proposal => proposal.id === id)!;
+    expect(item.neutrality.length).toBeGreaterThan(0);
+    expect(item.neutrality.some(flag => flag.field === 'rationale')).toBe(true);
+    expect(item.neutrality.some(flag => flag.reason.includes('vot') || flag.reason.includes('judecată'))).toBe(true);
+  });
+
   test('draft -> pending_review -> open, with edits visible to the proposer and audit rows', async () => {
     const member = await newMember('Ana Propunătoare');
     await grant(member.id);
@@ -229,6 +257,17 @@ describe('review flow', () => {
     expect(own.adminEdits[0].note).toBe('Formulare neutră, fără calificative.');
     expect(own.adminEdits[0].before.title).toBe(valid.title);
     expect(own.adminEdits[0].after.title).toBe('Publicarea neutră a rapoartelor');
+
+    // The edit row stores who made the change, when, and the before/after wording.
+    const db = await getDatabase();
+    const storedEdits = await db.query<{editor: string; editor_role: string; note: string; at: string | Date}>(
+      `SELECT editor, editor_role, note, at FROM proposal_edit WHERE proposal_id = $1`,
+      [id],
+    );
+    expect(storedEdits).toHaveLength(1);
+    expect(storedEdits[0].editor).toBe(admin.email);
+    expect(storedEdits[0].editor_role).toBe('admin');
+    expect(storedEdits[0].at).toBeTruthy();
 
     const rows = await auditActions(id);
     expect(rows.map(row => row.action)).toEqual(['proposal.edit', 'proposal.approve', 'proposal.approve_blocked']);
@@ -376,8 +415,21 @@ describe('reports', () => {
     expect((await report(proposer.cookie, id)).status).toBe(409);
 
     const db = await getDatabase();
-    const stored = await db.query('SELECT 1 FROM proposal_report WHERE proposal_id = $1', [id]);
+    const stored = await db.query<{id: string; reporter_id: string}>(
+      'SELECT id, reporter_id FROM proposal_report WHERE proposal_id = $1 ORDER BY created_at',
+      [id],
+    );
     expect(stored).toHaveLength(2);
+    const reporterRows = stored.filter(row => row.reporter_id === reporter.id);
+    expect(reporterRows).toHaveLength(1);
+
+    // The report itself is audited with a hashed reporter reference, not a raw id.
+    const reportAudit = await auditActions(reporterRows[0].id);
+    expect(reportAudit.map(row => row.action)).toEqual(['proposal.report']);
+    expect(reportAudit[0].actor).toBe('member-self');
+    expect(reportAudit[0].object_type).toBe('proposal_report');
+    expect(JSON.stringify(reportAudit[0].detail)).not.toContain(reporter.id);
+    expect(JSON.stringify(reportAudit[0].detail)).toContain('member:');
 
     const list = await (await adminRoutes['/api/admin/proposal-reports'].GET(
       request('/api/admin/proposal-reports', 'GET'),
@@ -389,7 +441,9 @@ describe('reports', () => {
       request('/api/admin/proposal-reports', 'POST', {id: mine[0].id, action: 'resolve'}),
     );
     expect(resolve.status).toBe(200);
-    expect((await auditActions(mine[0].id)).map(row => row.action)).toEqual(['proposal_report.resolve']);
+    expect((await auditActions(mine[0].id)).map(row => row.action)).toEqual([
+      'proposal.report', 'proposal_report.resolve',
+    ]);
   });
 
   test('only public proposals can be reported', async () => {

@@ -73,7 +73,7 @@ export async function shareMetaForPath(
     const rows = await database.query<ProposalRow>(`
       SELECT p.title, p.summary, s.name AS society
       FROM proposal p JOIN society s ON s.id = p.society_id
-      WHERE p.id = $1 LIMIT 1
+      WHERE p.id = $1 AND p.status IN ('open', 'closed') LIMIT 1
     `, [decodeURIComponent(proposal[1])]);
     const row = rows[0];
     if (!row) return null;
