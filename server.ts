@@ -24,12 +24,14 @@ import {publicApiRoutes} from './src/server/public-api';
 import {pushApiRoutes} from './src/server/push-api';
 import {reportApiRoutes} from './src/server/report-api';
 import {createSecurity, securityWarnings} from './src/server/security';
+import {startRetentionSweep} from './src/server/retention';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
 const database = await ensureDatabase();
 startProofRetentionSweep(database);
+startRetentionSweep(database);
 startEmailWorker(database); // no-op unless EMAIL_WORKER=1
 const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};

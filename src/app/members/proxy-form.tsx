@@ -217,6 +217,7 @@ export function ProxyForm({
               Pașii tăi: pregătește formularul, printează-l, semnează-l și trimite-l mandatarului până la termen.
               Quorum nu primește procura semnată și nu o trimite societății.
             </Text>
+            <Button label="Cum folosim formularul pregătit" size="sm" href={memberPaths.privacy} />
           </>
         )}
       </VStack>

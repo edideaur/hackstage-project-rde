@@ -78,6 +78,8 @@ export function MemberFooter() {
       </VStack>
       <HStack gap={4} wrap="wrap">
         <Link href={privacyPath}>Nota de confidențialitate</Link>
+        <Link href={memberPaths.privacyEn}>Privacy notice (EN)</Link>
+        <Link href={memberPaths.cookiePolicy}>Cookie-uri</Link>
         <Link href={memberPaths.join}>Datele mele</Link>
       </HStack>
     </HStack>

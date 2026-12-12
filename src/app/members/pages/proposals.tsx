@@ -167,8 +167,13 @@ export default function ProposalsPage() {
     <MemberPage
       eyebrow="Propuneri ale membrilor"
       title="Idei care pot ajunge pe ordinea de zi."
-      actions={<Button label="Propune" variant="primary" href={memberPaths.proposalNew} />}
-      description="Poți citi propunerile fără cont. Susținerea cere cont și se afișează doar ca număr, nu ca nume. Quorum nu trimite propunerea societății în locul tău.">
+      description="Poți citi propunerile fără cont. Susținerea cere cont și se afișează doar ca număr, nu ca nume. Quorum nu trimite propunerea societății în locul tău."
+      actions={
+        <HStack gap={2} wrap="wrap">
+          <Button label="Propune" variant="primary" href={memberPaths.proposalNew} />
+          <Button label="Nota de confidențialitate" size="sm" href={memberPaths.privacy} />
+        </HStack>
+      }>
       {error && <Banner status="error" title={error} role="alert" />}
       {notice && <Banner status="success" title={notice} role="status" />}
 

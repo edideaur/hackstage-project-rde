@@ -7,6 +7,7 @@
     "build": "bun build --production --compile --outfile ./dist/gallery ./server.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test",
+    "retention:sweep": "bun ./scripts/retention-sweep.ts",
     "ingest:upfr": "bun ./scripts/ingest-upfr.ts",
     "demo:precache": "bun ./scripts/precache-demo.ts",
     "engine:demo": "bun ./scripts/engine-demo.ts",

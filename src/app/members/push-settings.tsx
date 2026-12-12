@@ -244,6 +244,7 @@ export default function PushSettingsPage() {
             Nu trimitem reclame și nu includem intențiile tale de vot în notificări. Oprești oricând de aici,
             iar la deconectare ștergem automat abonarea de pe acest dispozitiv.
           </Text>
+          <Button label="Cum folosim datele pentru notificări" size="sm" href={memberPaths.privacy} />
         </VStack>
       </Card>
 

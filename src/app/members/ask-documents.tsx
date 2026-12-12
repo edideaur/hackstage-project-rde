@@ -135,6 +135,7 @@ export function AskDocuments() {
         <Text type="label" color="secondary">
           Răspunsurile sunt extrase din documente, nu sunt sfaturi de vot. Verifică întotdeauna sursa.
         </Text>
+        <Button label="Cum folosim întrebările" size="sm" href={memberPaths.privacy} />
       </VStack>
     </Card>
   );
