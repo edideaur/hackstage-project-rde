@@ -489,3 +489,21 @@ CREATE POLICY engine_link_self ON engine_link
   USING (member_id = current_setting('app.member_id', true))
   WITH CHECK (member_id = current_setting('app.member_id', true));
 
+-- EDI-68: record that a proposer prepared a submission pack ("prepared", never "submitted").
+-- named_backer_ids is an id-only snapshot of the opted-in backers; names are not copied.
+CREATE TABLE IF NOT EXISTS proposal_pack (
+  id text PRIMARY KEY,
+  proposal_id text NOT NULL REFERENCES proposal(id) ON DELETE CASCADE,
+  prepared_by text REFERENCES member(id) ON DELETE SET NULL,
+  prepared_at timestamptz NOT NULL DEFAULT now(),
+  -- Pack layout/wording version (submission-pack.ts PACK_VERSION).
+  pack_version integer NOT NULL,
+  backers_total integer NOT NULL,
+  named_backer_ids jsonb NOT NULL DEFAULT '[]'::jsonb
+);
+
+-- Add the column for databases created by an earlier build of this feature.
+ALTER TABLE proposal_pack ADD COLUMN IF NOT EXISTS pack_version integer NOT NULL DEFAULT 1;
+
+CREATE INDEX IF NOT EXISTS proposal_pack_proposal_idx ON proposal_pack(proposal_id, prepared_at);
+

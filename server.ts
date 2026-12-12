@@ -26,6 +26,7 @@ import {reportApiRoutes} from './src/server/report-api';
 import {createSecurity, securityWarnings} from './src/server/security';
 import {startRetentionSweep} from './src/server/retention';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
+import {submissionPackApiRoutes} from './src/server/submission-pack-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
@@ -146,6 +147,7 @@ const server = Bun.serve(security.serveOptions({
     ...engineDemoApiRoutes,
     ...pushApiRoutes,
     ...emailApiRoutes,
+    ...submissionPackApiRoutes,
     ...createAdminRoutes(auth, {enforceTwoFactor: !isLocalDemo(hostname, development)}),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
