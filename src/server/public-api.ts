@@ -170,9 +170,10 @@ async function getAssembly(request: Request) {
       citations: parseJson<Array<{page: number; quote: string; section?: string}>>(item.citations, []),
       sourceUrl: item.source_url,
       counts: {
-        for: item.votes_for,
-        against: item.votes_against,
-        abstain: item.votes_abstain,
+        for: item.votes_for >= 3 ? item.votes_for : null,
+        against: item.votes_against >= 3 ? item.votes_against : null,
+        abstain: item.votes_abstain >= 3 ? item.votes_abstain : null,
+        total: item.votes_for + item.votes_against + item.votes_abstain,
       },
       myChoice: intentions.get(item.id) ?? null,
     })),

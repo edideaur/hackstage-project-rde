@@ -27,7 +27,7 @@ type AgendaItem = {
   impact: {performer: string | null; songwriter: string | null; producer: string | null};
   citations: Citation[];
   sourceUrl: string | null;
-  counts: {for: number; against: number; abstain: number};
+  counts: {for: number | null; against: number | null; abstain: number | null; total: number};
   myChoice: 'for' | 'against' | 'abstain' | null;
 };
 
@@ -217,7 +217,8 @@ export default function AssemblyDetailPage({id}: {id: string}) {
         {agenda.map(item => {
           const isExpanded = expanded.has(item.id);
           const impact = item.impact[perspective] ?? item.impact.performer ?? item.impact.songwriter ?? item.impact.producer;
-          const total = item.counts.for + item.counts.against + item.counts.abstain;
+          const total = item.counts.total;
+          const countLabel = (value: number | null) => value === null ? 'sub 3' : String(value);
           return (
             <Card key={item.id} padding={6}>
               <VStack gap={4} hAlign="start">
@@ -309,10 +310,10 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                       <Text type="label" color="secondary">
                         {total === 0
                           ? 'Nicio intenție înregistrată încă. A ta rămâne privată.'
-                          : `${item.counts.for} pentru · ${item.counts.against} împotrivă · ${item.counts.abstain} abținere`}
+                          : `Numărătoare anonimă: ${countLabel(item.counts.for)} pentru · ${countLabel(item.counts.against)} împotrivă · ${countLabel(item.counts.abstain)} abținere. Valorile sub 3 sunt ascunse.`}
                       </Text>
                       <Text type="label" color="secondary">
-                        Aceasta este o intenție privată, nu un vot oficial. Votul se exprimă prin procedura societății.
+                        Aceasta este o intenție privată, nu un vot oficial. Votul se exprimă prin procedura societății. Doar numerele agregate sunt vizibile.
                       </Text>
                     </>
                   ) : (

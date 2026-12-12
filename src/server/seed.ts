@@ -317,4 +317,29 @@ export async function seedDatabase(db: Database) {
       );
     }
   }
+
+  // Demo vote intentions keep the anonymous counters readable while still
+  // exercising small-count suppression on the less popular options.
+  const demoVotes: Array<{agendaItemId: string; for: number[]; against: number[]; abstain: number[]}> = [
+    {agendaItemId: 'upfr-yt-single-source', for: [1, 2, 3, 4, 5], against: [6, 7, 8], abstain: [9, 10]},
+    {agendaItemId: 'upfr-yt-reporting', for: [1, 2, 3, 4], against: [5, 6, 7], abstain: [8, 9, 10]},
+    {agendaItemId: 'upfr-private-copy-share', for: [1, 2, 3, 4, 5, 6], against: [7, 8], abstain: [9, 10, 11]},
+  ];
+  for (const item of demoVotes) {
+    const choices: Array<[string, number[]]> = [
+      ['for', item.for],
+      ['against', item.against],
+      ['abstain', item.abstain],
+    ];
+    for (const [choice, indexes] of choices) {
+      for (const index of indexes) {
+        const suffix = String(index).padStart(2, '0');
+        await db.query(`
+          INSERT INTO vote_intention (member_id, agenda_item_id, choice, updated_at)
+          VALUES ($1, $2, $3, $4)
+          ON CONFLICT (member_id, agenda_item_id) DO NOTHING
+        `, [`demo-member-${suffix}`, item.agendaItemId, choice, now]);
+      }
+    }
+  }
 }

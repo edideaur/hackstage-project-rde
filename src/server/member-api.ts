@@ -303,6 +303,12 @@ async function saveMemberships(request: Request) {
   return json(await sessionPayload(db, member));
 }
 
+const minimumCount = 3;
+
+function visibleCount(total: number) {
+  return total >= minimumCount ? total : null;
+}
+
 async function intentionCounts(db: Database, agendaItemId: string) {
   const rows = await db.query<{choice: string; total: number}>(`
     SELECT choice, count(*)::int AS total
@@ -315,7 +321,12 @@ async function intentionCounts(db: Database, agendaItemId: string) {
       counts[row.choice] = row.total;
     }
   }
-  return counts;
+  return {
+    for: visibleCount(counts.for),
+    against: visibleCount(counts.against),
+    abstain: visibleCount(counts.abstain),
+    total: counts.for + counts.against + counts.abstain,
+  };
 }
 
 async function setIntention(request: Request) {
