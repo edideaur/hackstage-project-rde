@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "test": "bun test",
     "retention:sweep": "bun ./scripts/retention-sweep.ts",
+    "smoke": "bun ./scripts/smoke.ts",
     "ingest:upfr": "bun ./scripts/ingest-upfr.ts",
     "demo:precache": "bun ./scripts/precache-demo.ts",
     "engine:demo": "bun ./scripts/engine-demo.ts",
