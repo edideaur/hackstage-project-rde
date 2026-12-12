@@ -1,4 +1,5 @@
 import {listReviewItems, reviewAction} from './admin-review-api';
+import {isDemoMode} from './demo-mode';
 import {getDatabase} from './db';
 import {generateDraftForItem} from './summary-generator';
 
@@ -92,6 +93,12 @@ async function generatePost(auth: AdminAuth, request: Request) {
     return json({message: 'Cererea nu este validă.'}, 400);
   }
   if (!id) return json({message: 'Alege un punct de agendă.'}, 400);
+  if (isDemoMode()) {
+    return json({
+      status: 'demo_mode',
+      reason: 'Mod demo: generarea AI este dezactivată. Se folosește conținutul pre-generat din data/demo.',
+    });
+  }
   const result = await generateDraftForItem(await getDatabase(), id, guard.user.email);
   const status = result.status === 'failed' ? 422 : 200;
   return json(result.status === 'generated' ? {status: result.status, itemId: id} : result, status);

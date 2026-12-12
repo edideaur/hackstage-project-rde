@@ -82,6 +82,7 @@ export default function AdminReview() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  const [demo, setDemo] = useState<{mode: boolean; label: string}>({mode: false, label: ''});
 
   const load = useCallback(async () => {
     try {
@@ -99,6 +100,17 @@ export default function AdminReview() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    fetch('/api/health', {cache: 'no-store'})
+      .then(response => response.json())
+      .then((data: {demo?: {mode?: boolean; label?: string}}) => {
+        if (data.demo?.mode) setDemo({mode: true, label: data.demo.label ?? 'Mod demo: conținut pre-generat'});
+      })
+      .catch(() => {
+        // The review screen still works; only the demo badge is missing.
+      });
+  }, []);
 
   const selected = items?.find(item => item.id === selectedId) ?? null;
 
@@ -158,6 +170,10 @@ export default function AdminReview() {
       const data = await response.json();
       if (data.status === 'fallback') {
         setNotice(data.reason);
+      } else if (data.status === 'demo_mode') {
+        setNotice(data.reason ?? 'Mod demo: generarea AI este dezactivată.');
+      } else if (data.status === 'cached') {
+        setNotice(data.reason ?? 'Mod demo: se folosește rezumatul pre-generat.');
       } else if (data.status === 'skipped_approved') {
         setNotice('Rezumatul este aprobat, deci nu a fost schimbat.');
       } else if (!response.ok) {
@@ -185,6 +201,14 @@ export default function AdminReview() {
           document. Fiecare acțiune intră în audit log.
         </Text>
       </VStack>
+
+      {demo.mode && (
+        <Banner
+          status="info"
+          title={demo.label}
+          description="Generarea și reîmprospătarea cu AI sunt dezactivate. Rezumatele vin din cache-ul pre-generat din data/demo, iar editările rămân locale."
+        />
+      )}
 
       {error && <Banner status="error" title={error} />}
       {notice && <Banner status="success" title={notice} />}
@@ -269,7 +293,11 @@ export default function AdminReview() {
                 <HStack gap={2} wrap="wrap">
                   <Button label="Salvează modificările" isDisabled={isBusy || !isDirty} onClick={() => void run('edit')} />
                   {selected.status !== 'approved' && (
-                    <Button label="Generează ciornă cu AI" isDisabled={isBusy} onClick={() => void generate()} />
+                    <Button
+                      label="Generează ciornă cu AI"
+                      isDisabled={isBusy || demo.mode}
+                      onClick={() => void generate()}
+                    />
                   )}
                   {selected.status === 'approved' ? (
                     <Button label="Retrage din public" isDisabled={isBusy} onClick={() => void run('unpublish')} />
@@ -283,6 +311,11 @@ export default function AdminReview() {
                   )}
                 </HStack>
                 {isDirty && <Text type="label" color="secondary">Salvează modificările înainte să aprobi.</Text>}
+                {demo.mode && (
+                  <Text type="label" color="secondary">
+                    Mod demo: generarea cu AI este dezactivată, deci ciorna nu poate fi reîmprospătată din model.
+                  </Text>
+                )}
                 {!selected.allCitationsVerified && selected.status !== 'approved' && (
                   <Text type="label" color="secondary">Aprobarea este blocată până când toate citatele sunt verificate.</Text>
                 )}

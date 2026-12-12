@@ -1,5 +1,6 @@
 import {randomUUID} from 'node:crypto';
 import {normalizeForQuote} from './admin-review-api';
+import {demoSummaryFor, isDemoMode} from './demo-mode';
 import type {Database} from './db';
 
 // Generates a DRAFT plain-Romanian summary for one agenda item from retrieved
@@ -30,7 +31,8 @@ export type GeneratedSummary = {
 export type SourceChunk = {page: number; section: string | null; text: string};
 
 export type GenerateResult =
-  | {status: 'generated'; itemId: string; summary: GeneratedSummary}
+  | {status: 'generated'; itemId: string; summary: GeneratedSummary; source: 'model'}
+  | {status: 'cached'; itemId: string; summary: GeneratedSummary; source: 'pre-generated'; reason: string}
   | {status: 'skipped_approved'; itemId: string}
   | {status: 'fallback'; itemId: string; reason: string}
   | {status: 'failed'; itemId: string; reason: string};
@@ -188,6 +190,7 @@ function userPrompt(title: string, chunks: SourceChunk[]) {
 
 // Adapter: one place that knows the wire format, timeout and JSON parsing.
 async function callModel(messages: ChatMessage[]): Promise<unknown> {
+  if (isDemoMode()) throw new Error('demo_mode');
   const url = Bun.env.LLM_API_URL?.trim();
   const key = Bun.env.LLM_API_KEY?.trim();
   if (!url || !key) throw new Error('model_not_configured');
@@ -220,6 +223,10 @@ export async function generateSummary(
   title: string,
   chunks: SourceChunk[],
 ): Promise<{ok: true; summary: GeneratedSummary} | {ok: false; reason: string}> {
+  // Demo safety net: even a direct caller can never reach the network.
+  if (isDemoMode()) {
+    return {ok: false, reason: 'Mod demo: generarea cu AI este dezactivată; se folosește conținutul pre-generat.'};
+  }
   const messages: ChatMessage[] = [
     {role: 'system', content: systemPrompt},
     {role: 'user', content: userPrompt(title, chunks)},
@@ -253,6 +260,34 @@ type ItemRow = {
 };
 
 export async function generateDraftForItem(db: Database, itemId: string, actorEmail: string): Promise<GenerateResult> {
+  // Offline demo: serve the reviewed, pre-generated row and never query the
+  // database or the model. Pipeline is reported as `cached` so the admin UI can
+  // explain why nothing was regenerated.
+  if (isDemoMode()) {
+    const cached = demoSummaryFor(itemId);
+    if (!cached) {
+      return {
+        status: 'fallback',
+        itemId,
+        reason: 'Mod demo: punctul nu are conținut pre-generat, iar generarea AI este dezactivată.',
+      };
+    }
+    return {
+      status: 'cached',
+      itemId,
+      source: 'pre-generated',
+      reason: 'Mod demo: se servește rezumatul pre-generat pentru demonstrație.',
+      summary: {
+        oneLine: cached.summary_short,
+        explanation: cached.summary_long,
+        impactPerformer: cached.impact_performer,
+        impactSongwriter: cached.impact_songwriter,
+        impactProducer: cached.impact_producer,
+        citations: cached.citations.map(({page, quote}) => ({page, quote})),
+      },
+    };
+  }
+
   const rows = await db.query<ItemRow>(
     'SELECT id, title, status, source_document_id, summary_short, summary_long FROM agenda_item WHERE id = $1',
     [itemId],
@@ -310,5 +345,5 @@ export async function generateDraftForItem(db: Database, itemId: string, actorEm
       }),
     ],
   );
-  return {status: 'generated', itemId, summary};
+  return {status: 'generated', itemId, summary, source: 'model'};
 }

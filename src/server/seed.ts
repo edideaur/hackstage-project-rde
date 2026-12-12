@@ -5,6 +5,17 @@ const upfrPolicyUrl =
 const policySha256 = 'e3f9b27eea93ba820de794bab36883ddbcefe41bd3a1567f5ff66fa761c4be39';
 const policyPath = 'data/documents/upfr-politica-2026.pdf';
 
+// Shared by the seed and by scripts/precache-demo.ts, so the pre-generated demo
+// JSON always points at the same committed document.
+export const upfrPolicySource = {
+  documentId: 'upfr-policy-2026',
+  documentTitle: 'Politica Generală de Repartiție 2026',
+  sourceUrl: upfrPolicyUrl,
+  filePath: policyPath,
+  sha256: policySha256,
+  publishedAt: '2026-05-02',
+} as const;
+
 type SocietySeed = {
   id: string;
   name: string;
@@ -146,6 +157,8 @@ const agenda = [
   },
 ];
 
+export const agendaSeed = agenda;
+
 const chunks = [
   {
     id: 'chunk-upfr-11-youtube',
@@ -201,7 +214,10 @@ const chunks = [
   },
 ];
 
+export const chunkSeed = chunks;
+
 export async function seedDatabase(db: Database) {
+
   const now = new Date().toISOString();
 
   for (const society of societies) {

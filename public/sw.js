@@ -1,8 +1,17 @@
-const VERSION = 'quorum-v1';
+const VERSION = 'quorum-v2';
 const SHELL_CACHE = `${VERSION}-shell`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const ASSET_CACHE = `${VERSION}-assets`;
-const SHELL = ['/members', '/manifest.webmanifest', '/icons/icon.svg', '/icons/icon-192.png'];
+// The demo walks through the assembly list and the UPFR agenda, so both are
+// precached with the shell. API responses stay live/local and are never cached.
+const SHELL = [
+  '/members',
+  '/members/assemblies',
+  '/members/assemblies/upfr-aga-2026',
+  '/manifest.webmanifest',
+  '/icons/icon.svg',
+  '/icons/icon-192.png',
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(
