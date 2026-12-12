@@ -11,7 +11,7 @@
 import {randomUUID} from 'node:crypto';
 import {getDatabase, type Database} from './db';
 import {getRequestMember} from './member-api';
-import {buildCoverLetterPdf, buildPack, loadPackData, type PackData} from './submission-pack';
+import {PACK_VERSION, buildCoverLetterPdf, buildPack, loadPackData, type PackData} from './submission-pack';
 
 const noStore = {'Cache-Control': 'no-store'};
 
@@ -51,8 +51,14 @@ async function gate(db: Database, request: Request, proposalId: string): Promise
 }
 
 async function lastPrepared(db: Database, proposalId: string) {
-  const rows = await db.query<{id: string; prepared_at: string | Date; backers_total: number; named_backer_ids: unknown}>(`
-    SELECT id, prepared_at, backers_total, named_backer_ids
+  const rows = await db.query<{
+    id: string;
+    prepared_at: string | Date;
+    pack_version: number;
+    backers_total: number;
+    named_backer_ids: unknown;
+  }>(`
+    SELECT id, prepared_at, pack_version, backers_total, named_backer_ids
     FROM proposal_pack WHERE proposal_id = $1 ORDER BY prepared_at DESC LIMIT 1
   `, [proposalId]);
   const row = rows[0];
@@ -61,6 +67,7 @@ async function lastPrepared(db: Database, proposalId: string) {
   return {
     id: row.id,
     preparedAt: row.prepared_at instanceof Date ? row.prepared_at.toISOString() : row.prepared_at,
+    packVersion: row.pack_version,
     backersTotal: row.backers_total,
     namedCount: Array.isArray(ids) ? ids.length : 0,
   };
@@ -71,7 +78,7 @@ async function auditDownload(db: Database, memberId: string, data: PackData, kin
     `INSERT INTO audit_log (id, actor, action, object_type, object_id, detail)
      VALUES ($1, $2, $3, 'proposal', $4, $5)`,
     [
-      randomUUID(), `member:${memberId}`, `proposal_pack.${kind}`, data.proposal.id,
+      randomUUID(), `member:${memberId}`, `proposal.pack.${kind}`, data.proposal.id,
       JSON.stringify({
         readiness: data.readiness,
         backersTotal: data.backers.total,
@@ -93,6 +100,7 @@ async function getPack(request: Request) {
     return json({
       proposalId: data.proposal.id,
       society: data.society,
+      packVersion: PACK_VERSION,
       readiness: data.readiness,
       isPreview: data.readiness !== 'ready',
       previewReasons: data.previewReasons,
@@ -117,6 +125,22 @@ async function getPack(request: Request) {
 
   if (format !== 'zip' && format !== 'cover') return fail('Format necunoscut.', 400);
 
+  // Downloads are only for a ready pack: the statutory threshold is confirmed
+  // and reached. Everything else stays a preview in the UI and is never served
+  // as a file that could be mistaken for an official submission.
+  if (data.readiness !== 'ready') {
+    return json(
+      {
+        message:
+          'Pachetul nu poate fi descărcat: pragul statutar nu este confirmat și atins. ' +
+          'Până atunci, previzualizarea din pagină arată progresul, lista de verificare și termenul.',
+        readiness: data.readiness,
+        reasons: data.previewReasons,
+      },
+      409,
+    );
+  }
+
   const headers = (name: string, type: string) => ({
     ...noStore,
     'Content-Type': type,
@@ -126,9 +150,7 @@ async function getPack(request: Request) {
 
   if (format === 'cover') {
     const pdf = await buildCoverLetterPdf(data);
-    const name = data.readiness === 'ready'
-      ? `scrisoare-de-insotire-${data.proposal.id}.pdf`
-      : `previzualizare-scrisoare-${data.proposal.id}.pdf`;
+    const name = `scrisoare-de-insotire-${data.proposal.id}.pdf`;
     return new Response(new Uint8Array(pdf), {headers: headers(name.replace(/[^\w.-]/g, '-'), 'application/pdf')});
   }
 
@@ -162,21 +184,23 @@ async function markPrepared(request: Request) {
   // One statement, so the "prepared" record and its audit row exist together or not at all.
   const rows = await db.query<{prepared_at: string | Date}>(`
     WITH inserted AS (
-      INSERT INTO proposal_pack (id, proposal_id, prepared_by, backers_total, named_backer_ids)
-      VALUES ($1, $2, $3, $4, $5::jsonb)
+      INSERT INTO proposal_pack (id, proposal_id, prepared_by, pack_version, backers_total, named_backer_ids)
+      VALUES ($1, $2, $3, $4, $5, $6::jsonb)
       RETURNING prepared_at
     ), audited AS (
       INSERT INTO audit_log (id, actor, action, object_type, object_id, detail)
-      VALUES ($6, $7, 'proposal_pack.prepared', 'proposal', $2, $8::jsonb)
+      VALUES ($7, $8, 'proposal.pack.prepared', 'proposal', $2, $9::jsonb)
     )
     SELECT prepared_at FROM inserted
   `, [
-    packId, data.proposal.id, memberId, data.backers.total, JSON.stringify(namedIds),
+    packId, data.proposal.id, memberId, PACK_VERSION, data.backers.total, JSON.stringify(namedIds),
     randomUUID(), `member:${memberId}`,
     JSON.stringify({
       packId,
+      packVersion: PACK_VERSION,
       backersTotal: data.backers.total,
       anonymousCount: data.backers.anonymous,
+      namedCount: namedIds.length,
       namedBackerIds: namedIds,
       threshold: data.threshold.state === 'confirmed' ? data.threshold.threshold : null,
     }),
@@ -188,6 +212,7 @@ async function markPrepared(request: Request) {
     proposalId: data.proposal.id,
     status: 'prepared',
     preparedAt: preparedAt instanceof Date ? preparedAt.toISOString() : preparedAt,
+    packVersion: PACK_VERSION,
     backersTotal: data.backers.total,
     namedCount: namedIds.length,
     note: 'Pregătit, nu depus. Trimite tu pachetul societății.',

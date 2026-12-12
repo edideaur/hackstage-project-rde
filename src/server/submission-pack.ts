@@ -22,6 +22,13 @@ import {createZip} from './zip-store';
 
 export type PackReadiness = 'ready' | 'preview';
 
+/**
+ * Bump when the pack layout or the wording of a prepared document changes, so a
+ * "prepared" record can be traced back to what the member downloaded. The value
+ * is stored with every "prepared" row and audit entry.
+ */
+export const PACK_VERSION = 1;
+
 export type PackData = {
   proposal: {
     id: string;
@@ -234,6 +241,11 @@ function proposalBlocks(data: PackData): Block[] {
     ...previewNotice(data),
     {type: 'h1', text: data.proposal.title},
     {type: 'small', text: `${data.society.fullName} (${data.society.name}) · propusă de ${data.proposer.name}`},
+    {type: 'h2', text: 'Acțiunea solicitată'},
+    {
+      type: 'p',
+      text: `Solicităm adunării generale să dezbată și să supună votului următoarea propunere: ${data.proposal.summary}`,
+    },
     {type: 'h2', text: 'Rezumat'},
     {type: 'p', text: data.proposal.summary},
     {type: 'h2', text: 'Motivare'},
@@ -294,6 +306,7 @@ function readmeText(data: PackData, files: string[]) {
   return [
     `Pachet de depunere Quorum: ${data.proposal.title}`,
     `Societate: ${data.society.name}`,
+    `Versiune pachet: ${PACK_VERSION}`,
     `Stare: ${status}`,
     ...data.previewReasons.map(reason => `- ${reason}`),
     '',
@@ -308,6 +321,7 @@ function readmeText(data: PackData, files: string[]) {
 
 export type BuiltPack = {
   readiness: PackReadiness;
+  packVersion: number;
   coverPdf: Uint8Array;
   zip: Uint8Array;
   fileNames: string[];
@@ -352,6 +366,7 @@ export async function buildPack(data: PackData): Promise<BuiltPack> {
   const slug = data.proposal.id.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 60);
   return {
     readiness: data.readiness,
+    packVersion: PACK_VERSION,
     coverPdf: cover,
     zip: createZip(files, new Date(data.generatedAt)),
     fileNames: files.map(file => file.name),
