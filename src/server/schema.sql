@@ -113,6 +113,18 @@ CREATE OR REPLACE VIEW agenda_intention_count AS
   FROM vote_intention
   GROUP BY agenda_item_id, choice;
 
+-- One row per member and agenda item they opened. There is no timestamp per
+-- re-open: the first view is enough to count someone as informed, and keeping
+-- only one row avoids building a reading history. No vote data is stored here.
+CREATE TABLE IF NOT EXISTS agenda_view (
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  agenda_item_id text NOT NULL REFERENCES agenda_item(id) ON DELETE CASCADE,
+  viewed_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (member_id, agenda_item_id)
+);
+
+CREATE INDEX IF NOT EXISTS agenda_view_item_idx ON agenda_view(agenda_item_id);
+
 CREATE TABLE IF NOT EXISTS proposal (
   id text PRIMARY KEY,
   society_id text NOT NULL REFERENCES society(id) ON DELETE CASCADE,
@@ -185,6 +197,7 @@ CREATE TABLE IF NOT EXISTS question_log (
 ALTER TABLE member ENABLE ROW LEVEL SECURITY;
 ALTER TABLE membership ENABLE ROW LEVEL SECURITY;
 ALTER TABLE vote_intention ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agenda_view ENABLE ROW LEVEL SECURITY;
 ALTER TABLE proxy_form ENABLE ROW LEVEL SECURITY;
 ALTER TABLE backing ENABLE ROW LEVEL SECURITY;
 
@@ -200,6 +213,11 @@ CREATE POLICY membership_self ON membership
 
 DROP POLICY IF EXISTS vote_intention_self ON vote_intention;
 CREATE POLICY vote_intention_self ON vote_intention
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS agenda_view_self ON agenda_view;
+CREATE POLICY agenda_view_self ON agenda_view
   USING (member_id = current_setting('app.member_id', true))
   WITH CHECK (member_id = current_setting('app.member_id', true));
 

@@ -381,6 +381,43 @@ async function clearIntention(request: Request) {
   });
 }
 
+// "Informed" means a member opened at least two distinct approved agenda items
+// of the assembly. We store one idempotent row per item and never keep a
+// reading history or any vote data next to it.
+export async function handleAgendaView(
+  request: Request,
+  getDb: () => Promise<Database> = getDatabase,
+) {
+  const db = await getDb();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const body = await readJson(request);
+  if (!body) return fail('Cererea nu este validă.');
+  const agendaItemId = typeof body.agendaItemId === 'string' ? body.agendaItemId.trim() : '';
+  if (!agendaItemId) return fail('Lipsește punctul de agendă.');
+
+  // A view only counts for a published assembly: the item is approved and the
+  // assembly was not cancelled. Next year's draft agenda stays out of the report.
+  const item = await db.query<{id: string}>(`
+    SELECT ai.id
+    FROM agenda_item ai
+    JOIN assembly a ON a.id = ai.assembly_id
+    WHERE ai.id = $1 AND ai.status = 'approved' AND a.status <> 'cancelled'
+    LIMIT 1
+  `, [agendaItemId]);
+  if (item.length === 0) return fail('Punctul de agendă nu este publicat.', 404);
+
+  const inserted = await db.query<{agenda_item_id: string}>(`
+    INSERT INTO agenda_view (member_id, agenda_item_id, viewed_at)
+    VALUES ($1, $2, now())
+    ON CONFLICT (member_id, agenda_item_id) DO NOTHING
+    RETURNING agenda_item_id
+  `, [member.id, agendaItemId]);
+
+  return json({agendaItemId, recorded: inserted.length > 0});
+}
+
 async function getProxy(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
@@ -519,6 +556,7 @@ export const memberApiRoutes = {
   '/api/member/logout': {POST: signOut},
   '/api/member/memberships': {POST: saveMemberships},
   '/api/member/intention': {PUT: setIntention, DELETE: clearIntention},
+  '/api/member/agenda-view': {POST: (request: Request) => handleAgendaView(request)},
   '/api/member/proxy': {GET: getProxy, PUT: saveProxy},
   '/api/member/backing': {PUT: setBacking, DELETE: clearBacking},
   '/api/member/account': {DELETE: deleteAccount},

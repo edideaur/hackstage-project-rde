@@ -11,6 +11,7 @@ export const earningsPath = `${membersPath}/earnings`;
 export const royaltiesPath = earningsPath;
 export const joinPath = `${membersPath}/join`;
 export const privacyPath = `${membersPath}/privacy`;
+export const participationPath = `${membersPath}/report`;
 export const adminPath = '/admin';
 export const adminReviewPath = `${adminPath}/review`;
 
@@ -43,6 +44,7 @@ export const quorumWorkspaces = {
       {path: proposalsPath, label: 'Propuneri', icon: 'check'},
       {path: societiesPath, label: 'Societăți', icon: 'microphone'},
       {path: earningsPath, label: 'Drepturi și plăți', icon: 'clock'},
+      {path: participationPath, label: 'Participare', icon: 'checkDouble'},
     ],
   },
 } as const;

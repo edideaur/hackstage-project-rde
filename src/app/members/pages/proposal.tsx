@@ -9,8 +9,9 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Text} from '@astryxdesign/core/Text';
 import {useCallback, useEffect, useState} from 'react';
 import {proposalsPath} from '../../quorum/navigation';
-import {memberPaths} from '../navigation';
+import {memberPaths, proposalPath} from '../navigation';
 import {useMemberSession} from '../session';
+import {ShareMenu} from '../share';
 import {MemberPage} from '../ui';
 
 type Proposal = {
@@ -125,24 +126,6 @@ export default function ProposalDetailPage({id}: {id: string}) {
     if (proposal?.myBacking) await back(value);
   }
 
-  async function share() {
-    const url = `${window.location.origin}${proposalsPath}/${id}`;
-    try {
-      if (navigator.share) {
-        await navigator.share({title: proposal?.title ?? 'Propunere Quorum', url});
-        return;
-      }
-      try {
-        await navigator.clipboard.writeText(url);
-        setNotice('Linkul propunerii a fost copiat.');
-      } catch {
-        window.open(`https://wa.me/?text=${encodeURIComponent(`${proposal?.title ?? 'Propunere Quorum'} — ${url}`)}`, '_blank', 'noopener,noreferrer');
-      }
-    } catch {
-      // The share sheet was dismissed.
-    }
-  }
-
   if (isLoading) {
     return (
       <MemberPage eyebrow="Propunere" title="Se încarcă propunerea…" description="">
@@ -175,7 +158,14 @@ export default function ProposalDetailPage({id}: {id: string}) {
       description={proposal.summary}
       backHref={proposalsPath}
       backLabel="Toate propunerile"
-      actions={<Button label="Distribuie" onClick={() => void share()} />}>
+      actions={
+        <ShareMenu
+          kind="proposal"
+          title={proposal.title}
+          society={proposal.society.name}
+          path={proposalPath(proposal.id)}
+        />
+      }>
       {proposal.isSample && (
         <Banner
           status="info"
