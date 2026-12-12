@@ -1026,70 +1026,102 @@
   }
 }
 
-@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   @scope ([data-astryx-theme="gallery-gothic"]) to ([data-astryx-theme]) {
     .astryx-button {
     transition-property: transform, color, background-color;
-    transition-duration: var(--duration-fast-min);
-    transition-timing-function: var(--ease-standard);
-  }
-
-    .astryx-button:hover:not(:disabled, [aria-disabled="true"]) {
-    transform: translateY(calc(var(--spacing-1) / -2));
+    transition-duration: var(--duration-medium-min), var(--duration-fast), var(--duration-fast);
+    transition-timing-function: var(--ease-move);
   }
 
     @media not all and (pointer: coarse) {
   .astryx-button:active:not(:disabled, [aria-disabled="true"]) {
     transform: scale(0.98);
+    transition-duration: var(--duration-fast-min);
   }
   }
 
     @media (pointer: coarse) {
   .astryx-button:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])):not(:disabled, [aria-disabled="true"]) {
     transform: scale(0.98);
+    transition-duration: var(--duration-fast-min);
   }
   }
 
     .astryx-tab {
     transition-property: transform, color, background-color;
-    transition-duration: var(--duration-fast-min);
-    transition-timing-function: var(--ease-standard);
-  }
-
-    .astryx-tab:hover:not(:disabled, [aria-disabled="true"]) {
-    transform: translateY(calc(var(--spacing-1) / -2));
+    transition-duration: var(--duration-medium-min), var(--duration-fast), var(--duration-fast);
+    transition-timing-function: var(--ease-move);
   }
 
     @media not all and (pointer: coarse) {
   .astryx-tab:active:not(:disabled, [aria-disabled="true"]) {
     transform: scale(0.98);
+    transition-duration: var(--duration-fast-min);
   }
   }
 
     @media (pointer: coarse) {
   .astryx-tab:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])):not(:disabled, [aria-disabled="true"]) {
     transform: scale(0.98);
+    transition-duration: var(--duration-fast-min);
+  }
+  }
+  }
+}
+
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  @scope ([data-astryx-theme="gallery-gothic"]) to ([data-astryx-theme]) {
+    @media not all and (pointer: coarse) {
+  .astryx-button:hover:not(:active, :disabled, [aria-disabled="true"]) {
+    transform: translateY(calc(var(--spacing-1) / -2));
+  }
+  }
+
+    @media (pointer: coarse) {
+  .astryx-button:hover:not(:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])), :disabled, [aria-disabled="true"]) {
+    transform: translateY(calc(var(--spacing-1) / -2));
+  }
+  }
+
+    @media not all and (pointer: coarse) {
+  .astryx-tab:hover:not(:active, :disabled, [aria-disabled="true"]) {
+    transform: translateY(calc(var(--spacing-1) / -2));
+  }
+  }
+
+    @media (pointer: coarse) {
+  .astryx-tab:hover:not(:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])), :disabled, [aria-disabled="true"]) {
+    transform: translateY(calc(var(--spacing-1) / -2));
   }
   }
 
     .astryx-side-nav-item {
     transition-property: background-color, color;
-    transition-duration: var(--duration-fast);
+    transition-duration: var(--duration-fast-max);
     transition-timing-function: var(--ease-standard);
   }
 
     .astryx-list-item {
     transition-property: background-color, color;
-    transition-duration: var(--duration-fast);
+    transition-duration: var(--duration-fast-max);
     transition-timing-function: var(--ease-standard);
   }
 
+    .astryx-icon:where(.quorum-arrow) {
+    transition: transform var(--duration-medium) var(--ease-move);
+  }
+
+    .astryx-icon:where(:is(.astryx-button, .astryx-clickable-card):is(:hover, :focus-visible, :has(:focus-visible)) .quorum-arrow) {
+    transform: translateY(calc(var(--spacing-1) * -1));
+  }
+
     .astryx-icon:where(.astryx-side-nav-item > *) {
-    transition: scale var(--duration-fast-max) var(--ease-move);
+    transition: scale var(--duration-medium-min) var(--ease-move);
   }
 
     .astryx-icon:where(.astryx-side-nav-item:not([aria-disabled="true"]):is(:hover, :focus-visible) > *) {
-    scale: 1.1;
+    scale: 1.075;
   }
 
     @media not all and (pointer: coarse) {
@@ -1107,32 +1139,29 @@
   }
 
     .astryx-clickable-card {
-    transition-property: transform, box-shadow;
-    transition-duration: var(--duration-fast-max);
+    transition-property: transform, box-shadow, background-color, border-color;
+    transition-duration: var(--duration-medium);
     transition-timing-function: var(--ease-move);
   }
 
-    .astryx-clickable-card:where([data-quorum-landing] *) {
-    transition-property: background-color, border-color;
-    transition-timing-function: var(--ease-standard);
+    .astryx-clickable-card:hover:where([data-quorum-landing] *):where(:not(:disabled,[aria-disabled="true"])) {
+    transform: translateY(calc(var(--spacing-1) * -1));
   }
 
     .astryx-clickable-card:hover:where(:not([data-quorum-landing] *)):where(:not(:disabled,[aria-disabled="true"])) {
-    transform: scale(1.025);
+    transform: scale(1.012);
   }
 
     @media not all and (pointer: coarse) {
-  .astryx-clickable-card:active:where(:not([data-quorum-landing] *)) {
-    transform: scale(1);
-    box-shadow: var(--shadow-low);
+  .astryx-clickable-card:active {
+    transform: scale(0.995);
     transition-duration: var(--duration-fast-min);
   }
   }
 
     @media (pointer: coarse) {
-  .astryx-clickable-card:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])):where(:not([data-quorum-landing] *)) {
-    transform: scale(1);
-    box-shadow: var(--shadow-low);
+  .astryx-clickable-card:is([data-astryx-press="on"], [data-astryx-press="on"] :where(:not([data-astryx-pressable], [data-astryx-press="on"] [data-astryx-pressable] *)), :where(:not([data-astryx-pressable])):has([data-astryx-press="on"])) {
+    transform: scale(0.995);
     transition-duration: var(--duration-fast-min);
   }
   }

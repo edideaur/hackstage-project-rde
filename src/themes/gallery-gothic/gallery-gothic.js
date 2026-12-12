@@ -946,7 +946,6 @@ export const galleryGothicTheme = {
       },
       {
         "when": {
-          "pointer": "fine",
           "motion": "no-preference"
         },
         "value": {
@@ -954,50 +953,76 @@ export const galleryGothicTheme = {
             "button": {
               "base": {
                 "transitionProperty": "transform, color, background-color",
-                "transitionDuration": "var(--duration-fast-min)",
-                "transitionTimingFunction": "var(--ease-standard)",
-                ":hover:not(:disabled, [aria-disabled=\"true\"])": {
-                  "transform": "translateY(calc(var(--spacing-1) / -2))"
-                },
+                "transitionDuration": "var(--duration-medium-min), var(--duration-fast), var(--duration-fast)",
+                "transitionTimingFunction": "var(--ease-move)",
                 ":active:not(:disabled, [aria-disabled=\"true\"])": {
-                  "transform": "scale(0.98)"
+                  "transform": "scale(0.98)",
+                  "transitionDuration": "var(--duration-fast-min)"
                 }
               }
             },
             "tab": {
               "base": {
                 "transitionProperty": "transform, color, background-color",
-                "transitionDuration": "var(--duration-fast-min)",
-                "transitionTimingFunction": "var(--ease-standard)",
-                ":hover:not(:disabled, [aria-disabled=\"true\"])": {
-                  "transform": "translateY(calc(var(--spacing-1) / -2))"
-                },
+                "transitionDuration": "var(--duration-medium-min), var(--duration-fast), var(--duration-fast)",
+                "transitionTimingFunction": "var(--ease-move)",
                 ":active:not(:disabled, [aria-disabled=\"true\"])": {
-                  "transform": "scale(0.98)"
+                  "transform": "scale(0.98)",
+                  "transitionDuration": "var(--duration-fast-min)"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "when": {
+          "pointer": "fine",
+          "motion": "no-preference"
+        },
+        "value": {
+          "components": {
+            "button": {
+              "base": {
+                ":hover:not(:active, :disabled, [aria-disabled=\"true\"])": {
+                  "transform": "translateY(calc(var(--spacing-1) / -2))"
+                }
+              }
+            },
+            "tab": {
+              "base": {
+                ":hover:not(:active, :disabled, [aria-disabled=\"true\"])": {
+                  "transform": "translateY(calc(var(--spacing-1) / -2))"
                 }
               }
             },
             "side-nav-item": {
               "base": {
                 "transitionProperty": "background-color, color",
-                "transitionDuration": "var(--duration-fast)",
+                "transitionDuration": "var(--duration-fast-max)",
                 "transitionTimingFunction": "var(--ease-standard)"
               }
             },
             "list-item": {
               "base": {
                 "transitionProperty": "background-color, color",
-                "transitionDuration": "var(--duration-fast)",
+                "transitionDuration": "var(--duration-fast-max)",
                 "transitionTimingFunction": "var(--ease-standard)"
               }
             },
             "icon": {
               "base": {
+                ":where(.quorum-arrow)": {
+                  "transition": "transform var(--duration-medium) var(--ease-move)"
+                },
+                ":where(:is(.astryx-button, .astryx-clickable-card):is(:hover, :focus-visible, :has(:focus-visible)) .quorum-arrow)": {
+                  "transform": "translateY(calc(var(--spacing-1) * -1))"
+                },
                 ":where(.astryx-side-nav-item > *)": {
-                  "transition": "scale var(--duration-fast-max) var(--ease-move)"
+                  "transition": "scale var(--duration-medium-min) var(--ease-move)"
                 },
                 ":where(.astryx-side-nav-item:not([aria-disabled=\"true\"]):is(:hover, :focus-visible) > *)": {
-                  "scale": "1.1"
+                  "scale": "1.075"
                 },
                 ":where(.astryx-side-nav-item:not([aria-disabled=\"true\"]):active > *)": {
                   "scale": "0.94",
@@ -1007,19 +1032,17 @@ export const galleryGothicTheme = {
             },
             "clickable-card": {
               "base": {
-                "transitionProperty": "transform, box-shadow",
-                "transitionDuration": "var(--duration-fast-max)",
+                "transitionProperty": "transform, box-shadow, background-color, border-color",
+                "transitionDuration": "var(--duration-medium)",
                 "transitionTimingFunction": "var(--ease-move)",
-                ":where([data-quorum-landing] *)": {
-                  "transitionProperty": "background-color, border-color",
-                  "transitionTimingFunction": "var(--ease-standard)"
+                ":hover:where([data-quorum-landing] *)": {
+                  "transform": "translateY(calc(var(--spacing-1) * -1))"
                 },
                 ":hover:where(:not([data-quorum-landing] *))": {
-                  "transform": "scale(1.025)"
+                  "transform": "scale(1.012)"
                 },
-                ":active:where(:not([data-quorum-landing] *))": {
-                  "transform": "scale(1)",
-                  "boxShadow": "var(--shadow-low)",
+                ":active": {
+                  "transform": "scale(0.995)",
                   "transitionDuration": "var(--duration-fast-min)"
                 }
               }
