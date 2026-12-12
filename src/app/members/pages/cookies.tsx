@@ -4,66 +4,39 @@ import {Card} from '@astryxdesign/core/Card';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Table, proportional} from '@astryxdesign/core/Table';
 import {Text} from '@astryxdesign/core/Text';
+import {useCopy} from '../../i18n/provider';
 import {memberPaths} from '../navigation';
 import {MemberPage} from '../ui';
 
-type CookieRow = {
-  name: string;
-  purpose: string;
-  duration: string;
-};
-
-const cookies: CookieRow[] = [
-  {
-    name: 'quorum_member',
-    purpose: 'Sesiunea ta de membru. Token opac; serverul păstrează doar hash-ul lui. HttpOnly, SameSite=Lax.',
-    duration: '30 de zile sau până la deconectare / ștergerea contului',
-  },
-  {
-    name: 'quorum.session_token',
-    purpose: 'Sesiunea administratorului, doar în zona de administrare (Better Auth). HttpOnly.',
-    duration: '8 ore',
-  },
-  {
-    name: 'quorum.session_data',
-    purpose: 'Datele de sesiune pentru interfața de administrare (Better Auth). HttpOnly.',
-    duration: '8 ore',
-  },
-];
-
-const storageRows = [
-  {
-    name: 'quorum_error_reporting_consent',
-    purpose: 'Reține că ai acceptat raportarea erorilor din browser. Fără ea, Sentry nu pornește în browser.',
-  },
-  {
-    name: 'quorum:proposal:youtube-monitoring',
-    purpose: 'Reține un comutator „susțin” pe pagina publică demonstrativă.',
-  },
-];
-
 export default function CookiesPage() {
+  const copy = useCopy();
+  const cookies = [
+    {name: 'quorum_member', purpose: copy.t('cookies.memberPurpose'), duration: copy.t('cookies.memberDuration')},
+    {name: 'quorum.session_token', purpose: copy.t('cookies.adminPurpose'), duration: copy.t('cookies.eightHours')},
+    {name: 'quorum.session_data', purpose: copy.t('cookies.adminDataPurpose'), duration: copy.t('cookies.eightHours')},
+  ];
+  const storageRows = [
+    {name: 'quorum_error_reporting_consent', purpose: copy.t('cookies.errorConsentPurpose')},
+    {name: 'quorum:proposal:youtube-monitoring', purpose: copy.t('cookies.togglePurpose')},
+  ];
+
   return (
     <MemberPage
-      eyebrow="Cookie-uri"
-      title="Doar ce este necesar ca site-ul să funcționeze."
-      description="Quorum nu folosește analytics, publicitate, pixeli de urmărire sau cookie-uri de marketing."
+      eyebrow={copy.t('cookies.eyebrow')}
+      title={copy.t('cookies.title')}
+      description={copy.t('cookies.description')}
       backHref={memberPaths.privacy}
-      backLabel="Nota de confidențialitate">
-      <Banner
-        status="info"
-        title="Prototip · politică în revizuire"
-        description="Această politică este scrisă pentru prototip și va fi revizuită înainte de beta. Dacă apare analytics, politica și bannerul de consimțământ trebuie schimbate înainte."
-      />
+      backLabel={copy.t('cookies.back')}>
+      <Banner status="info" title={copy.t('cookies.bannerTitle')} description={copy.t('cookies.bannerBody')} />
 
       <VStack gap={3} width="100%">
-        <Text size="lg" weight="semibold">Cookie-uri esențiale</Text>
+        <Text size="lg" weight="semibold">{copy.t('cookies.essential')}</Text>
         <Table
           data={cookies}
           columns={[
-            {key: 'name', header: 'Nume', width: proportional(1)},
-            {key: 'purpose', header: 'Scop', width: proportional(1)},
-            {key: 'duration', header: 'Durată', width: proportional(1)},
+            {key: 'name', header: copy.t('cookies.name'), width: proportional(1)},
+            {key: 'purpose', header: copy.t('cookies.purpose'), width: proportional(1)},
+            {key: 'duration', header: copy.t('cookies.duration'), width: proportional(1)},
           ]}
           density="compact"
           dividers="rows"
@@ -73,12 +46,8 @@ export default function CookiesPage() {
       <Card padding={6}>
         <VStack gap={4} hAlign="start">
           <VStack gap={1} hAlign="start">
-            <Text size="lg" weight="semibold">Stocare locală</Text>
-            <Text as="p" color="secondary">
-              Două chei funcționale sunt păstrate în browser, nu ca cookie-uri: acordul pentru
-              raportarea erorilor și un comutator demonstrativ pe pagina publică. Nu sunt trimise
-              la fiecare cerere și nu urmăresc navigarea.
-            </Text>
+            <Text size="lg" weight="semibold">{copy.t('cookies.local')}</Text>
+            <Text as="p" color="secondary">{copy.t('cookies.localBody')}</Text>
             {storageRows.map(row => (
               <Text key={row.name} as="p" color="secondary">
                 <Text weight="semibold">{row.name}</Text> — {row.purpose}
@@ -86,35 +55,20 @@ export default function CookiesPage() {
             ))}
           </VStack>
           <VStack gap={1} hAlign="start">
-            <Text size="lg" weight="semibold">Ce nu folosim</Text>
-            <Text as="p" color="secondary">
-              Fără Google Analytics, Plausible, Matomo, PostHog sau altceva similar. Fără pixeli
-              Meta/Google/TikTok, remarketing sau reclame. Fără înregistrarea sesiunii, heatmap-uri
-              sau fingerprinting. Fără embed-uri terțe care setează cookie-uri.
-            </Text>
+            <Text size="lg" weight="semibold">{copy.t('cookies.notUsed')}</Text>
+            <Text as="p" color="secondary">{copy.t('cookies.notUsedBody')}</Text>
           </VStack>
           <VStack gap={1} hAlign="start">
-            <Text size="lg" weight="semibold">Raportarea erorilor</Text>
-            <Text as="p" color="secondary">
-              Raportarea erorilor din browser este oprită implicit și pornește doar dacă o accepți.
-              Configurația dezactivează informațiile despre utilizator, cookie-urile, anteturile,
-              conținutul cererilor și parametrii din URL. Raportările de server nu conțin numele,
-              cookie-urile sau conținutul cererilor.
-            </Text>
+            <Text size="lg" weight="semibold">{copy.t('cookies.errors')}</Text>
+            <Text as="p" color="secondary">{copy.t('cookies.errorsBody')}</Text>
           </VStack>
           <VStack gap={1} hAlign="start">
-            <Text size="lg" weight="semibold">Cum le controlezi</Text>
-            <Text as="p" color="secondary">
-              Deconectarea șterge cookie-ul de membru și rândul sesiunii. Ștergerea contului șterge
-              și consimțământul pentru raportarea erorilor. Din setările browserului poți bloca sau
-              șterge toate cookie-urile; zona de membru nu te va mai ține conectat, dar paginile
-              publice funcționează. Pentru că folosim doar cookie-uri esențiale, nu există banner
-              „acceptă tot”; raportarea erorilor are propriul opt-in.
-            </Text>
+            <Text size="lg" weight="semibold">{copy.t('cookies.control')}</Text>
+            <Text as="p" color="secondary">{copy.t('cookies.controlBody')}</Text>
           </VStack>
           <HStack gap={2} wrap="wrap">
-            <Button label="Nota de confidențialitate" href={memberPaths.privacy} />
-            <Button label="Privacy notice (EN)" href={memberPaths.privacyEn} />
+            <Button label={copy.t('common.privacyNotice')} href={memberPaths.privacy} />
+            <Button label={copy.t('cookies.privacyEn')} href={memberPaths.privacyEn} />
           </HStack>
         </VStack>
       </Card>

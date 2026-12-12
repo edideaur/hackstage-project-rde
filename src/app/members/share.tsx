@@ -2,6 +2,8 @@ import {DropdownMenu, DropdownMenuItem} from '@astryxdesign/core/DropdownMenu';
 import {VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {useState} from 'react';
+import {translate, type Language} from '../i18n/core';
+import {useCopy} from '../i18n/provider';
 
 export type ShareKind = 'assembly' | 'proposal';
 
@@ -27,33 +29,27 @@ export function shareText({
   kind,
   title,
   society,
+  language = 'ro',
 }: {
   kind: ShareKind;
   title: string;
   society: string;
+  language?: Language;
 }) {
-  if (kind === 'assembly') {
-    return [
-      `Adunarea generală ${society}: „${title}”.`,
-      'Punctele agendei arată ce se decide și ce înseamnă pentru drepturile tale.',
-      'Deschide agenda:',
-    ].join(' ');
-  }
-  return [
-    `Propunere Quorum pentru ${society}: „${title}”.`,
-    'Poate ajunge la societate dacă o susțin suficienți membri.',
-    'Vezi de ce contează și susține ideea:',
-  ].join(' ');
+  return translate(language, kind === 'assembly' ? 'share.assembly' : 'share.proposal', {
+    title,
+    society,
+  });
 }
 
-async function copyValue(value: string) {
+async function copyValue(value: string, promptLabel: string) {
   try {
     await navigator.clipboard.writeText(value);
     return true;
   } catch {
     // Insecure contexts and older browsers have no clipboard API. Let the person
     // copy the text from a prompt instead of failing silently.
-    window.prompt('Copiază linkul', value);
+    window.prompt(promptLabel, value);
     return false;
   }
 }
@@ -71,9 +67,10 @@ export function ShareMenu({
   path: string;
   size?: 'sm' | 'md';
 }) {
+  const copy = useCopy();
   const [notice, setNotice] = useState('');
   const url = shareUrl(path, typeof window === 'undefined' ? undefined : window.location.origin);
-  const text = shareText({kind, title, society});
+  const text = shareText({kind, title, society, language: copy.language});
 
   async function webShare() {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -84,61 +81,59 @@ export function ShareMenu({
       }
       return;
     }
-    const copied = await copyValue(`${text} ${url}`);
-    setNotice(copied ? 'Browserul nu are fereastră de distribuire. Textul a fost copiat.' : '');
+    const copied = await copyValue(`${text} ${url}`, copy.t('share.copyPrompt'));
+    setNotice(copied ? copy.t('share.copiedFallback') : '');
   }
 
   function whatsapp() {
     const message = encodeURIComponent(`${text} ${url}`);
     window.open(`https://wa.me/?text=${message}`, '_blank', 'noopener,noreferrer');
-    setNotice('WhatsApp s-a deschis într-o filă nouă. Lipește mesajul acolo.');
+    setNotice(copy.t('share.whatsappOpened'));
   }
 
   async function copyLink() {
-    const copied = await copyValue(url);
-    setNotice(copied ? 'Linkul a fost copiat. Poți să îl trimiți oriunde.' : '');
+    const copied = await copyValue(url, copy.t('share.copyPrompt'));
+    setNotice(copied ? copy.t('share.linkCopied') : '');
   }
 
   // Instagram has no public web-share endpoint, so a link cannot be handed to it
   // directly. We copy the text to the clipboard and open Instagram: the person
   // pastes it into a story or a message, and the link stays a plain page URL.
   async function instagram() {
-    const copied = await copyValue(`${text} ${url}`);
+    const copied = await copyValue(`${text} ${url}`, copy.t('share.copyPrompt'));
     window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
-    setNotice(copied
-      ? 'Textul a fost copiat. Instagram nu are link de distribuire: lipește textul în story sau mesaj.'
-      : 'Instagram nu are link de distribuire. Copiază textul și lipește-l în story sau mesaj.');
+    setNotice(copy.t(copied ? 'share.instagramCopied' : 'share.instagramCopyManual'));
   }
 
   return (
     <VStack gap={1} hAlign="start">
       <DropdownMenu
-        button={{label: 'Distribuie', variant: 'secondary', size}}
+        button={{label: copy.t('share.button'), variant: 'secondary', size}}
         placement="below"
         alignment="end"
         items={[
           {
-            label: 'Distribuie…',
+            label: copy.t('share.webShare'),
             icon: 'externalLink',
-            description: 'Fereastra de distribuire a telefonului sau a browserului.',
+            description: copy.t('share.webShareDescription'),
             onClick: () => void webShare(),
           },
           {
-            label: 'WhatsApp',
+            label: copy.t('share.whatsapp'),
             icon: 'externalLink',
-            description: 'Deschide WhatsApp cu mesajul pregătit.',
+            description: copy.t('share.whatsappDescription'),
             onClick: whatsapp,
           },
           {
-            label: 'Copiază linkul',
+            label: copy.t('share.copyLink'),
             icon: 'copy',
-            description: 'Copiază doar adresa paginii, fără date despre tine.',
+            description: copy.t('share.copyLinkDescription'),
             onClick: () => void copyLink(),
           },
           {
-            label: 'Instagram',
+            label: copy.t('share.instagram'),
             icon: 'externalLink',
-            description: 'Copiază textul și deschide Instagram. Instagram nu are link de distribuire.',
+            description: copy.t('share.instagramDescription'),
             onClick: () => void instagram(),
           },
         ]}

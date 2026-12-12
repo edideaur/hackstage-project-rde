@@ -4,12 +4,7 @@ import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {useState} from 'react';
-import {proxyCopyNotice, proxyInstructionSteps} from '../../shared/proxy-instructions';
-
-function deadlineLabel(value: string | null) {
-  if (!value) return null;
-  return new Intl.DateTimeFormat('ro-RO', {day: 'numeric', month: 'long', year: 'numeric'}).format(new Date(value));
-}
+import {useCopy} from '../i18n/provider';
 
 export function ProxyPdfDownload({
   assemblyId,
@@ -24,6 +19,7 @@ export function ProxyPdfDownload({
   instructions: Record<string, string>;
   proxyDeadline: string | null;
 }) {
+  const copy = useCopy();
   const [keepCopy, setKeepCopy] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -42,21 +38,19 @@ export function ProxyPdfDownload({
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.message ?? 'Procura nu a putut fi generată.');
+        throw new Error(data.message ?? copy.t('proxy.pdfDownloadError'));
       }
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement('a');
       link.href = url;
-      link.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'procura.pdf';
+      link.download = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'proxy.pdf';
       document.body.append(link);
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      setDone(keepCopy
-        ? 'Procura a fost descărcată. Am păstrat și o copie nesemnată, fără semnătură.'
-        : 'Procura a fost descărcată. Quorum nu a păstrat nimic din ea.');
+      setDone(copy.t(keepCopy ? 'proxy.pdfDoneKept' : 'proxy.pdfDoneNoCopy'));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Procura nu a putut fi generată.');
+      setError(cause instanceof Error ? cause.message : copy.t('proxy.pdfDownloadError'));
     } finally {
       setIsLoading(false);
     }
@@ -64,25 +58,26 @@ export function ProxyPdfDownload({
 
   return (
     <VStack gap={3} hAlign="start" width="100%">
-      <Text type="label" color="accent">Procura ta, gata de printat</Text>
-      <Text color="secondary">
-        Modelul este orientativ: verifică formularul oficial al societății {society} înainte să îl trimiți.
-      </Text>
+      <Text type="label" color="accent">{copy.t('proxy.pdfLabel')}</Text>
+      <Text color="secondary">{copy.t('proxy.pdfBody', {society})}</Text>
       <VStack gap={1} hAlign="start">
-        {proxyInstructionSteps(deadlineLabel(proxyDeadline)).map((step, index) => (
-          <Text key={step}>{index + 1}. {step}</Text>
-        ))}
-        <Text type="label" color="secondary">{proxyCopyNotice}</Text>
+        <Text>{copy.t('proxy.pdfStep1')}</Text>
+        <Text>{copy.t('proxy.pdfStep2')}</Text>
+        <Text>{proxyDeadline
+          ? copy.t('proxy.pdfStep3')
+          : copy.t('proxy.pdfStep3')}</Text>
+        <Text>{copy.t('proxy.pdfStep4')}</Text>
+        <Text type="label" color="secondary">{copy.t('proxy.pdfCopyNotice')}</Text>
       </VStack>
       {error && <Banner status="error" title={error} />}
       {done && <Banner status="success" title={done} />}
       <CheckboxInput
-        label="Păstrează în contul meu o copie nesemnată a instrucțiunilor"
+        label={copy.t('proxy.pdfKeep')}
         value={keepCopy}
         onChange={setKeepCopy}
       />
       <Button
-        label={isLoading ? 'Se generează…' : 'Descarcă procura'}
+        label={copy.t(isLoading ? 'proxy.pdfGenerating' : 'proxy.pdfDownload')}
         variant="secondary"
         isDisabled={isLoading || holderName.trim().length < 2}
         onClick={() => void download()}

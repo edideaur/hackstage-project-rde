@@ -6,6 +6,8 @@ import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {ProgressBar} from '@astryxdesign/core/ProgressBar';
 import {Text} from '@astryxdesign/core/Text';
 import {useCallback, useEffect, useState} from 'react';
+import {ApiError} from '../i18n/api-error';
+import {useCopy} from '../i18n/provider';
 import {useMemberSession} from './session';
 
 type PackStatus = {
@@ -27,11 +29,10 @@ type PackStatus = {
   lastPrepared: {id: string; preparedAt: string; packVersion: number; backersTotal: number; namedCount: number} | null;
 };
 
-const dateFormat = new Intl.DateTimeFormat('ro-RO', {day: 'numeric', month: 'long', year: 'numeric'});
-
 // Only the proposer can load the pack status; for everyone else the endpoint
 // answers 401/403 and this block renders nothing.
 export default function ProposalPack({proposalId}: {proposalId: string}) {
+  const copy = useCopy();
   const {isSignedIn} = useMemberSession();
   const [status, setStatus] = useState<PackStatus | null>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -63,10 +64,10 @@ export default function ProposalPack({proposalId}: {proposalId: string}) {
       const response = await fetch(`${base}&format=${format}`, {credentials: 'same-origin'});
       if (!response.ok) {
         const data = await response.json().catch(() => null);
-        throw new Error((data as {message?: string} | null)?.message ?? 'Pachetul nu a putut fi descărcat.');
+        throw new ApiError((data as {message?: string} | null)?.message ?? copy.t('pack.downloadError'), response.status, (data as {code?: string} | null)?.code);
       }
       const blob = await response.blob();
-      const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? `pachet.${format === 'zip' ? 'zip' : 'pdf'}`;
+      const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? `pack.${format === 'zip' ? 'zip' : 'pdf'}`;
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -74,7 +75,7 @@ export default function ProposalPack({proposalId}: {proposalId: string}) {
       link.click();
       URL.revokeObjectURL(url);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Pachetul nu a putut fi descărcat.');
+      setError(copy.errorText(cause));
     } finally {
       setIsBusy(false);
     }
@@ -92,11 +93,11 @@ export default function ProposalPack({proposalId}: {proposalId: string}) {
         body: JSON.stringify({proposalId}),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Nu am putut marca pachetul ca pregătit.');
-      setNotice('Pachetul a fost marcat ca pregătit. Quorum nu l-a depus: îl trimiți tu societății.');
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
+      setNotice(copy.t('pack.preparedNotice'));
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Nu am putut marca pachetul ca pregătit.');
+      setError(copy.errorText(cause));
     } finally {
       setIsBusy(false);
     }
@@ -107,31 +108,27 @@ export default function ProposalPack({proposalId}: {proposalId: string}) {
   const {threshold, backers} = status;
   const isReady = status.readiness === 'ready';
   const thresholdLabel = isReady
-    ? 'Prag atins'
+    ? copy.t('pack.readyTitle')
     : threshold.state === 'confirmed'
-      ? 'Sub prag'
-      : 'Prag neconfirmat';
+      ? copy.t('pack.notReadyTitle')
+      : copy.t('pack.notReadyTitle');
 
   return (
     <Card padding={6}>
       <VStack gap={4} hAlign="start" width="100%">
         <HStack gap={2} wrap="wrap" vAlign="center">
-          <Text type="label" color="accent">Pachet de depunere (doar pentru propunător)</Text>
+          <Text type="label" color="accent">{copy.t('pack.title')}</Text>
           <Badge label={thresholdLabel} variant={isReady ? 'success' : 'warning'} />
-          <Badge label={`Versiunea ${status.packVersion}`} variant="neutral" />
+          <Badge label={copy.t('pack.version', {version: status.packVersion})} variant="neutral" />
         </HStack>
 
         {isReady ? (
-          <Banner
-            status="success"
-            title="Pragul statutar este confirmat și atins"
-            description="Poți descărca pachetul, apoi îl trimiți tu societății. Quorum nu îl depune și nu îl înregistrează la societate."
-          />
+          <Banner status="success" title={copy.t('pack.readyTitle')} description={copy.t('pack.readyBody')} />
         ) : (
           <Banner
             status="warning"
-            title="Pachetul nu poate fi descărcat încă"
-            description={`${status.previewReasons.join(' ')} Previzualizarea de mai jos arată progresul, cerințele și termenul.`}
+            title={copy.t('pack.notReadyTitle')}
+            description={`${status.previewReasons.join(' ')} ${copy.t('pack.notReadyBody')}`}
           />
         )}
         {error && <Banner status="error" title={error} role="alert" />}
@@ -139,43 +136,45 @@ export default function ProposalPack({proposalId}: {proposalId: string}) {
 
         {threshold.state === 'confirmed' && threshold.value !== null ? (
           <ProgressBar
-            label="Susțineri față de pragul statutar"
+            label={copy.t('pack.progress')}
             value={Math.min(backers.total, threshold.value)}
             max={threshold.value}
             hasValueLabel
-            formatValueLabel={(value, max) => `${backers.total} din ${max}`}
+            formatValueLabel={(value, max) => copy.t('pack.progressValue', {backers: backers.total, max})}
             variant={isReady ? 'success' : 'accent'}
           />
         ) : (
-          <Text as="p" color="secondary">
-            {backers.total} susțineri. Pragul statutar este de confirmat din statut, așa că nu îl afișăm ca număr oficial.
-          </Text>
+          <Text as="p" color="secondary">{copy.t('pack.thresholdUnknown', {backers: backers.total})}</Text>
         )}
         {threshold.state === 'confirmed' && threshold.citation && (
           <Text as="p" type="label" color="secondary">
-            Prag conform {threshold.citation.document}, p. {threshold.citation.page}: „{threshold.citation.quote}”
+            {copy.t('pack.citation', {
+              document: threshold.citation.document,
+              page: threshold.citation.page,
+              quote: threshold.citation.quote,
+            })}
           </Text>
         )}
         {threshold.state === 'unverified' && threshold.reason && (
           <Text as="p" type="label" color="secondary">
-            {`${threshold.reason} Pragul propus (${threshold.value}) este o ipoteză de lucru, nu o valoare oficială.`}
+            {copy.t('pack.unverified', {reason: threshold.reason, value: threshold.value ?? ''})}
           </Text>
         )}
         {threshold.state === 'unknown' && threshold.reason && (
           <Text as="p" type="label" color="secondary">{threshold.reason}</Text>
         )}
         <Text as="p" type="label" color="secondary">
-          În pachet apar cu numele doar cei {backers.named} susținători care au ales asta; ceilalți {backers.anonymous} rămân anonimi.
+          {copy.t('pack.namedCount', {named: backers.named, anonymous: backers.anonymous})}
         </Text>
 
         <VStack gap={2} hAlign="start" width="100%">
-          <Text type="label" color="accent">Ce cere societatea</Text>
+          <Text type="label" color="accent">{copy.t('pack.checklistTitle')}</Text>
           <VStack gap={3} hAlign="start" width="100%">
             {status.checklist.map(entry => (
               <VStack key={entry.item} gap={0.5} hAlign="start" width="100%">
                 <Text as="p" weight="medium">{entry.item}</Text>
                 <Text as="p" type="label" color="secondary">
-                  {`${entry.required ? 'Obligatoriu' : 'Opțional'}${entry.confirmed ? '' : ' · neconfirmat, de confirmat din statut'}`}
+                  {`${copy.t(entry.required ? 'pack.required' : 'pack.optional')}${entry.confirmed ? '' : copy.t('pack.unconfirmed')}`}
                 </Text>
               </VStack>
             ))}
@@ -183,59 +182,64 @@ export default function ProposalPack({proposalId}: {proposalId: string}) {
         </VStack>
 
         <VStack gap={1} hAlign="start">
-          <Text type="label" color="accent">Termen</Text>
+          <Text type="label" color="accent">{copy.t('pack.deadlineTitle')}</Text>
           <Text as="p">{status.deadlineNote}</Text>
           {status.deadline && (
             <Text as="p" color="secondary">
-              {status.deadline.assemblyTitle}: propuneri până la {dateFormat.format(new Date(status.deadline.proposalDeadline))}
-              {status.deadline.isSample ? ' (dată demonstrativă)' : ''}
+              {copy.t('pack.deadline', {
+                assembly: status.deadline.assemblyTitle,
+                date: copy.date(status.deadline.proposalDeadline),
+                sample: status.deadline.isSample ? copy.t('pack.deadlineSample') : '',
+              })}
             </Text>
           )}
         </VStack>
 
         {isReady && (
           <VStack gap={1} hAlign="start" width="100%">
-            <Text type="label" color="accent">Cum îl trimiți</Text>
-            <Text as="p">1. Descarcă pachetul ZIP și verifică lista de cerințe.</Text>
-            <Text as="p">2. Semnează scrisoarea de însoțire și completează numărul de membru.</Text>
-            <Text as="p">3. Trimite pachetul societății, la adresa sau sediul indicat în listă.</Text>
-            <Text as="p">4. Marchează aici „Pregătit”, ca să știi ce ai trimis. Depunerea o confirmă doar societatea.</Text>
+            <Text type="label" color="accent">{copy.t('pack.sendTitle')}</Text>
+            <Text as="p">{copy.t('pack.step1')}</Text>
+            <Text as="p">{copy.t('pack.step2')}</Text>
+            <Text as="p">{copy.t('pack.step3')}</Text>
+            <Text as="p">{copy.t('pack.step4')}</Text>
           </VStack>
         )}
 
         {status.lastPrepared && (
           <Text as="p" color="secondary">
-            Marcat ca pregătit la {dateFormat.format(new Date(status.lastPrepared.preparedAt))}, versiunea pachetului{' '}
-            {status.lastPrepared.packVersion}, cu {status.lastPrepared.backersTotal} susțineri ({status.lastPrepared.namedCount} numiți).
-            Nu înseamnă că societatea l-a primit sau l-a acceptat.
+            {copy.t('pack.lastPrepared', {
+              date: copy.date(status.lastPrepared.preparedAt),
+              version: status.lastPrepared.packVersion,
+              backers: status.lastPrepared.backersTotal,
+              named: status.lastPrepared.namedCount,
+            })}
           </Text>
         )}
 
         <HStack gap={2} wrap="wrap">
           <Button
-            label="Descarcă pachetul"
+            label={copy.t('pack.download')}
             variant="primary"
             isDisabled={isBusy || !isReady}
             onClick={() => void download('zip')}
           />
           <Button
-            label="Scrisoarea de însoțire (PDF)"
+            label={copy.t('pack.cover')}
             variant="secondary"
             isDisabled={isBusy || !isReady}
             onClick={() => void download('cover')}
           />
           <Button
-            label="Marchează ca pregătit"
+            label={copy.t('pack.markPrepared')}
             variant="secondary"
             isDisabled={isBusy || !isReady}
             onClick={() => void markPrepared()}
           />
         </HStack>
         {!isReady && (
-          <Text as="p" type="label" color="secondary">
-            Descărcarea și „Marchează ca pregătit” se activează după ce pragul statutar este confirmat cu citare și atins.
-          </Text>
+          <Text as="p" type="label" color="secondary">{copy.t('pack.disabledNote')}</Text>
         )}
+        <Text type="label" color="secondary">{copy.t('pack.originalLanguageNote')}</Text>
       </VStack>
     </Card>
   );

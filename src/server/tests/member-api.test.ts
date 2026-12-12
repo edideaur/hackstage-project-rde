@@ -66,6 +66,45 @@ describe('member session', () => {
     expect(replay.body.member).toBeNull();
   });
 
+  test('POST /api/member/language persists the member choice', async () => {
+    expect((await newClient().post('/api/member/language', {json: {language: 'en'}})).status).toBe(401);
+
+    const client = newClient();
+    await client.joinAsMember('Limbă Test');
+    const english = await client.post('/api/member/language', {json: {language: 'en'}});
+    expect(english.status).toBe(200);
+    expect(english.body).toEqual({ok: true, language: 'en'});
+    expect((await client.get('/api/member/session')).body.member.language).toBe('en');
+
+    expect((await client.post('/api/member/language', {json: {language: 'hu'}})).status).toBe(200);
+    expect((await client.get('/api/member/session')).body.member.language).toBe('hu');
+
+    const rejected = await client.post('/api/member/language', {json: {language: 'de'}});
+    expect(rejected.status).toBe(400);
+    expect(rejected.body.code).toBe('invalid_language');
+  });
+
+  test('a new session can start in English and server errors follow Accept-Language', async () => {
+    const client = newClient();
+    const created = await client.post('/api/member/session', {
+      json: {name: 'English Member', consent: true, language: 'en'},
+    });
+    expect(created.body.member.language).toBe('en');
+
+    const englishError = await newClient().post('/api/member/session', {
+      json: {name: 'A', consent: true},
+      headers: {'Accept-Language': 'en-GB'},
+    });
+    expect(englishError.status).toBe(400);
+    expect(englishError.body.code).toBe('name_required');
+    expect(englishError.body.message).toBe('Tell us how you want to appear in your account.');
+
+    const romanianError = await newClient().post('/api/member/session', {
+      json: {name: 'A', consent: true},
+    });
+    expect(romanianError.body.message).toBe('Spune-ne cum vrei să apari în cont.');
+  });
+
   test('DELETE /api/member/account removes the member and their data', async () => {
     expect((await newClient().delete('/api/member/account')).status).toBe(401);
     const client = newClient();

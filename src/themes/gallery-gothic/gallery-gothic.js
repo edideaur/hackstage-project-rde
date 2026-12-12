@@ -322,7 +322,15 @@ export const galleryGothicTheme = {
         "backgroundColor": "var(--color-background-gray)",
         "color": "var(--color-text-gray)",
         "borderColor": "transparent",
-        "borderWidth": "0"
+        "borderWidth": "0",
+        ":where([data-quorum-landing] *)": {
+          "borderRadius": "var(--radius-full)",
+          "paddingInline": "var(--spacing-5)",
+          "fontWeight": "var(--font-weight-semibold)",
+          "cursor": "pointer",
+          "backgroundColor": "var(--color-overlay-hover)",
+          "border": "var(--border-width) solid var(--color-neutral)"
+        }
       },
       "variant:ghost": {
         ":hover": {
@@ -332,6 +340,20 @@ export const galleryGothicTheme = {
       "variant:destructive": {
         "backgroundColor": "var(--color-error)",
         "color": "var(--color-text-red)"
+      },
+      "variant:primary": {
+        ":where([data-quorum-landing] *)": {
+          "borderRadius": "var(--radius-full)",
+          "paddingInline": "var(--spacing-5)",
+          "fontWeight": "var(--font-weight-semibold)",
+          "cursor": "pointer"
+        }
+      },
+      "size:lg": {
+        ":where([data-quorum-landing] *)": {
+          "fontSize": "var(--font-size-lg)",
+          "paddingInline": "var(--spacing-6)"
+        }
       }
     },
     "selector": {
@@ -514,7 +536,13 @@ export const galleryGothicTheme = {
       "variant:default": {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
-        "--color-text-accent": "#e8f1f6"
+        "--color-text-accent": "#e8f1f6",
+        ":where([data-quorum-landing] *)": {
+          "borderRadius": "var(--radius-page)",
+          "--color-text-primary": "oklch(0.98 0.006 275)",
+          "--color-text-secondary": "oklch(0.745 0.021 275)",
+          "--color-border-emphasized": "var(--color-quorum-start)"
+        }
       },
       "variant:muted": {
         "--color-text-primary": "#e8f1f6",
@@ -552,6 +580,28 @@ export const galleryGothicTheme = {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
         "--color-text-accent": "#e8f1f6"
+      },
+      "variant:elevated": {
+        ":where([data-quorum-landing])": {
+          "--color-text-primary": "oklch(0.98 0.006 275)",
+          "--color-text-secondary": "oklch(0.745 0.021 275)",
+          "--color-background-body": "oklch(0.152 0.012 275)",
+          "--color-background-surface": "var(--color-background-body)",
+          "--color-background-card": "oklch(0.198 0.015 275)",
+          "--color-quorum-start": "oklch(0.82 0.102 263)",
+          "--color-quorum-end": "oklch(0.79 0.135 308)",
+          "--color-accent": "var(--color-quorum-start)",
+          "--color-on-accent": "var(--color-background-body)",
+          "--text-display-1-size": "clamp(2.5rem, 5.6vw, 4.75rem)",
+          "--text-display-1-leading": "1.04",
+          "--text-heading-2-size": "var(--font-size-2xl)",
+          "--size-element-lg": "var(--spacing-12)",
+          "--size-element-sm": "var(--spacing-9)"
+        },
+        ":where([data-quorum-landing=\"mint\"])": {
+          "--color-quorum-start": "oklch(0.87 0.114 170)",
+          "--color-quorum-end": "oklch(0.8 0.107 240)"
+        }
       }
     },
     "app-shell-header": {
@@ -559,6 +609,11 @@ export const galleryGothicTheme = {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
         "--color-text-accent": "#e8f1f6"
+      },
+      "base": {
+        ":where([data-quorum-landing] *)": {
+          "borderBottom": "var(--border-width) solid var(--color-border)"
+        }
       }
     },
     "app-shell-sidenav": {
@@ -585,7 +640,11 @@ export const galleryGothicTheme = {
       "base": {
         "--color-text-primary": "#e8f1f6",
         "--color-text-secondary": "#96a0ab",
-        "--color-text-accent": "#e8f1f6"
+        "--color-text-accent": "#e8f1f6",
+        ":where([data-quorum-landing] *)": {
+          "backgroundImage": "radial-gradient(ellipse 32rem 21rem at calc(50% - 6rem) 10rem,\n            color-mix(in srgb, var(--color-quorum-start) 13%, transparent), transparent),\n            radial-gradient(ellipse 30rem 20rem at calc(50% + 7rem) 11rem,\n            color-mix(in srgb, var(--color-quorum-end) 12%, transparent), transparent)",
+          "backgroundAttachment": "local"
+        }
       }
     },
     "code": {
@@ -830,7 +889,18 @@ export const galleryGothicTheme = {
       "base": {
         "maxWidth": "1200px",
         "marginInline": "auto",
-        "paddingInline": "var(--spacing-6)"
+        "paddingInline": "var(--spacing-6)",
+        ":where([data-quorum-landing] *)": {
+          "minHeight": "clamp(4rem, 8svh, 5rem)"
+        }
+      }
+    },
+    "top-nav-heading": {
+      "base": {
+        ":where([data-quorum-landing] *)": {
+          "--text-large-size": "var(--font-size-2xl)",
+          "letterSpacing": "-0.045em"
+        }
       }
     }
   },

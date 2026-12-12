@@ -54,7 +54,7 @@ export async function saveSubscriptionOnServer(subscription: PushSubscription) {
   });
   if (!response.ok) {
     const data = await response.json().catch(() => null) as {message?: string} | null;
-    throw new Error(data?.message ?? 'Nu am putut salva abonarea.');
+    throw new Error(data?.message ?? 'Something went wrong. Try again.');
   }
 }
 

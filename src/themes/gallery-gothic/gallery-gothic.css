@@ -424,6 +424,16 @@
     border-width: 0;
   }
 
+  .astryx-button[data-variant="secondary"]:where([data-quorum-landing] *) {
+    border-radius: var(--radius-full);
+    padding-inline: var(--spacing-5);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    background-color: var(--color-overlay-hover);
+    border: var(--border-width) solid var(--color-neutral);
+    --_button-radius: var(--radius-full);
+  }
+
   .astryx-button[data-variant="ghost"]:hover:where(:not(:disabled,[aria-disabled="true"])) {
     background-color: var(--color-overlay-hover);
   }
@@ -431,6 +441,19 @@
   .astryx-button[data-variant="destructive"] {
     background-color: var(--color-error);
     color: var(--color-text-red);
+  }
+
+  .astryx-button[data-variant="primary"]:where([data-quorum-landing] *) {
+    border-radius: var(--radius-full);
+    padding-inline: var(--spacing-5);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    --_button-radius: var(--radius-full);
+  }
+
+  .astryx-button[data-size="lg"]:where([data-quorum-landing] *) {
+    font-size: var(--font-size-lg);
+    padding-inline: var(--spacing-6);
   }
 
   .astryx-selector[data-variant="secondary"]:not(.astryx-input-group *) {
@@ -638,6 +661,13 @@
     --color-text-accent: #e8f1f6;
   }
 
+  .astryx-clickable-card[data-variant="default"]:where([data-quorum-landing] *) {
+    border-radius: var(--radius-page);
+    --color-text-primary: oklch(0.98 0.006 275);
+    --color-text-secondary: oklch(0.745 0.021 275);
+    --color-border-emphasized: var(--color-quorum-start);
+  }
+
   .astryx-clickable-card[data-variant="muted"] {
     --color-text-primary: #e8f1f6;
     --color-text-secondary: #96a0ab;
@@ -676,10 +706,36 @@
     --color-text-accent: #e8f1f6;
   }
 
+  .astryx-app-shell[data-variant="elevated"]:where([data-quorum-landing]) {
+    --color-text-primary: oklch(0.98 0.006 275);
+    --color-text-secondary: oklch(0.745 0.021 275);
+    --color-background-body: oklch(0.152 0.012 275);
+    --color-background-surface: var(--color-background-body);
+    --color-background-card: oklch(0.198 0.015 275);
+    --color-quorum-start: oklch(0.82 0.102 263);
+    --color-quorum-end: oklch(0.79 0.135 308);
+    --color-accent: var(--color-quorum-start);
+    --color-on-accent: var(--color-background-body);
+    --text-display-1-size: clamp(2.5rem, 5.6vw, 4.75rem);
+    --text-display-1-leading: 1.04;
+    --text-heading-2-size: var(--font-size-2xl);
+    --size-element-lg: var(--spacing-12);
+    --size-element-sm: var(--spacing-9);
+  }
+
+  .astryx-app-shell[data-variant="elevated"]:where([data-quorum-landing="mint"]) {
+    --color-quorum-start: oklch(0.87 0.114 170);
+    --color-quorum-end: oklch(0.8 0.107 240);
+  }
+
   .astryx-app-shell-header[data-variant="surface"] {
     --color-text-primary: #e8f1f6;
     --color-text-secondary: #96a0ab;
     --color-text-accent: #e8f1f6;
+  }
+
+  .astryx-app-shell-header:where([data-quorum-landing] *) {
+    border-bottom: var(--border-width) solid var(--color-border);
   }
 
   .astryx-app-shell-sidenav[data-variant="surface"] {
@@ -705,6 +761,14 @@
     --color-text-primary: #e8f1f6;
     --color-text-secondary: #96a0ab;
     --color-text-accent: #e8f1f6;
+  }
+
+  .astryx-layout-content:where([data-quorum-landing] *) {
+    background-image: radial-gradient(ellipse 32rem 21rem at calc(50% - 6rem) 10rem,
+            color-mix(in srgb, var(--color-quorum-start) 13%, transparent), transparent),
+            radial-gradient(ellipse 30rem 20rem at calc(50% + 7rem) 11rem,
+            color-mix(in srgb, var(--color-quorum-end) 12%, transparent), transparent);
+    background-attachment: local;
   }
 
   .astryx-code {
@@ -916,6 +980,15 @@
     max-width: 1200px;
     margin-inline: auto;
     padding-inline: var(--spacing-6);
+  }
+
+  .astryx-top-nav:where([data-quorum-landing] *) {
+    min-height: clamp(4rem, 8svh, 5rem);
+  }
+
+  .astryx-top-nav-heading:where([data-quorum-landing] *) {
+    --text-large-size: var(--font-size-2xl);
+    letter-spacing: -0.045em;
   }
 
   .astryx-text[data-color="primary"] { color: var(--color-text-primary); }

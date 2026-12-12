@@ -7,6 +7,8 @@ import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {useState} from 'react';
+import {ApiError} from '../i18n/api-error';
+import {useCopy} from '../i18n/provider';
 import {memberPaths} from './navigation';
 import {useMemberSession} from './session';
 
@@ -26,6 +28,7 @@ type Answer = {
 };
 
 export function AskDocuments() {
+  const copy = useCopy();
   const {isSignedIn} = useMemberSession();
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -44,10 +47,10 @@ export function AskDocuments() {
         body: JSON.stringify({question}),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Întrebarea nu a putut fi trimisă.');
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
       setAnswer(data as Answer);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Întrebarea nu a putut fi trimisă.');
+      setError(copy.errorText(cause));
     } finally {
       setIsAsking(false);
     }
@@ -59,36 +62,36 @@ export function AskDocuments() {
         <HStack gap={2} vAlign="center">
           <Icon icon="info" size="lg" />
           <VStack gap={0.5} hAlign="start">
-            <Text size="lg" weight="semibold">Întreabă documentele</Text>
-            <Text color="secondary">Răspunsul folosește doar documentele publice încărcate și citează pagina.</Text>
+            <Text size="lg" weight="semibold">{copy.t('ask.title')}</Text>
+            <Text color="secondary">{copy.t('ask.description')}</Text>
           </VStack>
         </HStack>
 
         {isSignedIn ? (
           <>
             <TextArea
-              label="Ce vrei să înțelegi?"
+              label={copy.t('ask.questionLabel')}
               value={question}
               onChange={setQuestion}
-              placeholder="De exemplu: ce trebuie să raporteze un producător despre YouTube?"
+              placeholder={copy.t('ask.questionPlaceholder')}
               maxLength={500}
               rows={3}
-              description="Nu trimitem intențiile tale de vot sau datele contului către model."
+              description={copy.t('ask.questionDescription')}
             />
             <HStack gap={2} wrap="wrap" vAlign="center">
               <Button
-                label={isAsking ? 'Se caută în documente…' : 'Întreabă'}
+                label={copy.t(isAsking ? 'ask.asking' : 'ask.ask')}
                 variant="primary"
                 isDisabled={isAsking || question.trim().length < 8}
                 onClick={() => void ask()}
               />
-              <Text type="label" color="secondary">Maxim 20 de întrebări pe oră.</Text>
+              <Text type="label" color="secondary">{copy.t('ask.limit')}</Text>
             </HStack>
           </>
         ) : (
           <HStack gap={2} wrap="wrap" vAlign="center">
-            <Text color="secondary">Intră în cont ca să poți pune o întrebare.</Text>
-            <Button label="Intră în cont" size="sm" href={memberPaths.join} />
+            <Text color="secondary">{copy.t('ask.signIn')}</Text>
+            <Button label={copy.t('common.signIn')} size="sm" href={memberPaths.join} />
           </HStack>
         )}
 
@@ -97,17 +100,17 @@ export function AskDocuments() {
         {answer && (
           answer.answered ? (
             <VStack gap={3} hAlign="start" width="100%">
-              {answer.cached && <Badge label="Pre-generat pentru demo" variant="neutral" />}
-              <Banner status="success" title="Răspuns din documente" description={answer.answer} role="status" />
+              {answer.cached && <Badge label={copy.t('ask.cached')} variant="neutral" />}
+              <Banner status="success" title={copy.t('ask.answerTitle')} description={answer.answer} role="status" />
               {answer.citations.map(citation => (
                 <Card key={`${citation.page}-${citation.quote}`} padding={4} variant="muted">
                   <VStack gap={2} hAlign="start">
                     <Text type="label" color="secondary">
-                      {citation.documentTitle} · pagina {citation.page}
+                      {copy.t('ask.citationPage', {document: citation.documentTitle, page: citation.page})}
                     </Text>
-                    <Text as="p">„{citation.quote}”</Text>
+                    <Text as="p">{copy.t('assembly.quote', {quote: citation.quote})}</Text>
                     <Button
-                      label={`Vezi pagina ${citation.page}`}
+                      label={copy.t('ask.viewPage', {page: citation.page})}
                       size="sm"
                       href={citation.sourceUrl}
                       target="_blank"
@@ -119,10 +122,10 @@ export function AskDocuments() {
             </VStack>
           ) : (
             <VStack gap={2} hAlign="start" width="100%">
-              <Banner status="info" title="Documentele nu răspund" description={answer.answer} role="status" />
+              <Banner status="info" title={copy.t('ask.noAnswerTitle')} description={answer.answer} role="status" />
               {answer.suggestions.length > 0 && (
                 <VStack gap={1} hAlign="start">
-                  <Text type="label" color="secondary">Poți întreba despre</Text>
+                  <Text type="label" color="secondary">{copy.t('ask.suggestions')}</Text>
                   {answer.suggestions.map(suggestion => (
                     <Text key={suggestion} color="secondary">· {suggestion}</Text>
                   ))}
@@ -132,10 +135,8 @@ export function AskDocuments() {
           )
         )}
 
-        <Text type="label" color="secondary">
-          Răspunsurile sunt extrase din documente, nu sunt sfaturi de vot. Verifică întotdeauna sursa.
-        </Text>
-        <Button label="Cum folosim întrebările" size="sm" href={memberPaths.privacy} />
+        <Text type="label" color="secondary">{copy.t('ask.disclaimer')}</Text>
+        <Button label={copy.t('ask.questionsPrivacy')} size="sm" href={memberPaths.privacy} />
       </VStack>
     </Card>
   );

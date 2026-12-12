@@ -9,6 +9,9 @@ import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
+import {ApiError} from '../i18n/api-error';
+import type {MessageKey} from '../i18n/messages/ro';
+import {type Copy, useCopy} from '../i18n/provider';
 import {memberPaths} from './navigation';
 import {ProxyPdfDownload} from './proxy-pdf-download';
 import {ProxyPrintSheet} from './proxy-print-sheet';
@@ -64,26 +67,17 @@ type EsignState = {
   fallbackSteps?: string[];
 };
 
-const choiceLabels: Record<string, string> = {
-  for: 'Pentru',
-  against: 'Împotrivă',
-  abstain: 'Abținere',
+const choiceKeys: Record<string, MessageKey> = {
+  for: 'assembly.choiceFor',
+  against: 'assembly.choiceAgainst',
+  abstain: 'assembly.choiceAbstain',
 };
 
-const signatureLevelLabels: Record<string, string> = {
-  simple: 'semnătură electronică simplă',
-  advanced: 'semnătură electronică avansată',
-  qualified: 'semnătură electronică calificată',
+const signatureLevelKeys: Record<string, MessageKey> = {
+  simple: 'proxy.signatureSimple',
+  advanced: 'proxy.signatureAdvanced',
+  qualified: 'proxy.signatureQualified',
 };
-
-function formatDate(value: string | null) {
-  if (!value) return 'Neconfirmat';
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(value));
-}
 
 function chosenInstructions(instructions: Record<string, string>) {
   return Object.fromEntries(
@@ -97,9 +91,9 @@ function sameInstructions(a: Record<string, string>, b: Record<string, string>) 
   return JSON.stringify(chosenInstructions(a)) === JSON.stringify(chosenInstructions(b));
 }
 
-function providerLabel(esign: EsignState | null) {
+function providerLabel(copy: Copy, esign: EsignState | null) {
   if (!esign?.provider) return null;
-  return esign.mock ? `${esign.provider} (mod demonstrativ)` : esign.provider;
+  return esign.mock ? copy.t('proxy.mockProvider', {provider: esign.provider}) : esign.provider;
 }
 
 async function copyValue(value: string) {
@@ -139,6 +133,7 @@ export function ProxyForm({
   proxyRules: ProxyRules;
   agenda: AgendaItem[];
 }) {
+  const copy = useCopy();
   const {isSignedIn, member} = useMemberSession();
   const [holderName, setHolderName] = useState('');
   const [instructions, setInstructions] = useState<Record<string, string>>(
@@ -230,8 +225,8 @@ export function ProxyForm({
   const hasNoMemberCap = proxyRules.hasMemberCap === false;
   const isEsignConfigured = esign?.configured === true;
   const isEsignLoading = isSignedIn && esign === null;
-  const provider = providerLabel(esign);
-  const completedAt = esign?.request?.completedAt ? formatDate(esign.request.completedAt) : null;
+  const provider = providerLabel(copy, esign);
+  const completedAt = esign?.request?.completedAt ? copy.date(esign.request.completedAt) : null;
   const level = esign?.request?.signatureLevel ?? null;
   const activeStep = deliveryStep(delivery, prepared !== null);
   const isExpired = delivery?.state === 'expired';
@@ -255,7 +250,7 @@ export function ProxyForm({
       }),
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.message ?? 'Formularul nu a putut fi pregătit.');
+    if (!response.ok) throw new ApiError(data.message, response.status, data.code);
     return data.proxy as PreparedProxy;
   }
 
@@ -266,7 +261,7 @@ export function ProxyForm({
       setPrepared(await persist());
       await refreshDelivery().catch(() => undefined);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Formularul nu a putut fi pregătit.');
+      setError(copy.errorText(cause));
     } finally {
       setIsSaving(false);
     }
@@ -358,7 +353,7 @@ export function ProxyForm({
             fallbackSteps: data.fallbackSteps,
           }));
         }
-        throw new Error(data.message ?? 'Semnarea electronică nu a putut fi pornită.');
+        throw new ApiError(data.message, response.status, data.code);
       }
 
       setEsign(current => ({
@@ -369,11 +364,17 @@ export function ProxyForm({
       }));
       if (typeof data.signingUrl === 'string') window.location.assign(data.signingUrl);
     } catch (cause) {
-      setEsignError(cause instanceof Error ? cause.message : 'Semnarea electronică nu a putut fi pornită.');
+      setEsignError(copy.errorText(cause));
     } finally {
       setIsEsigning(false);
     }
   }
+
+  const levelText = level === 'qualified'
+    ? copy.t('proxy.esignLevelQualified', {provider: provider ?? esign?.request?.provider ?? ''})
+    : level
+      ? copy.t('proxy.esignLevelOther', {level: signatureLevelKeys[level] ? copy.t(signatureLevelKeys[level]) : level})
+      : copy.t('proxy.esignLevelUnknown');
 
   return (
     <>
@@ -382,38 +383,34 @@ export function ProxyForm({
           <HStack gap={2} vAlign="center">
             <Icon icon="check" size="lg" />
             <VStack gap={0.5} hAlign="start">
-              <Text size="lg" weight="semibold">Nu poți participa în persoană?</Text>
-              <Text color="secondary">Pregătește o procură pe care o semnezi și o trimiți tu mandatarului.</Text>
+              <Text size="lg" weight="semibold">{copy.t('proxy.title')}</Text>
+              <Text color="secondary">{copy.t('proxy.description')}</Text>
             </VStack>
           </HStack>
 
           <VStack gap={1} hAlign="start">
-            <Text type="label" color="accent">Regulile {society}</Text>
+            <Text type="label" color="accent">{copy.t('proxy.rules', {society})}</Text>
             <Text as="p">
               {maxMembers
-                ? `Un mandatar poate reprezenta cel mult ${maxMembers} ${maxMembers === 1 ? 'membru' : 'membri'}.`
+                ? copy.t('proxy.maxMembers', {count: maxMembers})
                 : hasNoMemberCap
-                  ? 'Statutul nu prevede un număr maxim de membri pe mandatar.'
-                  : 'Regulile de procură se confirmă din statutul societății.'}
+                  ? copy.t('proxy.noMemberCap')
+                  : copy.t('proxy.rulesFromStatute')}
             </Text>
             {proxyRules.note && <Text type="label" color="secondary">{proxyRules.note}</Text>}
-            {proxyRules.form && <Text type="label" color="secondary">Forma cerută: {proxyRules.form}.</Text>}
-            {proxyRules.holderEligibility && <Text type="label" color="secondary">Cine poate fi mandatar: {proxyRules.holderEligibility}.</Text>}
-            {proxyRules.deadline && <Text type="label" color="secondary">Regula societății: {proxyRules.deadline}.</Text>}
-            <Text type="label" color="secondary">Termenul din convocator: {formatDate(proxyDeadline)}</Text>
+            {proxyRules.form && <Text type="label" color="secondary">{copy.t('proxy.form', {form: proxyRules.form})}</Text>}
+            {proxyRules.holderEligibility && <Text type="label" color="secondary">{copy.t('proxy.holderEligibility', {holder: proxyRules.holderEligibility})}</Text>}
+            {proxyRules.deadline && <Text type="label" color="secondary">{copy.t('proxy.societyDeadline', {rule: proxyRules.deadline})}</Text>}
+            <Text type="label" color="secondary">{copy.t('proxy.convocationDeadline', {date: copy.date(proxyDeadline)})}</Text>
             {deadlinePassed && (
-              <Banner
-                status="warning"
-                title="Termenul afișat a trecut"
-                description="Verifică convocatorul oficial înainte să trimiți procura. Societatea poate avea alt termen."
-              />
+              <Banner status="warning" title={copy.t('proxy.deadlinePassedTitle')} description={copy.t('proxy.deadlinePassedBody')} />
             )}
           </VStack>
 
           {!isSignedIn ? (
             <HStack gap={2} wrap="wrap" vAlign="center">
-              <Text color="secondary">Intră în cont ca să pregătești formularul.</Text>
-              <Button label="Intră în cont" size="sm" href={memberPaths.join} />
+              <Text color="secondary">{copy.t('proxy.signIn')}</Text>
+              <Button label={copy.t('common.signIn')} size="sm" href={memberPaths.join} />
             </HStack>
           ) : (
             <>
@@ -423,45 +420,41 @@ export function ProxyForm({
               {esign?.request?.status === 'signed_by_member' && (
                 <Banner
                   status="success"
-                  title="Ai semnat electronic procura"
-                  description={`${provider ?? esign.request.provider} a confirmat semnarea${completedAt ? ` la ${completedAt}` : ''}. ${
-                    level === 'qualified'
-                      ? `Semnătura calificată a fost confirmată de ${provider ?? esign.request.provider}.`
-                      : level
-                        ? `Nivelul confirmat este ${signatureLevelLabels[level] ?? level}.`
-                        : 'Nivelul semnăturii nu a fost confirmat ca fiind calificat.'
-                  } Trimite documentul semnat mandatarului până la termen.`}
+                  title={copy.t('proxy.esignSignedTitle')}
+                  description={copy.t('proxy.esignSignedBody', {
+                    provider: provider ?? esign.request.provider,
+                    completed: completedAt ? ` (${completedAt})` : '',
+                    level: levelText,
+                  })}
                 />
               )}
               {esign?.request?.status === 'signing_requested' && (
                 <Banner
                   status="info"
-                  title="Cerere de semnare trimisă"
-                  description={`Finalizează semnarea în fereastra furnizorului ${
-                    provider ?? esign.request.provider
-                  }. Quorum nu vede și nu păstrează documentul semnat.`}
+                  title={copy.t('proxy.esignRequestedTitle')}
+                  description={copy.t('proxy.esignRequestedBody', {provider: provider ?? esign.request.provider})}
                 />
               )}
               {esign?.request?.status === 'failed' && (
                 <Banner
                   status="warning"
-                  title="Semnarea electronică nu s-a finalizat"
-                  description="Poți încerca din nou sau poți folosi oricând varianta tipărită, semnată cu pixul."
+                  title={copy.t('proxy.esignFailedTitle')}
+                  description={copy.t('proxy.esignFailedBody')}
                 />
               )}
 
               <TextInput
-                label="Numele mandatarului tău"
+                label={copy.t('proxy.holderLabel')}
                 value={holderName}
                 onChange={setHolderName}
-                placeholder="Persoana în care ai încredere"
-                description="Quorum nu contactează mandatarul și nu trimite procura în locul tău."
+                placeholder={copy.t('proxy.holderPlaceholder')}
+                description={copy.t('proxy.holderDescription')}
                 isRequired
                 controlStyle={{minHeight: 'var(--spacing-11)'}}
               />
 
               <VStack gap={3} hAlign="start" width="100%">
-                <Text type="label" color="accent">Instrucțiunile tale pentru fiecare punct</Text>
+                <Text type="label" color="accent">{copy.t('proxy.instructions')}</Text>
                 {agenda.map(item => (
                   <Selector
                     key={item.id}
@@ -469,10 +462,10 @@ export function ProxyForm({
                     value={instructions[item.id] ?? 'none'}
                     onChange={value => setInstructions({...instructions, [item.id]: value ?? 'none'})}
                     options={[
-                      {value: 'for', label: 'Pentru'},
-                      {value: 'against', label: 'Împotrivă'},
-                      {value: 'abstain', label: 'Abținere'},
-                      {value: 'none', label: 'Fără instrucțiune'},
+                      {value: 'for', label: copy.t('assembly.choiceFor')},
+                      {value: 'against', label: copy.t('assembly.choiceAgainst')},
+                      {value: 'abstain', label: copy.t('assembly.choiceAbstain')},
+                      {value: 'none', label: copy.t('proxy.none')},
                     ]}
                   />
                 ))}
@@ -481,14 +474,20 @@ export function ProxyForm({
               {prepared && (
                 <Card padding={4} variant="muted" role="status">
                   <VStack gap={2} hAlign="start">
-                    <Text type="label" color="accent">Previzualizare formular pregătit</Text>
+                    <Text type="label" color="accent">{copy.t('proxy.preview')}</Text>
                     <Text weight="semibold">{society} · {holderName}</Text>
                     <Text type="label" color="secondary">
-                      Pregătit la {formatDate(prepared.preparedAt)}. Quorum a înregistrat doar că ai pregătit formularul.
+                      {copy.t('proxy.preparedAt', {date: copy.date(prepared.preparedAt)})}
                     </Text>
                     {agenda.map(item => (
                       <Text key={item.id} color="secondary">
-                        {item.order}. {item.title} — {choiceLabels[instructions[item.id]] ?? 'fără instrucțiune'}
+                        {copy.t('proxy.itemLine', {
+                          order: item.order,
+                          title: item.title,
+                          choice: choiceKeys[instructions[item.id]]
+                            ? copy.t(choiceKeys[instructions[item.id]])
+                            : copy.t('proxy.noInstruction'),
+                        })}
                       </Text>
                     ))}
                   </VStack>
@@ -539,7 +538,7 @@ export function ProxyForm({
                       <Banner
                         status="success"
                         title="Mandatarul a confirmat"
-                        description={`Confirmarea a fost înregistrată${delivery?.confirmedAt ? ` la ${formatDate(delivery.confirmedAt)}` : ''}. Quorum nu a primit și nu a verificat procura semnată.`}
+                        description={`Confirmarea a fost înregistrată${delivery?.confirmedAt ? ` la ${copy.date(delivery.confirmedAt)}` : ''}. Quorum nu a primit și nu a verificat procura semnată.`}
                       />
                     )}
                     {isExpired && (
@@ -609,7 +608,7 @@ export function ProxyForm({
                             value={confirmUrl}
                             onChange={() => undefined}
                             isReadOnly
-                            description={`Valabil până la ${formatDate(delivery?.tokenExpiresAt ?? proxyDeadline)}. Trimite-l doar mandatarului.`}
+                            description={`Valabil până la ${copy.date(delivery?.tokenExpiresAt ?? proxyDeadline)}. Trimite-l doar mandatarului.`}
                           />
                           <HStack gap={2} wrap="wrap" vAlign="center">
                             <Button label="Copiază linkul" onClick={() => void copyConfirmLink()} />
@@ -634,23 +633,25 @@ export function ProxyForm({
 
               <HStack gap={2} wrap="wrap" vAlign="center">
                 <Button
-                  label={isEsigning ? 'Se deschide furnizorul…' : 'Semnează electronic'}
+                  label={copy.t(isEsigning ? 'proxy.esignStarting' : 'proxy.esignStart')}
                   variant={isEsignConfigured ? 'primary' : 'secondary'}
                   isLoading={isEsigning}
                   isDisabled={!isEsignConfigured || holderName.trim().length < 2}
-                  tooltip={isEsignConfigured
-                    ? 'Deschide pagina furnizorului de semnare electronică.'
-                    : 'Semnarea electronică nu este configurată. Folosește varianta tipărită.'}
+                  tooltip={copy.t(isEsignConfigured ? 'proxy.esignTooltipOn' : 'proxy.esignTooltipOff')}
                   onClick={() => void startEsign()}
                 />
                 <Button
-                  label={isSaving ? 'Se pregătește…' : prepared ? 'Actualizează formularul' : 'Pregătește formularul'}
+                  label={copy.t(isSaving
+                    ? 'proxy.saving'
+                    : prepared
+                      ? 'proxy.update'
+                      : 'proxy.save')}
                   variant={isEsignConfigured ? 'secondary' : 'primary'}
                   isDisabled={isSaving || holderName.trim().length < 2}
                   onClick={() => void save()}
                 />
                 <Button
-                  label="Printează / salvează ca PDF"
+                  label={copy.t('proxy.printSavePdf')}
                   onClick={() => setIsPrinting(true)}
                 />
               </HStack>
@@ -665,39 +666,31 @@ export function ProxyForm({
 
               <Text type="label" color="secondary" role="status">
                 {isEsignLoading
-                  ? 'Se verifică dacă există un furnizor de semnare electronică…'
+                  ? copy.t('proxy.esignLoading')
                   : isEsignConfigured
-                    ? `Furnizor de semnare electronică: ${provider}. Semnarea se face pe pagina furnizorului; Quorum nu primește documentul semnat.`
-                    : 'Semnarea electronică nu este configurată acum. Varianta tipărită de mai jos rămâne disponibilă.'}
+                    ? copy.t('proxy.esignConfigured', {provider: provider ?? ''})
+                    : copy.t('proxy.esignNotConfigured')}
               </Text>
 
               <Text type="label" color="secondary">
-                {esign?.message || 'Poți oricând printa procura, o poți semna cu pixul și o poți trimite mandatarului până la termen. Quorum nu este furnizor de servicii de încredere calificat, nu primește procura semnată și nu o trimite societății.'}
+                {esign?.message || copy.t('proxy.esignFallback')}
               </Text>
             </>
           )}
 
           <Card padding={4} variant="muted">
             <VStack gap={3} hAlign="start" width="100%">
-              <Text type="label" color="accent">Varianta tipărită, mereu disponibilă</Text>
-              <Text as="p" color="secondary">
-                Dacă preferi sau dacă semnarea electronică nu este configurată, tipărește procura,
-                semneaz-o cu pixul și trimite-o mandatarului până la termen. Poți salva și un PDF
-                din fereastra de tipărire.
-              </Text>
+              <Text type="label" color="accent">{copy.t('proxy.printTitle')}</Text>
+              <Text as="p" color="secondary">{copy.t('proxy.printBody')}</Text>
               <List listStyle="decimal">
-                <ListItem label="Printează procura sau salveaz-o ca PDF." />
-                <ListItem label="Semneaz-o în original, cu pixul, pe ultima pagină." />
-                <ListItem label="Trimite-o mandatarului până la termen și păstrează o copie." />
+                <ListItem label={copy.t('proxy.printStep1')} />
+                <ListItem label={copy.t('proxy.printStep2')} />
+                <ListItem label={copy.t('proxy.printStep3')} />
               </List>
               <HStack gap={2} wrap="wrap" vAlign="center">
-                <Button label="Printează procura" onClick={() => setIsPrinting(true)} />
+                <Button label={copy.t('proxy.print')} onClick={() => setIsPrinting(true)} />
               </HStack>
-              <Text type="label" color="secondary">
-                Ce nu face Quorum: nu este furnizor de servicii de încredere calificat, nu primește
-                documentul semnat, nu îl trimite mandatarului și nu marchează procura ca depusă.
-                Nivelul semnăturii electronice îl stabilește și îl confirmă exclusiv furnizorul ales.
-              </Text>
+              <Text type="label" color="secondary">{copy.t('proxy.printNotDoing')}</Text>
             </VStack>
           </Card>
         </VStack>
@@ -718,6 +711,5 @@ export function ProxyForm({
         />
       )}
     </>
-
   );
 }

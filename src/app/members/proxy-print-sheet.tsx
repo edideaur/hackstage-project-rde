@@ -3,6 +3,8 @@ import {VStack} from '@astryxdesign/core/Layout';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {useEffect, useRef} from 'react';
 import {createPortal} from 'react-dom';
+import type {MessageKey} from '../i18n/messages/ro';
+import {useCopy} from '../i18n/provider';
 
 // Print-and-sign fallback. Astryx has no print stylesheet surface, so the sheet
 // keeps a small print-only rule set, scoped to html[data-print-sheet="proxy"] so
@@ -30,20 +32,13 @@ const printCss = `
 }
 `;
 
-const choiceLabels: Record<string, string> = {
-  for: 'Pentru',
-  against: 'Împotrivă',
-  abstain: 'Abținere',
+const choiceKeys: Record<string, MessageKey> = {
+  for: 'assembly.choiceFor',
+  against: 'assembly.choiceAgainst',
+  abstain: 'assembly.choiceAbstain',
 };
 
 export type ProxyPrintItem = {id: string; order: number; title: string};
-
-function formatDate(value: string | null) {
-  if (!value) return 'Neconfirmat';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'Neconfirmat';
-  return new Intl.DateTimeFormat('ro-RO', {day: 'numeric', month: 'long', year: 'numeric'}).format(date);
-}
 
 export function ProxyPrintSheet({
   society,
@@ -68,7 +63,9 @@ export function ProxyPrintSheet({
   instructions: Record<string, string>;
   onClose: () => void;
 }) {
+  const copy = useCopy();
   const printed = useRef(false);
+  const blank = copy.t('proxy.sheetBlank');
 
   useEffect(() => {
     if (printed.current) return;
@@ -94,44 +91,46 @@ export function ProxyPrintSheet({
       <style>{printCss}</style>
       {createPortal(
         <VStack data-proxy-sheet="" gap={3} hAlign="start" width="100%" aria-hidden="true">
-          <Heading level={1}>Procură · model orientativ</Heading>
+          <Heading level={1}>{copy.t('proxy.sheetTitle')}</Heading>
           <Text as="p"><strong>{society}</strong></Text>
           <Text as="p"><strong>{assemblyTitle}</strong></Text>
           <Text as="p">
-            Data: {date} · Locul: {place} · Termen procuri: {formatDate(proxyDeadline)}
+            {copy.t('proxy.sheetDatePlace', {
+              date,
+              place,
+              deadline: copy.date(proxyDeadline),
+            })}
           </Text>
 
-          <Text as="p">Membru: {memberName?.trim() || '________________________________________'}</Text>
+          <Text as="p">{copy.t('proxy.sheetMember', {name: memberName?.trim() || blank})}</Text>
           <Text as="p" data-proxy-line="">
-            Mandatar: {holderName.trim() || '________________________________________'}
+            {copy.t('proxy.sheetHolder', {name: holderName.trim() || blank})}
           </Text>
 
           <Divider />
-          <Heading level={2}>Instrucțiunile mele de vot</Heading>
+          <Heading level={2}>{copy.t('proxy.sheetInstructions')}</Heading>
           {agenda.length === 0 ? (
-            <Text as="p">Nu există puncte aprobate pe agendă.</Text>
+            <Text as="p">{copy.t('proxy.sheetNoItems')}</Text>
           ) : (
             agenda.map(item => (
               <Text as="p" key={item.id}>
-                {item.order}. {item.title} — {choiceLabels[instructions[item.id]] ?? 'fără instrucțiune'}
+                {copy.t('proxy.sheetLine', {
+                  order: item.order,
+                  title: item.title,
+                  choice: choiceKeys[instructions[item.id]]
+                    ? copy.t(choiceKeys[instructions[item.id]])
+                    : copy.t('proxy.noInstruction'),
+                })}
               </Text>
             ))
           )}
 
           <Divider />
-          <Text as="p">
-            Prin prezenta împuternicesc mandatarul să mă reprezinte la adunarea de mai sus și să
-            voteze conform instrucțiunilor scrise aici.
-          </Text>
-          <Text as="p" data-proxy-line="">Semnătura mea: ______________________________________</Text>
-          <Text as="p">Data semnării: _____________________________________</Text>
+          <Text as="p">{copy.t('proxy.sheetPower')}</Text>
+          <Text as="p" data-proxy-line="">{copy.t('proxy.sheetSignature')}</Text>
+          <Text as="p">{copy.t('proxy.sheetSignDate')}</Text>
 
-          <Text as="p" data-proxy-disclaimer="">
-            Acest document este un model orientativ generat de Quorum, nu un formular oficial al
-            societății. Nu are valoare juridică fără semnătura ta și fără respectarea regulilor
-            societății. Quorum nu este furnizor de servicii de încredere calificat, nu primește
-            procura semnată și nu o trimite în locul tău.
-          </Text>
+          <Text as="p" data-proxy-disclaimer="">{copy.t('proxy.sheetDisclaimer')}</Text>
         </VStack>,
         document.body,
       )}

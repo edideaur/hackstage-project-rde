@@ -15,6 +15,7 @@ import {isWorkspacePath, signInDestination, signInPath} from './gallery-navigati
 import AdminApp from './src/app/admin/app';
 import LoginCard from './src/app/login-card/page';
 import MembersApp from './src/app/members/app';
+import {htmlLang, readStoredLanguage} from './src/app/i18n/core';
 import {installPwaHead, registerServiceWorker} from './src/app/pwa';
 import ProxyConfirmPage from './src/app/proxy/confirm';
 import QuorumLanding from './src/app/quorum/landing';
@@ -35,8 +36,12 @@ function AppRoutes() {
   const inWorkspace = isWorkspacePath(pathname);
 
   useLayoutEffect(() => {
-    document.documentElement.lang = isQuorum ? 'ro' : 'en';
-  }, [isQuorum]);
+    // The member app owns its language (Romanian, English or Hungarian); other
+    // workspaces keep their existing language.
+    document.documentElement.lang = isMemberPath(pathname)
+      ? htmlLang[readStoredLanguage()]
+      : isQuorum ? 'ro' : 'en';
+  }, [isQuorum, pathname]);
 
   let page;
   if (destination !== undefined) {

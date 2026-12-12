@@ -1,6 +1,18 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
+import {ApiError} from '../i18n/api-error';
+import {
+  acceptedLanguage,
+  htmlLang,
+  isLanguage,
+  readStoredLanguage,
+  storeLanguage,
+  translate,
+  type Language,
+} from '../i18n/core';
 import {clearConsent, recordConsent} from './consent';
 import {removePushOnSignOut} from './push-client';
+
+export {ApiError};
 
 export type MemberProfile = {
   id: string;
@@ -43,6 +55,8 @@ type SessionState = {
 type SessionContextValue = SessionState & {
   isLoading: boolean;
   isSignedIn: boolean;
+  language: Language;
+  setLanguage: (language: Language) => Promise<void>;
   startSession: (input: {
     name: string;
     consent: boolean;
@@ -58,28 +72,23 @@ type SessionContextValue = SessionState & {
 const emptySession: SessionState = {member: null, memberships: []};
 const SessionContext = createContext<SessionContextValue | undefined>(undefined);
 
-export class ApiError extends Error {
-  status: number;
-
-  constructor(message: string, status: number) {
-    super(message);
-    this.name = 'ApiError';
-    this.status = status;
-  }
-}
-
 async function call<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     ...init,
     credentials: 'same-origin',
     headers: {
       ...(init?.body ? {'Content-Type': 'application/json'} : {}),
+      'Accept-Language': acceptedLanguage(readStoredLanguage()),
       ...init?.headers,
     },
   });
-  const data = await response.json().catch(() => null) as (T & {message?: string}) | null;
+  const data = await response.json().catch(() => null) as (T & {message?: string; code?: string}) | null;
   if (!response.ok) {
-    throw new ApiError(data?.message ?? 'Ceva nu a funcționat. Încearcă din nou.', response.status);
+    throw new ApiError(
+      data?.message ?? translate(readStoredLanguage(), 'common.errorGeneric'),
+      response.status,
+      data?.code,
+    );
   }
   return data as T;
 }
@@ -87,11 +96,21 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 export function MemberSessionProvider({children}: {children: ReactNode}) {
   const [session, setSession] = useState<SessionState>(emptySession);
   const [isLoading, setIsLoading] = useState(true);
+  const [language, setLanguageState] = useState<Language>(() => readStoredLanguage());
+
+  function applyLanguage(next: Language) {
+    setLanguageState(next);
+    storeLanguage(next);
+    document.documentElement.lang = htmlLang[next];
+  }
 
   const refresh = useCallback(async () => {
     try {
       const result = await call<SessionState>('/api/member/session');
       setSession({member: result.member, memberships: result.memberships ?? []});
+      // The profile language wins on a new device; signed-out screens keep the
+      // localStorage choice.
+      if (isLanguage(result.member?.language)) applyLanguage(result.member.language);
     } catch {
       setSession(emptySession);
     } finally {
@@ -103,6 +122,24 @@ export function MemberSessionProvider({children}: {children: ReactNode}) {
     void refresh();
   }, [refresh]);
 
+  const setLanguage = useCallback(async (next: Language) => {
+    const previous = language;
+    applyLanguage(next);
+    if (!session.member) return;
+    try {
+      await call<{language: Language}>('/api/member/language', {
+        method: 'POST',
+        body: JSON.stringify({language: next}),
+      });
+      setSession(current => current.member
+        ? {...current, member: {...current.member, language: next}}
+        : current);
+    } catch (cause) {
+      applyLanguage(previous);
+      throw cause;
+    }
+  }, [language, session.member]);
+
   const startSession = useCallback(async (input: {
     name: string;
     consent: boolean;
@@ -111,10 +148,11 @@ export function MemberSessionProvider({children}: {children: ReactNode}) {
   }) => {
     const result = await call<SessionState>('/api/member/session', {
       method: 'POST',
-      body: JSON.stringify(input),
+      body: JSON.stringify({...input, language: readStoredLanguage()}),
     });
     if (input.consent) recordConsent();
     setSession({member: result.member, memberships: result.memberships ?? []});
+    if (isLanguage(result.member?.language)) applyLanguage(result.member.language);
   }, []);
 
   const saveMemberships = useCallback(async (societies: string[], memberNumbers: Record<string, string>) => {
@@ -146,12 +184,14 @@ export function MemberSessionProvider({children}: {children: ReactNode}) {
     ...session,
     isLoading,
     isSignedIn: session.member !== null,
+    language,
+    setLanguage,
     startSession,
     saveMemberships,
     signOut,
     deleteAccount,
     refresh,
-  }), [session, isLoading, startSession, saveMemberships, signOut, deleteAccount, refresh]);
+  }), [session, isLoading, language, setLanguage, startSession, saveMemberships, signOut, deleteAccount, refresh]);
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

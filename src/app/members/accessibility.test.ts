@@ -55,7 +55,7 @@ describe('member accessibility guardrails', () => {
   test('vote choices use radios and announce the saved choice in text', () => {
     const source = readFileSync(join(membersDir, 'pages/assembly.tsx'), 'utf8');
     expect(source.includes('<RadioList')).toBe(true);
-    expect(source.includes('Alegerea ta:')).toBe(true);
+    expect(source.includes("'assembly.choiceSaved'")).toBe(true);
     expect(source.includes('role="status"')).toBe(true);
   });
 });

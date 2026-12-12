@@ -22,13 +22,16 @@ CREATE TABLE IF NOT EXISTS member (
   id text PRIMARY KEY,
   phone text UNIQUE,
   name text,
-  language text NOT NULL DEFAULT 'ro' CHECK (language IN ('ro', 'en')),
+  language text NOT NULL DEFAULT 'ro',
   consent_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
 ALTER TABLE member ALTER COLUMN phone DROP NOT NULL;
 ALTER TABLE member ADD COLUMN IF NOT EXISTS consent_version text;
+-- EDI-66: the member UI can be Romanian, English or Hungarian.
+ALTER TABLE member DROP CONSTRAINT IF EXISTS member_language_check;
+ALTER TABLE member ADD CONSTRAINT member_language_check CHECK (language IN ('ro', 'en', 'hu'));
 
 CREATE TABLE IF NOT EXISTS membership (
   member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,

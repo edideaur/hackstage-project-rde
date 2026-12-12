@@ -6,8 +6,11 @@ import {useLayoutEffect, useState} from 'react';
 import {useLocation} from 'react-router';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {QuorumLogo} from '../quorum/logo';
+import {htmlLang} from '../i18n/core';
+import {CopyProvider, useCopy} from '../i18n/provider';
+import type {MessageKey} from '../i18n/messages/ro';
 import {labelsPath, privacyPath} from '../quorum/navigation';
-import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths} from './navigation';
+import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths, type MemberPage} from './navigation';
 import AssemblyDetailPage from './pages/assembly';
 import AssembliesPage from './pages/assemblies';
 import CookiesPage from './pages/cookies';
@@ -25,25 +28,25 @@ import ReportPage from './pages/report';
 import SocietiesPage from './pages/societies';
 import PushSettingsPage from './push-settings';
 import {MemberSessionProvider, useMemberSession} from './session';
-import {MemberFooter} from './ui';
+import {LanguageSelect, MemberFooter} from './ui';
 
-const titles: Record<string, string> = {
-  home: 'Acasă',
-  societies: 'Societăți',
-  assemblies: 'Adunări generale',
-  assembly: 'Agendă',
-  proposals: 'Propuneri',
-  proposal: 'Propunere',
-  proposalNew: 'Propune',
-  earnings: 'Drepturi și plăți',
-  report: 'Participare',
-  join: 'Intră în cont',
-  privacy: 'Confidențialitate',
-  privacyEn: 'Privacy notice (EN)',
-  cookies: 'Cookie-uri',
-  push: 'Notificări pe telefon',
-  notifications: 'Notificări',
-  notFound: 'Pagina nu există',
+const titleKeys: Record<MemberPage['page'], MessageKey> = {
+  home: 'app.titleHome',
+  societies: 'app.titleSocieties',
+  assemblies: 'app.titleAssemblies',
+  assembly: 'app.titleAssembly',
+  proposals: 'app.titleProposals',
+  proposal: 'app.titleProposal',
+  proposalNew: 'app.titleProposalNew',
+  earnings: 'app.titleEarnings',
+  report: 'app.titleReport',
+  join: 'app.titleJoin',
+  privacy: 'app.titlePrivacy',
+  privacyEn: 'app.titlePrivacyEn',
+  cookies: 'app.titleCookies',
+  push: 'app.titlePush',
+  notifications: 'app.titleNotifications',
+  notFound: 'app.titleNotFound',
 };
 
 export default function MembersApp({pathname}: {pathname: string}) {
@@ -55,12 +58,26 @@ export default function MembersApp({pathname}: {pathname: string}) {
 }
 
 function MembersShell({pathname}: {pathname: string}) {
+  const {language} = useMemberSession();
+  return (
+    <CopyProvider language={language}>
+      <MembersShellContent pathname={pathname} />
+    </CopyProvider>
+  );
+}
+
+function MembersShellContent({pathname}: {pathname: string}) {
   const {key} = useLocation();
-  const {member, isSignedIn, signOut} = useMemberSession();
+  const {member, isSignedIn, signOut, language, setLanguage} = useMemberSession();
+  const copy = useCopy();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const route = matchMemberRoute(pathname);
-  useRouteViewport(`${titles[route.page]} · Quorum`);
+  useRouteViewport(`${copy.t(titleKeys[route.page])} · Quorum`);
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = htmlLang[language];
+  }, [language]);
 
   useLayoutEffect(() => {
     setIsDrawerOpen(false);
@@ -120,18 +137,18 @@ function MembersShell({pathname}: {pathname: string}) {
   const heading = (
     <SideNavHeading
       heading="Quorum"
-      subheading="Spațiul artiștilor"
+      subheading={copy.t('app.workspace')}
       headingHref={memberPaths.home}
       icon={<QuorumLogo />}
     />
   );
 
   const navigation = (
-    <SideNavSection title="Participare și drepturi">
+    <SideNavSection title={copy.t('app.navSection')}>
       {memberNavigation.map(item => (
         <SideNavItem
           key={item.path}
-          label={item.label}
+          label={copy.t(item.labelKey)}
           icon={item.icon}
           isSelected={isNavigationSelected(pathname, item.path)}
           href={item.path}
@@ -151,17 +168,17 @@ function MembersShell({pathname}: {pathname: string}) {
   }
 
   const footer = (
-    <SideNavSection title="Cont și informații" isHeaderHidden>
+    <SideNavSection title={copy.t('app.footerSection')} isHeaderHidden>
       {isSignedIn ? (
         <SideNavItem
-          label={member?.name ? `Contul lui ${member.name}` : 'Contul meu'}
+          label={member?.name ? copy.t('app.accountNamed', {name: member.name}) : copy.t('app.account')}
           icon="check"
           href={memberPaths.join}
           isSelected={route.page === 'join'}
         />
       ) : (
         <SideNavItem
-          label="Intră în cont"
+          label={copy.t('common.signIn')}
           icon="check"
           href={memberPaths.join}
           isSelected={route.page === 'join'}
@@ -169,21 +186,22 @@ function MembersShell({pathname}: {pathname: string}) {
       )}
       {isSignedIn && (
         <SideNavItem
-          label="Deconectare"
+          label={copy.t('app.signOut')}
           icon="close"
           isDisabled={isSigningOut}
           onClick={() => void handleSignOut()}
         />
       )}
-      {isSignedIn && <SideNavItem label="Notificări pe telefon" icon="info" href={memberPaths.push} />}
+      {isSignedIn && <SideNavItem label={copy.t('app.push')} icon="info" href={memberPaths.push} />}
       <SideNavItem
-        label="Confidențialitate"
+        label={copy.t('app.privacy')}
         icon="info"
         href={privacyPath}
         isSelected={route.page === 'privacy'}
       />
-      <SideNavItem label="Studio pentru labeluri" icon="upload" href={labelsPath} />
-      <SideNavItem label="Acasă Quorum" icon="viewColumns" href="/" />
+      <SideNavItem label={copy.t('app.labels')} icon="upload" href={labelsPath} />
+      <SideNavItem label={copy.t('app.quorumHome')} icon="viewColumns" href="/" />
+      <LanguageSelect language={language} onChange={setLanguage} />
     </SideNavSection>
   );
 
@@ -195,7 +213,7 @@ function MembersShell({pathname}: {pathname: string}) {
         isOpen: isDrawerOpen,
         onOpenChange: setIsDrawerOpen,
         content: (
-          <MobileNav label="Spațiul artiștilor" side="start" header={heading}>
+          <MobileNav label={copy.t('app.workspace')} side="start" header={heading}>
             <VStack minHeight="100%" vAlign="between">
               {navigation}
               {footer}
@@ -204,7 +222,7 @@ function MembersShell({pathname}: {pathname: string}) {
         ),
       }}
       sideNav={
-        <SideNav aria-label="Spațiul artiștilor" header={heading} footer={footer} collapsible>
+        <SideNav aria-label={copy.t('app.workspace')} header={heading} footer={footer} collapsible>
           {navigation}
         </SideNav>
       }>
@@ -212,7 +230,7 @@ function MembersShell({pathname}: {pathname: string}) {
         height="auto"
         contentWidth={1000}
         footer={
-          <LayoutFooter hasDivider role="contentinfo" label="Informații despre prototip">
+          <LayoutFooter hasDivider role="contentinfo" label={copy.t('app.footerInfo')}>
             <MemberFooter />
           </LayoutFooter>
         }

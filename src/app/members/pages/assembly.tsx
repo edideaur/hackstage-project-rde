@@ -10,6 +10,9 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useRef, useState} from 'react';
 import {assembliesPath} from '../../quorum/navigation';
+import {ApiError} from '../../i18n/api-error';
+import {useCopy} from '../../i18n/provider';
+import type {MessageKey} from '../../i18n/messages/ro';
 import {AskDocuments} from '../ask-documents';
 import {AssemblyFeedback, type MyFeedback} from '../assembly-feedback';
 import {BallotGuide} from '../ballot-guide';
@@ -21,11 +24,11 @@ import {MemberPage, MetaRow} from '../ui';
 
 type Perspective = 'performer' | 'songwriter' | 'producer';
 
-const choiceLabels = {
-  for: 'Pentru',
-  against: 'Împotrivă',
-  abstain: 'Abținere',
-} as const;
+const choiceKeys: Record<'for' | 'against' | 'abstain', MessageKey> = {
+  for: 'assembly.choiceFor',
+  against: 'assembly.choiceAgainst',
+  abstain: 'assembly.choiceAbstain',
+};
 
 type Citation = {page: number; quote: string; section?: string};
 
@@ -62,27 +65,8 @@ type Assembly = {
   proxyRules: {maxMembersPerHolder?: number | null; hasMemberCap?: boolean; note?: string; status?: string};
 };
 
-function formatDateTime(value: string | null) {
-  if (!value) return 'Neconfirmat';
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(new Date(value));
-}
-
-function formatDate(value: string | null) {
-  if (!value) return 'Neconfirmat';
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(value));
-}
-
 export default function AssemblyDetailPage({id}: {id: string}) {
+  const copy = useCopy();
   const {isSignedIn} = useMemberSession();
   const [assembly, setAssembly] = useState<Assembly | null>(null);
   const [agenda, setAgenda] = useState<AgendaItem[]>([]);
@@ -100,7 +84,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
     fetch(`/api/assembly?id=${encodeURIComponent(id)}`, {credentials: 'same-origin'})
       .then(async response => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message ?? 'Adunarea nu a putut fi încărcată.');
+        if (!response.ok) throw new Error(copy.t('assembly.loadError'));
         return data as {assembly: Assembly; agenda: AgendaItem[]; demo?: DemoInfo; myFeedback?: MyFeedback | null};
       })
       .then(data => {
@@ -111,7 +95,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
         setFeedback(data.myFeedback ?? null);
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : 'Adunarea nu a putut fi încărcată.');
+        if (active) setError(cause instanceof Error ? cause.message : copy.t('assembly.loadError'));
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -119,7 +103,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [copy, id]);
 
   // Counting "informed" only needs to know that a member opened an item, not how
   // long they stayed. We send it once per item per page session, without any vote
@@ -174,12 +158,12 @@ export default function AssemblyDetailPage({id}: {id: string}) {
         body: JSON.stringify({agendaItemId: itemId, choice}),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Intenția nu a putut fi salvată.');
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
       setAgenda(current => current.map(item => item.id === itemId
         ? {...item, myChoice: data.myChoice, counts: data.counts}
         : item));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Intenția nu a putut fi salvată.');
+      setError(cause instanceof Error ? cause.message : copy.t('assembly.saveIntentionError'));
     } finally {
       setSaving(null);
     }
@@ -194,12 +178,12 @@ export default function AssemblyDetailPage({id}: {id: string}) {
         credentials: 'same-origin',
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Intenția nu a putut fi ștearsă.');
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
       setAgenda(current => current.map(item => item.id === itemId
         ? {...item, myChoice: null, counts: data.counts}
         : item));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Intenția nu a putut fi ștearsă.');
+      setError(cause instanceof Error ? cause.message : copy.t('assembly.clearIntentionError'));
     } finally {
       setSaving(null);
     }
@@ -207,21 +191,25 @@ export default function AssemblyDetailPage({id}: {id: string}) {
 
   if (isLoading) {
     return (
-      <MemberPage eyebrow="Adunare generală" title="Se încarcă agenda…" description="">
-        <Text color="secondary" role="status">Se încarcă punctele și citatele din documentul public…</Text>
+      <MemberPage eyebrow={copy.t('assembly.loadingEyebrow')} title={copy.t('assembly.loadingTitle')} description="">
+        <Text color="secondary" role="status">{copy.t('assembly.loadingBody')}</Text>
       </MemberPage>
     );
   }
 
   if (!assembly) {
     return (
-      <MemberPage eyebrow="Adunare generală" title="Adunarea nu a fost găsită" backHref={assembliesPath} backLabel="Toate adunările">
+      <MemberPage
+        eyebrow={copy.t('assembly.loadingEyebrow')}
+        title={copy.t('assembly.notFoundTitle')}
+        backHref={assembliesPath}
+        backLabel={copy.t('assembly.allAssemblies')}>
         <EmptyState
           headingLevel={2}
           icon="calendar"
-          title="Pagina nu există"
-          description={error || 'Linkul poate fi vechi sau greșit.'}
-          actions={<Button label="Vezi adunările" href={assembliesPath} />}
+          title={copy.t('assembly.notFoundPage')}
+          description={error || copy.t('assembly.notFoundBody')}
+          actions={<Button label={copy.t('assembly.viewAssemblies')} href={assembliesPath} />}
         />
       </MemberPage>
     );
@@ -229,11 +217,11 @@ export default function AssemblyDetailPage({id}: {id: string}) {
 
   return (
     <MemberPage
-      eyebrow={`${assembly.society.name} · Adunare generală`}
+      eyebrow={copy.t('assembly.eyebrow', {society: assembly.society.name})}
       title={assembly.title}
-      description="Fiecare punct are un rezumat, ce înseamnă pentru tine și citatul din documentul public. Verifică sursa înainte să decizi."
+      description={copy.t('assembly.description')}
       backHref={assembliesPath}
-      backLabel="Toate adunările"
+      backLabel={copy.t('assembly.allAssemblies')}
       actions={
         <ShareMenu
           kind="assembly"
@@ -243,34 +231,26 @@ export default function AssemblyDetailPage({id}: {id: string}) {
         />
       }>
       {assembly.isSample && (
-        <Banner
-          status="warning"
-          title="Agendă demonstrativă"
-          description="Punctele sunt extrase din documente publice, dar nu reprezintă încă o convocare oficială. Data adunării este de confirmat."
-        />
+        <Banner status="warning" title={copy.t('assembly.sampleTitle')} description={copy.t('assembly.sampleBody')} />
       )}
       {demo?.mode && (
-        <Banner
-          status="info"
-          title={demo.label}
-          description="Rezumatele și răspunsurile acestei demonstrații sunt pre-generate din documentul public și funcționează fără internet. Verifică întotdeauna sursa."
-        />
+        <Banner status="info" title={copy.t('assembly.demoTitle')} description={copy.t('assembly.demoBody')} />
       )}
       {error && <Banner status="error" title={error} role="alert" />}
 
       <Card padding={5} variant="muted">
         <MetaRow items={[
-          {label: 'Data', value: formatDateTime(assembly.date)},
-          {label: 'Loc', value: assembly.place},
-          {label: 'Termen procuri', value: formatDate(assembly.proxyDeadline)},
-          {label: 'Termen propuneri', value: formatDate(assembly.proposalDeadline)},
+          {label: copy.t('assembly.metaDate'), value: copy.dateTime(assembly.date)},
+          {label: copy.t('assembly.metaPlace'), value: assembly.place},
+          {label: copy.t('assembly.metaProxy'), value: copy.date(assembly.proxyDeadline)},
+          {label: copy.t('assembly.metaProposal'), value: copy.date(assembly.proposalDeadline)},
         ]} />
       </Card>
 
       <ProxyForm
         assemblyId={assembly.id}
         assemblyTitle={assembly.title}
-        assemblyDate={formatDate(assembly.date)}
+        assemblyDate={copy.dateTime(assembly.date)}
         place={assembly.place}
         society={assembly.society.name}
         proxyDeadline={assembly.proxyDeadline}
@@ -285,19 +265,19 @@ export default function AssemblyDetailPage({id}: {id: string}) {
 
       <HStack gap={4} wrap="wrap" hAlign="between" vAlign="end" width="100%">
         <VStack gap={1} hAlign="start">
-          <Text type="label" color="accent">Ce înseamnă pentru tine</Text>
-          <Text color="secondary">Alege perspectiva ca să vezi impactul relevant.</Text>
+          <Text type="label" color="accent">{copy.t('assembly.impactLabel')}</Text>
+          <Text color="secondary">{copy.t('assembly.impactDescription')}</Text>
         </VStack>
         <Selector
-          label="Perspectiva"
+          label={copy.t('assembly.perspective')}
           value={perspective}
           onChange={value => {
             if (value === 'performer' || value === 'songwriter' || value === 'producer') setPerspective(value);
           }}
           options={[
-            {value: 'performer', label: 'Artist interpret'},
-            {value: 'songwriter', label: 'Autor / compozitor'},
-            {value: 'producer', label: 'Producător'},
+            {value: 'performer', label: copy.t('assembly.performer')},
+            {value: 'songwriter', label: copy.t('assembly.songwriter')},
+            {value: 'producer', label: copy.t('assembly.producer')},
           ]}
         />
       </HStack>
@@ -307,15 +287,15 @@ export default function AssemblyDetailPage({id}: {id: string}) {
           const isExpanded = expanded.has(item.id);
           const impact = item.impact[perspective] ?? item.impact.performer ?? item.impact.songwriter ?? item.impact.producer;
           const total = item.counts.total;
-          const countLabel = (value: number | null) => value === null ? 'sub 3' : String(value);
+          const countLabel = (value: number | null) => value === null ? copy.t('assembly.underThree') : String(value);
           return (
             <Card key={item.id} padding={6}>
               <VStack gap={4} hAlign="start">
                 <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Badge label={`Punctul ${item.order}`} variant="neutral" />
-                  <Badge label="Rezumat verificat" variant="success" />
+                  <Badge label={copy.t('assembly.point', {order: item.order})} variant="neutral" />
+                  <Badge label={copy.t('assembly.summaryVerified')} variant="success" />
                   {item.isPreGenerated && (
-                    <Badge label={demo?.preGeneratedLabel ?? 'Pre-generat pentru demo'} variant="neutral" />
+                    <Badge label={copy.t('assembly.preGenerated')} variant="neutral" />
                   )}
                 </HStack>
                 <Text size="lg" weight="semibold">{item.title}</Text>
@@ -323,7 +303,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
 
                 {impact && (
                   <VStack gap={1} hAlign="start">
-                    <Text type="label" color="accent">Ce înseamnă pentru tine</Text>
+                    <Text type="label" color="accent">{copy.t('assembly.impactLabel')}</Text>
                     <Text as="p" color="secondary">{impact}</Text>
                   </VStack>
                 )}
@@ -331,7 +311,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                 {isExpanded && (
                   <Card padding={4} variant="muted">
                     <VStack gap={2} hAlign="start">
-                      <Text type="label" color="secondary">Mai pe larg</Text>
+                      <Text type="label" color="secondary">{copy.t('assembly.more')}</Text>
                       <Text as="p">{item.summaryLong}</Text>
                     </VStack>
                   </Card>
@@ -343,15 +323,15 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                       <HStack gap={2} vAlign="center">
                         <Icon icon="info" size="sm" />
                         <Text type="label" color="secondary">
-                          {item.citations.length === 1 ? 'Citat din document' : 'Citate din document'}
+                          {copy.t(item.citations.length === 1 ? 'assembly.citationOne' : 'assembly.citationMany')}
                         </Text>
                       </HStack>
                       {item.citations.map((citation, index) => (
                         <VStack key={`${item.id}-${index}`} gap={1} hAlign="start">
-                          <Text as="p">„{citation.quote}”</Text>
+                          <Text as="p">{copy.t('assembly.quote', {quote: citation.quote})}</Text>
                           {item.sourceUrl && (
                             <Button
-                              label={`Vezi pagina ${citation.page} în PDF`}
+                              label={copy.t('assembly.pdfPage', {page: citation.page})}
                               size="sm"
                               href={`${item.sourceUrl}#page=${citation.page}`}
                               target="_blank"
@@ -366,7 +346,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
 
                 <HStack gap={2} wrap="wrap">
                   <Button
-                    label={isExpanded ? 'Arată mai puțin' : 'Explică mai mult'}
+                    label={copy.t(isExpanded ? 'assembly.showLess' : 'assembly.explainMore')}
                     size="sm"
                     onClick={() => toggleExpanded(item.id)}
                   />
@@ -376,7 +356,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                   {isSignedIn ? (
                     <>
                       <RadioList
-                        label="Cum intenționezi să votezi?"
+                        label={copy.t('assembly.voteQuestion')}
                         value={item.myChoice ?? ''}
                         onChange={value => {
                           if (value === 'for' || value === 'against' || value === 'abstain') {
@@ -385,18 +365,18 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                         }}
                         orientation="horizontal"
                         isDisabled={saving === item.id}>
-                        <RadioListItem value="for" label="Pentru" />
-                        <RadioListItem value="against" label="Împotrivă" />
-                        <RadioListItem value="abstain" label="Abținere" />
+                        <RadioListItem value="for" label={copy.t('assembly.choiceFor')} />
+                        <RadioListItem value="against" label={copy.t('assembly.choiceAgainst')} />
+                        <RadioListItem value="abstain" label={copy.t('assembly.choiceAbstain')} />
                       </RadioList>
                       <Text type="label" color="secondary" role="status">
                         {item.myChoice
-                          ? `Alegerea ta: ${choiceLabels[item.myChoice]}. O poți schimba sau șterge oricând.`
-                          : 'Nu ai notat încă o alegere. Intenția rămâne privată.'}
+                          ? copy.t('assembly.choiceSaved', {choice: copy.t(choiceKeys[item.myChoice])})
+                          : copy.t('assembly.noChoice')}
                       </Text>
                       {item.myChoice && (
                         <Button
-                          label="Șterge intenția"
+                          label={copy.t('assembly.clearChoice')}
                           size="sm"
                           isDisabled={saving === item.id}
                           onClick={() => void clear(item.id)}
@@ -404,18 +384,20 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                       )}
                       <Text type="label" color="secondary" role="status">
                         {total === 0
-                          ? 'Nicio intenție înregistrată încă. A ta rămâne privată.'
-                          : `Numărătoare anonimă: ${countLabel(item.counts.for)} pentru · ${countLabel(item.counts.against)} împotrivă · ${countLabel(item.counts.abstain)} abținere. Valorile sub 3 sunt ascunse.${assembly.isSample ? ' Cifrele sunt demonstrative.' : ''}`}
+                          ? copy.t('assembly.noIntentions')
+                          : `${copy.t('assembly.counts', {
+                              for: countLabel(item.counts.for),
+                              against: countLabel(item.counts.against),
+                              abstain: countLabel(item.counts.abstain),
+                            })}${assembly.isSample ? copy.t('assembly.countsSample') : ''}`}
                       </Text>
-                      <Text type="label" color="secondary">
-                        Aceasta este o intenție privată, nu un vot oficial. Votul se exprimă prin procedura societății. Doar numerele agregate sunt vizibile.
-                      </Text>
-                      <Button label="Nota de confidențialitate" size="sm" href={memberPaths.privacy} />
+                      <Text type="label" color="secondary">{copy.t('assembly.privateNote')}</Text>
+                      <Button label={copy.t('common.privacyNotice')} size="sm" href={memberPaths.privacy} />
                     </>
                   ) : (
                     <HStack gap={2} wrap="wrap" vAlign="center">
-                      <Text color="secondary">Intră în cont ca să îți salvezi intenția.</Text>
-                      <Button label="Intră în cont" size="sm" href={memberPaths.join} />
+                      <Text color="secondary">{copy.t('assembly.signInToSave')}</Text>
+                      <Button label={copy.t('common.signIn')} size="sm" href={memberPaths.join} />
                     </HStack>
                   )}
                 </VStack>
@@ -425,10 +407,12 @@ export default function AssemblyDetailPage({id}: {id: string}) {
         })}
       </VStack>
 
+      <Text color="secondary" type="label">{copy.t('assembly.originalLanguageNote')}</Text>
+
       <BallotGuide
         title={assembly.title}
         society={assembly.society.name}
-        date={formatDateTime(assembly.date)}
+        date={copy.dateTime(assembly.date)}
         place={assembly.place}
         isSample={assembly.isSample}
         agenda={agenda.map(({order, title, myChoice}) => ({order, title, choice: myChoice}))}
