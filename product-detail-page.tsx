@@ -15,9 +15,10 @@ import {MetadataList, MetadataListItem} from '@astryxdesign/core/MetadataList';
 import {Spinner} from '@astryxdesign/core/Spinner';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import type {GalleryImage} from './gallery-data';
-import {useEntrance, type GalleryRequest} from './gallery-hooks';
+import type {GalleryRequest} from './gallery-hooks';
 import {galleryCategories, galleryPath, type GalleryFilter} from './gallery-navigation';
 import GalleryTile from './gallery-tile';
+import {usePageEntrance} from './src/app/use-page-entrance';
 
 export default function ProductDetailPage({
   image,
@@ -32,7 +33,7 @@ export default function ProductDetailPage({
 }) {
   const {gallery, retry} = request;
   const imageRatio = image ? image.width / image.height : 1;
-  const contentRef = useEntrance(image?.slug ?? null, true);
+  const contentRef = usePageEntrance(image?.slug ?? null);
   const recommendations = image && gallery.status === 'ready'
     ? gallery.images.filter(item => item.slug !== image.slug && item.category === image.category)
     : [];

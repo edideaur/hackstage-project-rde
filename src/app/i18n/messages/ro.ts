@@ -736,6 +736,7 @@ export const ro = {
 
   'join.consentDateUnrecorded': 'neînregistrat',
   'join.errorName': 'Spune-ne cum vrei să apari în cont.',
+  'join.demoLogin': 'Continuă ca membru demo',
   'join.errorConsent': 'Bifează acordul pentru a continua.',
   'join.errorSave': 'Nu am putut salva contul.',
   'join.errorLoadSocieties': 'Nu am putut încărca societățile.',

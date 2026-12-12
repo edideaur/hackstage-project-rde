@@ -12,6 +12,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {useState} from 'react';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {QuorumLogo} from '../quorum/logo';
+import {usePageEntrance} from '../use-page-entrance';
 
 type AuthReply = {ok: boolean; status: number; data: Record<string, unknown>};
 
@@ -67,6 +68,7 @@ export function AdminTwoFactorChallenge({onVerified, onSignOut}: {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState<'totp' | 'backup' | ''>('');
   useRouteViewport('Verificare în doi pași · Administrare Quorum');
+  const pageRef = usePageEntrance();
 
   async function submit(kind: 'totp' | 'backup') {
     if (busy) return;
@@ -96,7 +98,7 @@ export function AdminTwoFactorChallenge({onVerified, onSignOut}: {
   return (
     <AppShell>
       <Center axis="both" padding={6} minHeight="100%">
-        <VStack gap={4} width="100%" maxWidth={440}>
+        <VStack ref={pageRef} gap={4} width="100%" maxWidth={440}>
           <VStack gap={2} hAlign="center">
             <QuorumLogo />
             <Text type="label" color="accent">Administrare Quorum</Text>

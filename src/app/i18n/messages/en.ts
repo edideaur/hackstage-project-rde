@@ -737,6 +737,7 @@ export const en: Record<MessageKey, string> = {
 
   'join.consentDateUnrecorded': 'not recorded',
   'join.errorName': 'Tell us how you want to appear in your account.',
+  'join.demoLogin': 'Continue as a demo member',
   'join.errorConsent': 'Tick the consent box to continue.',
   'join.errorSave': 'We could not save your account.',
   'join.errorLoadSocieties': 'We could not load the societies.',

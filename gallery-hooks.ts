@@ -1,5 +1,4 @@
-import {useAnimator, useMediaQuery} from '@astryxdesign/core/hooks';
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useEffect, useState} from 'react';
 import type {GalleryImage} from './gallery-data';
 
 type GalleryState =
@@ -51,27 +50,3 @@ export function useGallery(inWorkspace: boolean) {
 }
 
 export type GalleryRequest = ReturnType<typeof useGallery>;
-
-export function useEntrance(entryKey: string | null, lift = false) {
-  const ref = useRef<HTMLElement>(null);
-  const animator = useAnimator(ref);
-  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element || entryKey === null || reduceMotion) {
-      return;
-    }
-
-    const spacing = lift
-      ? getComputedStyle(element).getPropertyValue('--spacing-2')
-      : '0';
-    const rest = {opacity: 1, y: 0};
-    animator.set({opacity: 0, y: Number.parseFloat(spacing) || 0});
-    void animator.animate(rest);
-
-    return () => animator.set(rest);
-  }, [animator, entryKey, lift, reduceMotion]);
-
-  return ref;
-}

@@ -737,6 +737,7 @@ export const hu: Record<MessageKey, string> = {
 
   'join.consentDateUnrecorded': 'nincs rögzítve',
   'join.errorName': 'Mondd el, hogyan szeretnél megjelenni a fiókodban.',
+  'join.demoLogin': 'Folytatás demó tagként',
   'join.errorConsent': 'A folytatáshoz jelöld be a hozzájárulást.',
   'join.errorSave': 'A fiókot nem sikerült menteni.',
   'join.errorLoadSocieties': 'A szervezeteket nem sikerült betölteni.',

@@ -6,6 +6,7 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
 import {proxyConfirmPath} from '../quorum/navigation';
+import {usePageEntrance} from '../use-page-entrance';
 
 type ConfirmationInfo = {
   assemblyTitle: string;
@@ -34,6 +35,7 @@ function tokenFromLocation() {
 }
 
 export default function ProxyConfirmPage() {
+  const pageRef = usePageEntrance();
   const [token] = useState(tokenFromLocation);
   const [info, setInfo] = useState<ConfirmationInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -95,7 +97,7 @@ export default function ProxyConfirmPage() {
       padding={6}
       gap={6}
       hAlign="center">
-      <VStack width="100%" maxWidth={720} gap={6} hAlign="start">
+      <VStack ref={pageRef} width="100%" maxWidth={720} gap={6} hAlign="start">
         <VStack gap={2} hAlign="start">
           <Text type="label" color="accent">Quorum · Confirmare mandatar</Text>
           <Heading level={1} type="display-2" textWrap="balance">

@@ -12,9 +12,10 @@ import {Section} from '@astryxdesign/core/Section';
 import {Spinner} from '@astryxdesign/core/Spinner';
 import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Heading, Text} from '@astryxdesign/core/Text';
-import {useEntrance, type GalleryRequest} from './gallery-hooks';
+import type {GalleryRequest} from './gallery-hooks';
 import {galleryCategories, type GalleryFilter} from './gallery-navigation';
 import GalleryTile from './gallery-tile';
+import {usePageEntrance} from './src/app/use-page-entrance';
 
 const panelId = 'gallery-images';
 
@@ -30,7 +31,7 @@ export default function GalleryPage({
   onFilterChange: (filter: GalleryFilter) => void;
 }) {
   const {gallery, retry} = request;
-  const pageRef = useEntrance('gallery', true);
+  const pageRef = usePageEntrance();
 
   const images =
     gallery.status === 'ready'

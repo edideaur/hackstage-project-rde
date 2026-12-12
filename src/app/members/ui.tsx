@@ -4,9 +4,11 @@ import {Link} from '@astryxdesign/core/Link';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import type {ReactNode} from 'react';
+import {useLocation} from 'react-router';
 import {isLanguage, languageNames, languages, type Language} from '../i18n/core';
 import {useCopy} from '../i18n/provider';
 import {privacyPath} from '../quorum/navigation';
+import {usePageEntrance} from '../use-page-entrance';
 import {memberPaths} from './navigation';
 
 export function MemberPage({
@@ -27,8 +29,10 @@ export function MemberPage({
   children: ReactNode;
 }) {
   const copy = useCopy();
+  const {pathname} = useLocation();
+  const pageRef = usePageEntrance(pathname);
   return (
-    <VStack gap={8} width="100%" maxWidth={900} hAlign="start">
+    <VStack ref={pageRef} gap={8} width="100%" maxWidth={900} hAlign="start">
       <VStack gap={3} width="100%" maxWidth={720} hAlign="start">
         {backHref && <Button label={backLabel ?? copy.t('common.back')} variant="secondary" size="sm" href={backHref} />}
         <Text type="label" color="accent">{eyebrow}</Text>

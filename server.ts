@@ -8,6 +8,7 @@ import {createAdminRoutes} from './src/server/admin-api';
 import {createAuthTwoFactorRoutes} from './src/server/admin-2fa';
 import {askApiRoutes} from './src/server/ask-api';
 import {hashIp, logAudit} from './src/server/audit';
+import {createDemoRoutes} from './src/server/demo-api';
 import {demoStatus} from './src/server/demo-mode';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
@@ -143,6 +144,7 @@ const server = Bun.serve(security.serveOptions({
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver, demo: demoStatus()})},
     ...memberApiRoutes,
     ...memberMembershipProofRoutes,
+    ...createDemoRoutes(isLocalDemo(hostname, development)),
     ...proposerApiRoutes,
     ...proxyPdfRoutes,
     ...proxyDeliveryRoutes,

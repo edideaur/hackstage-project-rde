@@ -19,6 +19,7 @@ import {publicGalleryPath} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {QuorumLogo} from '../quorum/logo';
 import {membersPath} from '../quorum/navigation';
+import {usePageEntrance} from '../use-page-entrance';
 
 const loginCopy = {
   gallery: {
@@ -67,13 +68,33 @@ export default function LoginCard({destination, isGalleryLogin}: {
   isGalleryLogin: boolean;
 }) {
   const copy = isGalleryLogin ? loginCopy.gallery : loginCopy.quorum;
+  const pageRef = usePageEntrance();
   const navigate = useNavigate();
   const announce = useAnnounce();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [demo, setDemo] = useState<{
+    enabled: boolean;
+    admin: {email: string; password: string};
+    member: {name: string; societies: string[]};
+  } | null>(null);
   useRouteViewport(`${copy.submit} · ${copy.brand}`);
+
+  useEffect(() => {
+    if (isGalleryLogin) return;
+    let active = true;
+    fetch('/api/demo/accounts', {credentials: 'same-origin', cache: 'no-store'})
+      .then(response => (response.ok ? response.json() : null))
+      .then(data => {
+        if (active && data?.enabled) setDemo(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isGalleryLogin]);
 
   useEffect(() => {
     const request = new AbortController();
@@ -122,10 +143,59 @@ export default function LoginCard({destination, isGalleryLogin}: {
     setIsSigningIn(false);
   }
 
+  async function signInAsDemoAdmin() {
+    if (!demo || isSigningIn) return;
+    setMessage('');
+    setIsSigningIn(true);
+    try {
+      const {error} = await authClient.signIn.email({
+        email: demo.admin.email,
+        password: demo.admin.password,
+      });
+      if (!error) {
+        void navigate(destination, {replace: true});
+        return;
+      }
+      showSignInError(quorumErrors[error.status] ?? copy.failed);
+    } catch {
+      showSignInError(copy.unavailable);
+    }
+    setIsSigningIn(false);
+  }
+
+  async function signInAsDemoMember() {
+    if (!demo || isSigningIn) return;
+    setMessage('');
+    setIsSigningIn(true);
+    try {
+      const response = await fetch('/api/member/session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          name: demo.member.name,
+          consent: true,
+          societies: demo.member.societies,
+          memberNumbers: {},
+        }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        showSignInError(data?.message ?? copy.failed);
+        setIsSigningIn(false);
+        return;
+      }
+      window.location.assign(membersPath);
+    } catch {
+      showSignInError(copy.unavailable);
+      setIsSigningIn(false);
+    }
+  }
+
   return (
     <AppShell>
       <Center axis="both" padding={6} minHeight="100%">
-        <VStack gap={4} hAlign="center" width="100%" maxWidth={400}>
+        <VStack ref={pageRef} gap={4} hAlign="center" width="100%" maxWidth={400}>
           <VStack gap={2} hAlign="center">
             <QuorumLogo />
             <Text type="body" weight="bold" size="lg">{copy.brand}</Text>
@@ -177,6 +247,26 @@ export default function LoginCard({destination, isGalleryLogin}: {
                 isLoading={isSigningIn}
               />
               <Divider label={copy.divider} />
+              {demo?.enabled && (
+                <>
+                  <Text type="label" color="accent" justify="center">
+                    Demo — intră direct, fără parolă
+                  </Text>
+                  <Button
+                    label="Intră ca membru demo"
+                    size="lg"
+                    onClick={() => void signInAsDemoMember()}
+                    isDisabled={isSigningIn}
+                  />
+                  <Button
+                    label="Intră ca operator demo"
+                    size="lg"
+                    onClick={() => void signInAsDemoAdmin()}
+                    isDisabled={isSigningIn}
+                  />
+                  <Divider label={copy.divider} />
+                </>
+              )}
               <Button label={copy.alternative} size="lg" href={copy.alternativePath} />
             </VStack>
           </Card>

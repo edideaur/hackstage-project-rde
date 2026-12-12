@@ -39,7 +39,40 @@ export default function JoinPage() {
   const [confirmation, setConfirmation] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  const [demo, setDemo] = useState<{enabled: boolean; member: {name: string; societies: string[]}} | null>(null);
   const confirmWord = copy.t('join.confirmWord');
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/demo/accounts', {credentials: 'same-origin', cache: 'no-store'})
+      .then(response => (response.ok ? response.json() : null))
+      .then(data => {
+        if (active && data?.enabled) setDemo(data);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function demoLogin() {
+    if (!demo || isBusy) return;
+    setError('');
+    setIsBusy(true);
+    try {
+      await startSession({
+        name: demo.member.name,
+        consent: true,
+        societies: demo.member.societies,
+        memberNumbers: {},
+      });
+      void navigate(memberPaths.home, {replace: true});
+    } catch (cause) {
+      setError(copy.errorText(cause));
+    } finally {
+      setIsBusy(false);
+    }
+  }
 
   useEffect(() => {
     if (!member) return;
@@ -179,6 +212,14 @@ export default function JoinPage() {
             </HStack>
           ) : (
             <>
+              {demo?.enabled && (
+                <Button
+                  label={copy.t('join.demoLogin')}
+                  size="lg"
+                  onClick={() => void demoLogin()}
+                  isDisabled={isBusy}
+                />
+              )}
               <CheckboxInput
                 label={copy.t('join.consentLabel')}
                 description={copy.t('join.consentDescription')}

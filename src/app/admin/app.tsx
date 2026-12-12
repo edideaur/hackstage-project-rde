@@ -17,6 +17,7 @@ import {signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {QuorumLogo} from '../quorum/logo';
 import {adminAuditPath, adminFeedbackPath, adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
+import {usePageEntrance} from '../use-page-entrance';
 import AdminAudit from './audit';
 import AdminFeedback from './feedback';
 import AdminMemberships from './memberships';
@@ -64,6 +65,7 @@ export default function AdminApp({pathname}: {pathname: string}) {
   const [attempt, setAttempt] = useState(0);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const page = pages.find(item => item.path === pathname) ?? pages[0];
+  const pageRef = usePageEntrance(state.status === 'ready' ? pathname : state.status);
   useRouteViewport(`${page.label} · Administrare Quorum`, state.status === 'loading');
 
   useLayoutEffect(() => {
@@ -120,7 +122,7 @@ export default function AdminApp({pathname}: {pathname: string}) {
     return (
       <AppShell>
         <Center axis="both" padding={6} minHeight="100%">
-          <VStack gap={4} width="100%" maxWidth={640}>
+          <VStack ref={pageRef} gap={4} width="100%" maxWidth={640}>
             <VStack gap={1} hAlign="start">
               <HStack gap={2} vAlign="center">
                 <QuorumLogo />
@@ -241,7 +243,7 @@ export default function AdminApp({pathname}: {pathname: string}) {
         contentWidth={1000}
         content={
           <LayoutContent padding={6} isScrollable={false}>
-            <VStack gap={6} width="100%" maxWidth={900} hAlign="start">
+            <VStack ref={pageRef} gap={6} width="100%" maxWidth={900} hAlign="start">
               {content}
             </VStack>
           </LayoutContent>

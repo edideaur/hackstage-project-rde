@@ -7,6 +7,7 @@ import {VStack} from '@astryxdesign/core/Layout';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {useState} from 'react';
+import {usePageEntrance} from '../use-page-entrance';
 import {
   assembliesPath,
   catalogPath,
@@ -214,11 +215,12 @@ const pages = {
 };
 
 export function QuorumContent({workspace, pathname}: {workspace: QuorumWorkspace; pathname: string}) {
+  const pageRef = usePageEntrance(pathname);
   const home = workspace === 'labels' ? labelsPath : membersPath;
   const {title, description, body} = pages[pathname as keyof typeof pages] ?? pages[home];
 
   return (
-    <VStack gap={6}>
+    <VStack ref={pageRef} gap={6}>
       <VStack gap={2} width="100%" maxWidth={680}>
         <Text type="label" color="accent">
           {workspace === 'labels' ? 'Quorum Studio · Prototip pentru labeluri' : 'Quorum · Acces gratuit pentru artiști'}
