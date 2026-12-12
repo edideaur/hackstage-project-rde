@@ -83,11 +83,11 @@ function readCookie(request: Request, name: string): string | undefined {
   return undefined;
 }
 
-function isSecureRequest() {
+export function isSecureRequest() {
   return Bun.env.NODE_ENV === 'production' || Bun.env.BETTER_AUTH_URL?.startsWith('https://') === true;
 }
 
-function sessionCookieHeader(token: string, maxAge = sessionMaxAgeSeconds) {
+export function sessionCookieHeader(token: string, maxAge = sessionMaxAgeSeconds) {
   const parts = [
     `${sessionCookie}=${encodeURIComponent(token)}`,
     'Path=/',

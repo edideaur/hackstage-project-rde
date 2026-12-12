@@ -10,7 +10,9 @@
     "ingest:upfr": "bun ./scripts/ingest-upfr.ts",
     "demo:precache": "bun ./scripts/precache-demo.ts",
     "engine:demo": "bun ./scripts/engine-demo.ts",
-    "push:test": "bun ./scripts/push-test.ts"
+    "push:test": "bun ./scripts/push-test.ts",
+    "backup": "bun ./scripts/backup.ts",
+    "backup:restore-drill": "bun ./scripts/restore-drill.ts"
   },
   "dependencies": {
     "@astryxdesign/cli": "^0.7.23",

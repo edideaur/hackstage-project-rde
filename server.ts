@@ -21,6 +21,7 @@ import {proposerApiRoutes} from './src/server/proposer-api';
 import {publicApiRoutes} from './src/server/public-api';
 import {pushApiRoutes} from './src/server/push-api';
 import {reportApiRoutes} from './src/server/report-api';
+import {createSecurity, securityWarnings} from './src/server/security';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
@@ -30,6 +31,15 @@ startProofRetentionSweep(database);
 startEmailWorker(database); // no-op unless EMAIL_WORKER=1
 const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};
+const security = createSecurity({
+  production: !development,
+  allowedOrigins: [Bun.env.BETTER_AUTH_URL, ...(Bun.env.APP_ORIGIN?.split(',') ?? [])].flatMap(value => value?.trim() ?? []),
+  proxyIpHeader: Bun.env.TRUSTED_PROXY_IP_HEADER?.trim().toLowerCase() || undefined,
+  connectSrc: Bun.env.CSP_CONNECT_SRC?.split(/\s+/).filter(Boolean),
+  // Local development and the test harness opt out; production keeps them on.
+  rateLimits: Bun.env.SECURITY_RATE_LIMITS !== 'off',
+});
+for (const warning of securityWarnings(Bun.env)) console.warn(warning);
 const gallery = galleryAssets.map(({file, ...image}) => image);
 const assetRoutes = Object.fromEntries(
   galleryAssets.map(({src, file}) => [src, new Response(Bun.file(file))]),
@@ -104,7 +114,7 @@ async function signInRequest(request: Bun.BunRequest, server: Bun.Server<unknown
   return response;
 }
 
-const server = Bun.serve({
+const server = Bun.serve(security.serveOptions({
   hostname,
   development,
   // 16 KB for JSON, raised to fit a 5 MB membership proof upload (EDI-48); the upload
@@ -177,6 +187,6 @@ const server = Bun.serve({
 
     return new Response('Not found', {status: 404});
   },
-});
+}, [index]));
 
 console.log(`Quorum is listening on ${server.url}`);

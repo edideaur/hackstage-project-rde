@@ -26,6 +26,9 @@ const isolatedEnv: Record<string, string> = {
   HOST: '127.0.0.1',
   PORT: '0',
   NODE_ENV: 'development',
+  // The suite makes many requests from one address; per-route limits are
+  // covered by unit tests in src/server/security.test.ts instead.
+  SECURITY_RATE_LIMITS: 'off',
 };
 
 export const demoAdmin = {email: 'demo@everyday.gallery', password: 'gallery-preview'};

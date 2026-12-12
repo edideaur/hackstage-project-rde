@@ -46,3 +46,50 @@ jobs:
 
       - name: Build
         run: bun run build
+
+  # Security scanning (EDI-60). Patch SLA and accepted-risk process are in
+  # docs/security.md. `bun audit` covers dependencies; Trivy covers committed
+  # secrets and misconfiguration, and the container image once a Dockerfile
+  # exists (the step is skipped until then, so CI never depends on a file that
+  # is not there yet).
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      # Same gate as the check job, kept here so the security job is meaningful
+      # when run alone.
+      - name: Dependency audit (high and critical)
+        run: bun audit --audit-level=high
+
+      - name: Scan repository for secrets and misconfiguration
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret,misconfig
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          skip-dirs: node_modules,dist
+
+      - name: Build container image (only when a Dockerfile exists)
+        if: hashFiles('Dockerfile') != ''
+        run: docker build -t quorum:ci .
+
+      - name: Scan container image (only when a Dockerfile exists)
+        if: hashFiles('Dockerfile') != ''
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: image
+          image-ref: quorum:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
