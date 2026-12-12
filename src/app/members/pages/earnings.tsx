@@ -14,6 +14,30 @@ import {MemberPage, SectionHeading} from '../ui';
 
 type EarningRow = {society: string; song: string; amount: number; status?: string};
 
+type UncountedGroup = {type: string; label: string; uploads: number; views: number};
+
+type UncountedUpload = {
+  uploadId: string;
+  title: string;
+  channel: string;
+  views: number;
+  group: string;
+  url: string;
+};
+
+type UncountedViews = {
+  asOf: string;
+  fetchedAt: string;
+  isrc: string;
+  song: {isrc: string; title: string; artist: string; label: string};
+  groups: UncountedGroup[];
+  uploads: UncountedUpload[];
+  totalViews: number;
+  estimatedUncountedViews: number;
+  source: 'cache' | 'youtube';
+  illustrative: boolean;
+};
+
 type Earnings = {
   isMock: boolean;
   connected: boolean;
@@ -21,8 +45,13 @@ type Earnings = {
   currency: string;
   total: number;
   rows: EarningRow[];
+  uncounted?: UncountedViews | null;
   note: string;
 };
+
+function formatViews(value: number) {
+  return new Intl.NumberFormat('ro-RO').format(value);
+}
 
 function formatMoney(value: number, currency: string) {
   return new Intl.NumberFormat('ro-RO', {
@@ -38,6 +67,120 @@ function formatDate(value: string) {
     month: 'long',
     year: 'numeric',
   }).format(new Date(value));
+}
+
+function UploadRows({uploads, groupLabels}: {uploads: UncountedUpload[]; groupLabels: Map<string, string>}) {
+  if (uploads.length === 0) {
+    return <Text color="secondary">Nu apare niciun upload în această parte.</Text>;
+  }
+  return (
+    <List hasDividers>
+      {uploads.map(upload => (
+        <ListItem
+          key={upload.uploadId}
+          label={<Text weight="medium">{upload.title}</Text>}
+          description={<Text color="secondary">{upload.channel} · {groupLabels.get(upload.group) ?? 'Altă variantă'}</Text>}
+          endContent={<Text weight="semibold" hasTabularNumbers>{formatViews(upload.views)}</Text>}
+        />
+      ))}
+    </List>
+  );
+}
+
+function UncountedSection({data}: {data: UncountedViews}) {
+  const groups = data.groups.filter(group => group.uploads > 0);
+  const groupLabels = new Map(data.groups.map(group => [group.type, group.label]));
+  const officialUploads = data.uploads.filter(upload => upload.group === 'official');
+  const copyUploads = data.uploads.filter(upload => upload.group !== 'official');
+  const officialViews = data.groups
+    .filter(group => group.type === 'official')
+    .reduce((total, group) => total + group.views, 0);
+  const copyViews = data.totalViews - officialViews;
+
+  return (
+    <VStack gap={4} width="100%">
+      <SectionHeading
+        title="Vizualizări necontorizate"
+        description={`Upload-urile publice ale piesei ${data.song.title} (${data.song.artist}), separate între canalul oficial și copiile de verificat.`}
+        action={
+          <HStack gap={2} wrap="wrap">
+            {data.illustrative && <Badge label="Ilustrativ" variant="warning" />}
+            <Badge label={data.source === 'youtube' ? 'YouTube' : 'Cache local'} variant="neutral" />
+          </HStack>
+        }
+      />
+
+      <Grid width="100%" columns={3} gap={4}>
+        <Card padding={5}>
+          <VStack gap={1} hAlign="start">
+            <Text type="label" color="secondary">Total vizualizări</Text>
+            <Text size="lg" weight="semibold" hasTabularNumbers>{formatViews(data.totalViews)}</Text>
+            <Text type="label" color="secondary">{data.uploads.length} upload-uri găsite</Text>
+          </VStack>
+        </Card>
+        <Card padding={5}>
+          <VStack gap={1} hAlign="start">
+            <Text type="label" color="secondary">Necontorizate estimate</Text>
+            <Text size="lg" weight="semibold" hasTabularNumbers>{formatViews(data.estimatedUncountedViews)}</Text>
+            <Text type="label" color="secondary">pe copii și versiuni neoficiale</Text>
+          </VStack>
+        </Card>
+        <Card padding={5}>
+          <VStack gap={1} hAlign="start">
+            <Text type="label" color="secondary">De verificat</Text>
+            <Text size="lg" weight="semibold" hasTabularNumbers>{copyUploads.length}</Text>
+            <Text type="label" color="secondary">upload-uri în afara canalului oficial</Text>
+          </VStack>
+        </Card>
+      </Grid>
+
+      <HStack gap={2} wrap="wrap">
+        {groups.map(group => (
+          <Badge
+            key={group.type}
+            label={`${group.label}: ${formatViews(group.views)}`}
+            variant={group.type === 'official' ? 'success' : 'neutral'}
+          />
+        ))}
+      </HStack>
+
+      <VStack gap={2} width="100%">
+        <HStack gap={2} wrap="wrap" vAlign="center">
+          <Text weight="semibold">Oficial</Text>
+          <Badge label={`${formatViews(officialViews)} vizualizări`} variant="success" />
+        </HStack>
+        <Text as="p" color="secondary">
+          Upload-uri de pe canalul artistului sau al casei de discuri. Sunt partea care intră de obicei în raportare.
+        </Text>
+        <UploadRows uploads={officialUploads} groupLabels={groupLabels} />
+      </VStack>
+
+      <VStack gap={2} width="100%">
+        <HStack gap={2} wrap="wrap" vAlign="center">
+          <Text weight="semibold">Copii și versiuni de verificat</Text>
+          <Badge label={`${formatViews(copyViews)} vizualizări`} variant="warning" />
+        </HStack>
+        <Text as="p" color="secondary">
+          Reîncărcări, versiuni lyric, editări accelerate și alte variante care nu apar ca fiind oficiale.
+        </Text>
+        <UploadRows uploads={copyUploads} groupLabels={groupLabels} />
+      </VStack>
+
+      <Card padding={5} variant="muted">
+        <VStack gap={2} hAlign="start">
+          <Text type="label" color="accent">Cum citim cifrele</Text>
+          <Text as="p">
+            Estimarea pleacă de la upload-urile publice găsite, nu de la un raport al societății. Diferența dintre
+            total și partea oficială arată cât ar putea lipsi din raportare, nu o sumă confirmată.
+          </Text>
+          <Text type="label" color="secondary">
+            Actualizat la {formatDate(data.asOf)} · ISRC {data.isrc}
+            {data.illustrative ? ' · date ilustrative pentru demo, fără raportare YouTube reală' : ''}.
+          </Text>
+        </VStack>
+      </Card>
+    </VStack>
+  );
 }
 
 export default function EarningsPage() {
@@ -142,6 +285,8 @@ export default function EarningsPage() {
               <Text color="secondary">Nu există sume în lucru pentru piesele tale.</Text>
             )}
           </VStack>
+
+          {earnings.uncounted && <UncountedSection data={earnings.uncounted} />}
 
           <Card padding={6} variant="muted">
             <VStack gap={2} hAlign="start">

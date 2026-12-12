@@ -8,6 +8,7 @@ import {createAdminRoutes} from './src/server/admin-api';
 import {askApiRoutes} from './src/server/ask-api';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
+import {engineDemoApiRoutes} from './src/server/engine-demo-api';
 import {memberApiRoutes} from './src/server/member-api';
 import {publicApiRoutes} from './src/server/public-api';
 
@@ -148,6 +149,7 @@ const server = Bun.serve({
     ...publicApiRoutes,
     ...askApiRoutes,
     ...earningsApiRoutes,
+    ...engineDemoApiRoutes,
     ...createAdminRoutes(auth),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
