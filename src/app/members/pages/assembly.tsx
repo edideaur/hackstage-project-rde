@@ -10,6 +10,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
 import {assembliesPath} from '../../quorum/navigation';
 import {AskDocuments} from '../ask-documents';
+import {BallotGuide} from '../ballot-guide';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
 import {MemberPage, MetaRow} from '../ui';
@@ -328,6 +329,15 @@ export default function AssemblyDetailPage({id}: {id: string}) {
           );
         })}
       </VStack>
+
+      <BallotGuide
+        title={assembly.title}
+        society={assembly.society.name}
+        date={formatDateTime(assembly.date)}
+        place={assembly.place}
+        isSample={assembly.isSample}
+        agenda={agenda.map(({order, title, myChoice}) => ({order, title, choice: myChoice}))}
+      />
 
       <AskDocuments />
     </MemberPage>
