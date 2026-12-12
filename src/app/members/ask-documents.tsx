@@ -136,6 +136,7 @@ export function AskDocuments() {
         )}
 
         <Text type="label" color="secondary">{copy.t('ask.disclaimer')}</Text>
+        <Button label={copy.t('ask.questionsPrivacy')} size="sm" href={memberPaths.privacy} />
       </VStack>
     </Card>
   );

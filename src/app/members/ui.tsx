@@ -101,6 +101,8 @@ export function MemberFooter() {
       </VStack>
       <HStack gap={4} wrap="wrap">
         <Link href={privacyPath}>{copy.t('common.privacyNotice')}</Link>
+        <Link href={memberPaths.privacyEn}>{copy.t('footer.privacyEn')}</Link>
+        <Link href={memberPaths.cookiePolicy}>{copy.t('footer.cookiePolicy')}</Link>
         <Link href={memberPaths.join}>{copy.t('footer.myData')}</Link>
       </HStack>
     </HStack>

@@ -13,9 +13,11 @@ import {ApiError} from '../../i18n/api-error';
 import type {MessageKey} from '../../i18n/messages/ro';
 import {useCopy} from '../../i18n/provider';
 import {memberPaths, proposalPath} from '../navigation';
+import ProposalPack from '../proposal-pack';
 import {useMemberSession} from '../session';
 import {ShareMenu} from '../share';
 import {MemberPage} from '../ui';
+import {ReportProposal, RequestedAction} from './proposal-moderation';
 
 type Proposal = {
   id: string;
@@ -31,6 +33,7 @@ type Proposal = {
   backers: number;
   namedBackers: string[];
   proposerName: string;
+  requestedAction?: string | null;
   myBacking: boolean | null;
   myNamed: boolean | null;
   createdAt: string;
@@ -211,6 +214,8 @@ export default function ProposalDetailPage({id}: {id: string}) {
             )}
           </VStack>
 
+          <RequestedAction text={proposal.requestedAction} />
+
           <HStack gap={6} wrap="wrap">
             <VStack gap={0} hAlign="start">
               <Text size="2xl" weight="semibold">{proposal.backers}</Text>
@@ -265,6 +270,7 @@ export default function ProposalDetailPage({id}: {id: string}) {
                       : copy.t('proposal.supportingAccount')}
                   </Text>
                 </HStack>
+                <Button label={copy.t('proposal.backingPrivacyLink')} size="sm" href={memberPaths.privacy} />
               </VStack>
             ) : (
               <HStack gap={2} wrap="wrap" vAlign="center">
@@ -287,9 +293,12 @@ export default function ProposalDetailPage({id}: {id: string}) {
             )}
           </VStack>
 
+          <ReportProposal proposalId={proposal.id} />
+
           <Text type="label" color="secondary">{copy.t('proposal.disclaimer')}</Text>
         </VStack>
       </Card>
+      <ProposalPack proposalId={id} />
     </MemberPage>
   );
 }

@@ -17,9 +17,12 @@ export const memberPaths = {
   societies: societiesPath,
   assemblies: assembliesPath,
   proposals: proposalsPath,
+  proposalNew: `${proposalsPath}/new`,
   earnings: earningsPath,
   join: joinPath,
   privacy: privacyPath,
+  privacyEn: `${membersPath}/privacy/en`,
+  cookiePolicy: `${membersPath}/privacy/cookies`,
   report: participationPath,
   push: pushPath,
   notifications: `${membersPath}/notifications`,
@@ -40,10 +43,13 @@ export type MemberPage =
   | {page: 'assembly'; id: string}
   | {page: 'proposals'}
   | {page: 'proposal'; id: string}
+  | {page: 'proposalNew'}
   | {page: 'earnings'}
   | {page: 'report'}
   | {page: 'join'}
   | {page: 'privacy'}
+  | {page: 'privacyEn'}
+  | {page: 'cookies'}
   | {page: 'push'}
   | {page: 'notifications'}
   | {page: 'notFound'};
@@ -55,10 +61,13 @@ export function matchMemberRoute(pathname: string): MemberPage {
   if (path === memberPaths.societies) return {page: 'societies'};
   if (path === memberPaths.assemblies) return {page: 'assemblies'};
   if (path === memberPaths.proposals) return {page: 'proposals'};
+  if (path === memberPaths.proposalNew) return {page: 'proposalNew'};
   if (path === memberPaths.earnings) return {page: 'earnings'};
   if (path === memberPaths.report) return {page: 'report'};
   if (path === memberPaths.join) return {page: 'join'};
   if (path === memberPaths.privacy) return {page: 'privacy'};
+  if (path === memberPaths.privacyEn) return {page: 'privacyEn'};
+  if (path === memberPaths.cookiePolicy) return {page: 'cookies'};
   if (path === memberPaths.push) return {page: 'push'};
   if (path === memberPaths.notifications) return {page: 'notifications'};
 

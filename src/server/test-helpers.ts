@@ -19,6 +19,11 @@ const isolatedEnv: Record<string, string> = {
   ENGINE_API_URL: '',
   ENGINE_API_TOKEN: '',
   SENTRY_DSN: '',
+  ESIGN_PROVIDER: '',
+  ESIGN_API_URL: '',
+  ESIGN_API_KEY: '',
+  ESIGN_WEBHOOK_SECRET: '',
+  ESIGN_MOCK: '',
   GALLERY_LOGIN_EMAIL: '',
   GALLERY_LOGIN_PASSWORD_HASH: '',
   BETTER_AUTH_SECRET: '',
@@ -26,6 +31,9 @@ const isolatedEnv: Record<string, string> = {
   HOST: '127.0.0.1',
   PORT: '0',
   NODE_ENV: 'development',
+  // The suite makes many requests from one address; per-route limits are
+  // covered by unit tests in src/server/security.test.ts instead.
+  SECURITY_RATE_LIMITS: 'off',
 };
 
 export const demoAdmin = {email: 'demo@everyday.gallery', password: 'gallery-preview'};

@@ -29,10 +29,11 @@ describe('member accessibility guardrails', () => {
   });
 
   test('member screens use tokens instead of raw colors and pixels', () => {
-    // The print sheet is the one place where physical print units and black ink
-    // are the point; it has no Astryx print stylesheet surface to use instead.
+    // Print sheets are the one place where physical print units and black ink
+    // are the point; Astryx has no print stylesheet surface to use instead.
+    const printSheets = new Set(['ballot-guide.tsx', 'proxy-print-sheet.tsx']);
     const offenders = files
-      .filter(file => !file.endsWith('ballot-guide.tsx'))
+      .filter(file => !printSheets.has(file.split('/').pop() ?? ''))
       .filter(file => {
         const source = readFileSync(file, 'utf8');
         return /#[0-9a-f]{3,8}\b/i.test(source) || /\b\d+px\b/.test(source);

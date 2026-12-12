@@ -1,34 +1,51 @@
 import './sentry/backend';
-import {authIPHeader, createAuth} from './auth-server';
+import {authIPHeader, createAuth, isLocalDemo} from './auth-server';
 import {galleryAssets} from './gallery-data';
 import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, workspacePath} from './gallery-navigation';
 import index from './index.html';
 import {adminPath, membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
 import {createAdminRoutes} from './src/server/admin-api';
+import {createAuthTwoFactorRoutes} from './src/server/admin-2fa';
 import {askApiRoutes} from './src/server/ask-api';
 import {hashIp, logAudit} from './src/server/audit';
 import {demoStatus} from './src/server/demo-mode';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {emailApiRoutes} from './src/server/email-api';
+import {esignApiRoutes} from './src/server/esign-api';
 import {startEmailWorker} from './src/server/email';
 import {engineDemoApiRoutes} from './src/server/engine-demo-api';
 import {handleServerError} from './src/server/errors';
 import {memberApiRoutes} from './src/server/member-api';
 import {memberMembershipProofRoutes} from './src/server/member-membership-proof-api';
 import {startProofRetentionSweep} from './src/server/membership-proof';
+import {proposerApiRoutes} from './src/server/proposer-api';
+import {proxyPdfRoutes} from './src/server/proxy-pdf-api';
 import {publicApiRoutes} from './src/server/public-api';
 import {pushApiRoutes} from './src/server/push-api';
 import {reportApiRoutes} from './src/server/report-api';
+import {createSecurity, securityWarnings} from './src/server/security';
+import {startRetentionSweep} from './src/server/retention';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
+import {submissionPackApiRoutes} from './src/server/submission-pack-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
 const database = await ensureDatabase();
 startProofRetentionSweep(database);
+startRetentionSweep(database);
 startEmailWorker(database); // no-op unless EMAIL_WORKER=1
 const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};
+const security = createSecurity({
+  production: !development,
+  allowedOrigins: [Bun.env.BETTER_AUTH_URL, ...(Bun.env.APP_ORIGIN?.split(',') ?? [])].flatMap(value => value?.trim() ?? []),
+  proxyIpHeader: Bun.env.TRUSTED_PROXY_IP_HEADER?.trim().toLowerCase() || undefined,
+  connectSrc: Bun.env.CSP_CONNECT_SRC?.split(/\s+/).filter(Boolean),
+  // Local development and the test harness opt out; production keeps them on.
+  rateLimits: Bun.env.SECURITY_RATE_LIMITS !== 'off',
+});
+for (const warning of securityWarnings(Bun.env)) console.warn(warning);
 const gallery = galleryAssets.map(({file, ...image}) => image);
 const assetRoutes = Object.fromEntries(
   galleryAssets.map(({src, file}) => [src, new Response(Bun.file(file))]),
@@ -43,6 +60,8 @@ const publicRoutes = {
   '/icons/icon-512.png': publicFile('public/icons/icon-512.png', 'image/png', 'public, max-age=86400'),
   '/icons/icon-maskable-512.png': publicFile('public/icons/icon-maskable-512.png', 'image/png', 'public, max-age=86400'),
   '/icons/apple-touch-icon.png': publicFile('public/icons/apple-touch-icon.png', 'image/png', 'public, max-age=86400'),
+  // Public pre-registration for the participation report (EDI-64).
+  '/reporting-methodology.md': publicFile('docs/reporting-methodology.md', 'text/markdown; charset=utf-8', 'public, max-age=300'),
 };
 
 const productRoutes = Object.fromEntries(
@@ -103,7 +122,7 @@ async function signInRequest(request: Bun.BunRequest, server: Bun.Server<unknown
   return response;
 }
 
-const server = Bun.serve({
+const server = Bun.serve(security.serveOptions({
   hostname,
   development,
   // 16 KB for JSON, raised to fit a 5 MB membership proof upload (EDI-48); the upload
@@ -122,6 +141,9 @@ const server = Bun.serve({
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver, demo: demoStatus()})},
     ...memberApiRoutes,
     ...memberMembershipProofRoutes,
+    ...proposerApiRoutes,
+    ...proxyPdfRoutes,
+    ...esignApiRoutes,
     ...publicApiRoutes,
     ...reportApiRoutes,
     ...askApiRoutes,
@@ -129,7 +151,8 @@ const server = Bun.serve({
     ...engineDemoApiRoutes,
     ...pushApiRoutes,
     ...emailApiRoutes,
-    ...createAdminRoutes(auth),
+    ...submissionPackApiRoutes,
+    ...createAdminRoutes(auth, {enforceTwoFactor: !isLocalDemo(hostname, development)}),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
       GET: async request => {
@@ -142,6 +165,7 @@ const server = Bun.serve({
     '/api/auth/get-session': {GET: authRequest},
     '/api/auth/sign-in/email': {POST: signInRequest},
     '/api/auth/sign-out': {POST: authRequest},
+    ...createAuthTwoFactorRoutes(auth),
     ...assetRoutes,
     ...productRoutes,
     ...quorumRoutes,
@@ -175,6 +199,6 @@ const server = Bun.serve({
 
     return new Response('Not found', {status: 404});
   },
-});
+}, [index]));
 
 console.log(`Quorum is listening on ${server.url}`);

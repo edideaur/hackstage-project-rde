@@ -34,6 +34,8 @@ type ProposalRow = {
   created_at: string | Date;
   backers: number;
   proposer_name?: string | null;
+  proposer_public?: boolean;
+  requested_action?: string | null;
 };
 
 type AssemblyItemRow = {
@@ -147,6 +149,44 @@ async function getAssembly(request: Request) {
     for (const vote of votes) intentions.set(vote.agenda_item_id, vote.choice);
   }
 
+  // Only the signed-in member's own feedback is returned. It is never part of
+  // the public report and is used to show the edit state of the "Cum a fost?" card.
+  let myFeedback: {
+    rating: number;
+    helped: string | null;
+    blocker: string;
+    blocked: string | null;
+    comment: string | null;
+    shareName: boolean;
+    submittedAt: string | null;
+  } | null = null;
+  if (member) {
+    const rows = await db.query<{
+      rating: number;
+      helped: string | null;
+      blocker: string;
+      blocked: string | null;
+      comment: string | null;
+      share_name: boolean;
+      submitted_at: string | Date;
+    }>(`
+      SELECT rating, helped, blocker, blocked, comment, share_name, submitted_at
+      FROM assembly_feedback WHERE member_id = $1 AND assembly_id = $2 LIMIT 1
+    `, [member.id, id]);
+    const row = rows[0];
+    if (row) {
+      myFeedback = {
+        rating: row.rating,
+        helped: row.helped,
+        blocker: row.blocker,
+        blocked: row.blocked,
+        comment: row.comment,
+        shareName: row.share_name,
+        submittedAt: iso(row.submitted_at),
+      };
+    }
+  }
+
   const demo = demoStatus();
 
   return json({
@@ -167,6 +207,7 @@ async function getAssembly(request: Request) {
       isSample: assembly.is_sample,
       proxyRules: parseJson<Record<string, unknown>>(assembly.proxy_rules, {}),
     },
+    myFeedback,
     agenda: items.map(item => ({
       id: item.id,
       order: item.order_index,
@@ -200,6 +241,7 @@ async function listProposals(request: Request) {
            (SELECT count(*)::int FROM backing b WHERE b.proposal_id = p.id) AS backers
     FROM proposal p
     JOIN society s ON s.id = p.society_id
+    WHERE p.status IN ('open', 'closed')
     ORDER BY p.created_at DESC
   `);
 
@@ -238,12 +280,12 @@ async function getProposal(request: Request) {
   const rows = await db.query<ProposalRow>(`
     SELECT p.id, p.society_id, s.name AS society_name, p.title, p.summary, p.rationale,
            p.sources, p.status, p.threshold, p.threshold_note, p.is_sample, p.created_at,
-           m.name AS proposer_name,
+           m.name AS proposer_name, p.proposer_public, p.requested_action,
            (SELECT count(*)::int FROM backing b WHERE b.proposal_id = p.id) AS backers
     FROM proposal p
     JOIN society s ON s.id = p.society_id
     LEFT JOIN member m ON m.id = p.proposer_id
-    WHERE p.id = $1
+    WHERE p.id = $1 AND p.status IN ('open', 'closed')
     LIMIT 1
   `, [id]);
   const proposal = rows[0];
@@ -281,7 +323,8 @@ async function getProposal(request: Request) {
       isSample: proposal.is_sample,
       backers: proposal.backers,
       namedBackers: named.map(row => row.name ?? 'Membru'),
-      proposerName: proposal.proposer_name ?? 'Membru',
+      proposerName: proposal.proposer_public && proposal.proposer_name ? proposal.proposer_name : 'Membru verificat',
+      requestedAction: proposal.requested_action ?? null,
       myBacking,
       myNamed,
       createdAt: iso(proposal.created_at),

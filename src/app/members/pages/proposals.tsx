@@ -176,7 +176,13 @@ export default function ProposalsPage() {
     <MemberPage
       eyebrow={copy.t('proposals.eyebrow')}
       title={copy.t('proposals.title')}
-      description={copy.t('proposals.description')}>
+      description={copy.t('proposals.description')}
+      actions={
+        <HStack gap={2} wrap="wrap">
+          <Button label={copy.t('proposals.new')} variant="primary" href={memberPaths.proposalNew} />
+          <Button label={copy.t('common.privacyNotice')} size="sm" href={memberPaths.privacy} />
+        </HStack>
+      }>
       {error && <Banner status="error" title={error} role="alert" />}
       {notice && <Banner status="success" title={notice} role="status" />}
 

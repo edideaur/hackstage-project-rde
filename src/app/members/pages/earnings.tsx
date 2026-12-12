@@ -5,6 +5,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Grid} from '@astryxdesign/core/Grid';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
+import {Link} from '@astryxdesign/core/Link';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
@@ -41,14 +42,22 @@ type UncountedViews = {
 };
 
 type Earnings = {
-  isMock: boolean;
   connected: boolean;
+  isMock: boolean;
+  degraded: boolean;
+  stale: boolean;
+  cached: boolean;
+  needsReconnect: boolean;
+  engineConfigured: boolean;
+  source: 'engine' | 'cache' | 'mock' | 'none';
   asOf: string;
   currency: string;
   total: number;
   rows: EarningRow[];
-  uncounted?: UncountedViews | null;
+  missingSocieties: string[];
   note: string;
+  formulaUrl: string;
+  uncounted?: UncountedViews | null;
 };
 
 function UploadRows({uploads, groupLabels}: {uploads: UncountedUpload[]; groupLabels: Map<string, string>}) {
@@ -173,21 +182,56 @@ function UncountedSection({data}: {data: UncountedViews}) {
   );
 }
 
+function connectionBanner(copy: ReturnType<typeof useCopy>, earnings: Earnings, onConnect: () => void, isBusy: boolean) {
+  const withConnect = (title: string, status: 'warning' | 'info', note: string, label = copy.t('earnings.connect')) => (
+    <VStack gap={2} width="100%">
+      <Banner status={status} title={title} description={note} />
+      <HStack gap={2}>
+        <Button label={label} size="sm" isLoading={isBusy} onClick={onConnect} />
+      </HStack>
+    </VStack>
+  );
+
+  if (earnings.needsReconnect) {
+    return withConnect(copy.t('earnings.reconnectTitle'), 'warning', copy.t('earnings.liveNote'), copy.t('earnings.reconnect'));
+  }
+  if (earnings.degraded || earnings.stale) {
+    return (
+      <Banner
+        status="warning"
+        title={copy.t(earnings.stale ? 'earnings.staleTitle' : 'earnings.degradedTitle')}
+        description={copy.t('earnings.liveNote')}
+      />
+    );
+  }
+  if (earnings.isMock) {
+    if (!earnings.connected) return withConnect(copy.t('earnings.mockTitle'), 'warning', copy.t('earnings.mockNote'));
+    return <Banner status="warning" title={copy.t('earnings.mockTitle')} description={copy.t('earnings.mockNote')} />;
+  }
+  if (!earnings.connected) {
+    return withConnect(copy.t('earnings.notConnectedTitle'), 'info', copy.t('earnings.liveNote'));
+  }
+  return <Banner status="info" title={copy.t('earnings.liveTitle')} description={copy.t('earnings.liveNote')} />;
+}
+
 export default function EarningsPage() {
   const copy = useCopy();
   const {isSignedIn} = useMemberSession();
   const [earnings, setEarnings] = useState<Earnings | null>(null);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [isBusy, setIsBusy] = useState(false);
+
+  const load = async () => {
+    const response = await fetch('/api/member-earnings', {credentials: 'same-origin', cache: 'no-store'});
+    const data = await response.json();
+    if (!response.ok) throw new ApiError(data.message, response.status, data.code);
+    return data as Earnings;
+  };
 
   useEffect(() => {
     let active = true;
-    fetch('/api/earnings', {credentials: 'same-origin', cache: 'no-store'})
-      .then(async response => {
-        const data = await response.json();
-        if (!response.ok) throw new ApiError(data.message, response.status, data.code);
-        return data as Earnings;
-      })
+    load()
       .then(data => {
         if (active) setEarnings(data);
       })
@@ -200,7 +244,46 @@ export default function EarningsPage() {
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [copy, isSignedIn]);
+
+  const connect = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/engine/session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
+      setEarnings(await load());
+    } catch (cause) {
+      setError(copy.errorText(cause) || copy.t('earnings.connectError'));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const disconnect = async () => {
+    setIsBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/member/engine-link', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = await response.json();
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
+      setEarnings(await load());
+    } catch (cause) {
+      setError(copy.errorText(cause) || copy.t('earnings.disconnectError'));
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   return (
     <MemberPage
@@ -221,18 +304,22 @@ export default function EarningsPage() {
         <Banner status="error" title={error} role="alert" />
       ) : earnings ? (
         <>
-          <Banner
-            status={earnings.isMock ? 'warning' : 'info'}
-            title={copy.t(earnings.isMock ? 'earnings.mockTitle' : 'earnings.liveTitle')}
-            description={copy.t(earnings.isMock ? 'earnings.mockNote' : 'earnings.liveNote')}
-          />
+          {connectionBanner(copy, earnings, connect, isBusy)}
+
+          {earnings.missingSocieties.length > 0 && (
+            <Banner
+              status="warning"
+              title={copy.t('earnings.partialTitle')}
+              description={copy.t('earnings.partialBody', {societies: earnings.missingSocieties.join(', ')})}
+            />
+          )}
 
           <Grid columns={{minWidth: 140, max: 3, repeat: 'fit'}} gap={4} width="100%">
             <Card padding={4}>
               <VStack gap={1} hAlign="start">
                 <Text type="label" color="secondary">{copy.t('earnings.total')}</Text>
                 <Text size="xl" weight="semibold" hasTabularNumbers>{copy.money(earnings.total, earnings.currency)}</Text>
-                <Text type="label" color="secondary">{copy.t('earnings.beforeRegularization')}</Text>
+                <Text type="label" color="secondary">{copy.t('earnings.estimateNotConfirmed')}</Text>
               </VStack>
             </Card>
             <Card padding={4}>
@@ -246,10 +333,13 @@ export default function EarningsPage() {
               <VStack gap={1} hAlign="start">
                 <Text type="label" color="secondary">{copy.t('earnings.lastUpdate')}</Text>
                 <Text size="base" weight="semibold">{copy.date(earnings.asOf)}</Text>
-                <Badge
-                  label={copy.t(earnings.isMock ? 'common.sample' : 'earnings.connected')}
-                  variant={earnings.isMock ? 'warning' : 'success'}
-                />
+                <HStack gap={2} wrap="wrap">
+                  <Badge
+                    label={copy.t(earnings.isMock ? 'common.sample' : earnings.stale ? 'earnings.staleBadge' : 'earnings.connected')}
+                    variant={earnings.isMock || earnings.stale ? 'warning' : 'success'}
+                  />
+                  {earnings.cached && !earnings.stale && <Badge label={copy.t('earnings.cachedBadge')} variant="neutral" />}
+                </HStack>
               </VStack>
             </Card>
           </Grid>
@@ -258,8 +348,26 @@ export default function EarningsPage() {
             <SectionHeading
               title={copy.t('earnings.perSociety')}
               description={copy.t('earnings.perSocietyDescription')}
+              action={
+                <HStack gap={2} wrap="wrap">
+                  <Button label={copy.t('earnings.viewFormula')} variant="ghost" size="sm" href="#formula" />
+                  {earnings.connected ? (
+                    <Button label={copy.t('earnings.disconnect')} variant="secondary" size="sm" isLoading={isBusy} onClick={disconnect} />
+                  ) : (
+                    <Button label={copy.t('earnings.connect')} size="sm" isLoading={isBusy} onClick={connect} />
+                  )}
+                </HStack>
+              }
             />
-            {earnings.rows.length > 0 ? (
+            {!earnings.connected ? (
+              <EmptyState
+                headingLevel={2}
+                icon="clock"
+                title={copy.t('earnings.notConnectedEmptyTitle')}
+                description={copy.t('earnings.notConnectedEmptyBody')}
+                actions={<Button label={copy.t('earnings.connect')} isLoading={isBusy} onClick={connect} />}
+              />
+            ) : earnings.rows.length > 0 ? (
               <List hasDividers>
                 {earnings.rows.map(row => (
                   <ListItem
@@ -276,7 +384,12 @@ export default function EarningsPage() {
                 ))}
               </List>
             ) : (
-              <Text color="secondary">{copy.t('earnings.noRows')}</Text>
+              <EmptyState
+                headingLevel={2}
+                icon="clock"
+                title={copy.t('earnings.noEstimateTitle')}
+                description={copy.t('earnings.noEstimateBody')}
+              />
             )}
           </VStack>
 
@@ -284,9 +397,14 @@ export default function EarningsPage() {
 
           <Card padding={6} variant="muted">
             <VStack gap={2} hAlign="start">
-              <Text type="label" color="accent">{copy.t('earnings.howCalculated')}</Text>
+              <Text as="h2" id="formula" type="label" color="accent">{copy.t('earnings.howCalculated')}</Text>
               <Text as="p">{copy.t('earnings.howCalculatedBody')}</Text>
-              <Text type="label" color="secondary">{copy.t('earnings.notCopied')}</Text>
+              <Text as="p" color="secondary">{copy.t('earnings.formulaNote')}</Text>
+              <HStack gap={2} wrap="wrap">
+                <Link href={earnings.formulaUrl}>{copy.t('earnings.formulaLink')}</Link>
+                <Link href={memberPaths.privacy}>{copy.t('earnings.dataUseLink')}</Link>
+              </HStack>
+              <Text type="label" color="secondary">{copy.t('earnings.keepSeconds')}</Text>
             </VStack>
           </Card>
         </>

@@ -1,16 +1,58 @@
 # Tracking engine → members' app API
 
-The members' app never copies earnings into its database. It calls the engine per request.
+The members' app never copies earnings into its database. It keeps only a consent
+link (`engine_link`: member id, token hash, connected/revoked times) and calls the
+engine per request. **No earnings row, total or catalogue entry is ever written to
+the app database.** The response is cached in server memory for at most 60 seconds.
 
-## Endpoint
+## Pilot contract (EDI-67)
 
-`GET {ENGINE_API_URL}/api/member-earnings?memberId={memberId}`
+### 1. Per-member token exchange
 
-Headers:
+`POST {ENGINE_API_URL}/api/engine/session`
+
+Server-to-server only. The members' app calls this with its `ENGINE_API_TOKEN`; the
+browser never sees that master token or the resulting scoped token.
 
 ```
 Accept: application/json
+Content-Type: application/json
 Authorization: Bearer {ENGINE_API_TOKEN}
+```
+
+```json
+{"memberId": "mem_…", "scopes": ["earnings:read"]}
+```
+
+Response:
+
+```json
+{
+  "token": "short-lived-token",
+  "expiresAt": "2026-12-12T10:05:00.000Z",
+  "scopes": ["earnings:read"]
+}
+```
+
+- The token must be scoped to exactly one member and the `earnings:read` scope.
+- Lifetime should be minutes, not days. The app caches it only in memory until near
+  expiry and stores just `sha256(token)` in `engine_link` for audit and revocation.
+- Unknown member, missing scope or a bad master token returns `401`/`403`.
+- The app exposes `POST /api/engine/session` to its own members: it checks the member
+  session, performs this exchange, saves the link and returns only
+  `{connected, mode, scopes, expiresAt}`. A synthetic demo link is used when the
+  engine is not configured; demo data stays labelled.
+
+### 2. Scoped earnings read
+
+`GET {ENGINE_API_URL}/api/member-earnings`
+
+The member is inferred from the scoped token; do **not** accept a `memberId` query
+parameter on this endpoint.
+
+```
+Accept: application/json
+Authorization: Bearer {scoped-token}
 ```
 
 Response:
@@ -22,14 +64,49 @@ Response:
   "total": 2510,
   "rows": [
     {"society": "UPFR", "song": "Song title", "amount": 1240, "status": "estimate"}
-  ]
+  ],
+  "missingSocieties": ["CREDIDAM"]
 }
 ```
 
 - `rows[].amount` is an estimate, not a confirmed payment.
-- The app displays the `asOf` date and a visible estimate disclaimer.
-- On error the app shows a retry message; it does not persist the response.
-- Without `ENGINE_API_URL`, the app serves a clearly labelled mock so the hackathon demo works.
+- `rows: []` is a valid empty catalogue; the app shows an empty state, not mock rows.
+- `missingSocieties` is optional. When present the app shows a “date parțiale” banner
+  and says the total may be lower.
+- `asOf` is always shown. The app labels the number “estimare, nu sumă confirmată”.
+- A `401`/`403` means the scoped token expired or was revoked: the app revokes the
+  local link and asks the member to reconnect.
+- On other errors the app serves the last cached estimate with an explicit
+  “motor temporar indisponibil” banner. If nothing was cached it serves clearly
+  labelled demo data and says it is not the member's real estimate.
+
+### 3. App endpoints for members
+
+| Endpoint | Auth | Purpose |
+| --- | --- | --- |
+| `POST /api/engine/session` | member cookie | Connect/reconnect: exchange and save the link. |
+| `GET /api/member-earnings` | member cookie | Read the scoped catalogue through the server cache. |
+| `DELETE /api/member/engine-link` | member cookie | Disconnect: set `revoked_at`, clear the cache. |
+| `GET /api/earnings` | member cookie | Legacy summary with the demo song's uncounted views. |
+
+### 4. Cache and rate limits
+
+- Server memory only: 60 s fresh (configurable with `ENGINE_EARNINGS_CACHE_TTL_MS`),
+  plus a 24 h stale copy used only when the engine is down
+  (`ENGINE_EARNINGS_STALE_TTL_MS`).
+- A successful response is served from cache for the TTL; after that the app calls
+  the engine again. Disconnecting clears the entry immediately.
+- The scoped token is cached in memory until shortly before `expiresAt`; a new one is
+  exchanged when needed.
+- The engine should rate-limit per scoped token. The existing demo endpoint uses
+  30 requests per token per minute.
+
+### 5. Without an engine
+
+Without `ENGINE_API_URL`, `/api/earnings` and `/api/member-earnings` serve a clearly
+labelled mock so the hackathon demo works; `/api/engine/session` records a demo link
+but no real token leaves the process. The UI still shows connect/disconnect and marks
+the data “Demonstrativ”.
 
 ## Uncounted views (YouTube demo)
 

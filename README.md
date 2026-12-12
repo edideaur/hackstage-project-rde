@@ -56,11 +56,22 @@ Bun loads `.env` automatically. `.env*` is git-ignored; never commit one.
 | `BETTER_AUTH_SECRET` | none | At least 32 characters: `openssl rand -base64 32`. |
 | `BETTER_AUTH_URL` | none | Public origin of the site, for example `https://quorum.example.org`. Must be `https` unless it is localhost. |
 | `BETTER_AUTH_DB_PATH` | `quorum-auth.sqlite` | SQLite file for operator accounts and sessions. Keep it on a persistent disk. |
+| `APP_ORIGIN` | none | Extra public origin(s) allowed by the CSRF guard, comma separated. Set it when a proxy rewrites `Host`. |
+| `TRUSTED_PROXY_IP_HEADER` | none | Edge header with the real client IP (for example `fly-client-ip`). Only set a header the edge always overwrites. |
+| `CSP_CONNECT_SRC` | none | Extra `connect-src` origins for the CSP, space separated. |
+| `SECURITY_RATE_LIMITS` | on | `off` disables rate limits and lockout for local tests only; production warns if it is off. |
 | `LLM_API_URL` | none | OpenAI-compatible chat completions URL. Needs `LLM_API_KEY` too. |
 | `LLM_API_KEY` | none | Bearer token for the model. |
 | `LLM_MODEL` | `muse-ember-1.1-free` | Model name sent to the endpoint. |
-| `ENGINE_API_URL` | none | Tracking engine base URL. Without it, `/api/earnings` returns clearly labelled demo numbers. Contract: [docs/engine-api.md](docs/engine-api.md). |
-| `ENGINE_API_TOKEN` | none | Bearer token for the engine. |
+| `LLM_CHECK_MODEL` | none | Cheaper Haiku-class model for the neutrality check. |
+| `AI_MONTHLY_CAP_USD` | `5` | Hard month-to-date AI cap. At the cap, answers fall back to local content. |
+| `AI_CAP_SUMMARY_USD` | `3` | Per-feature caps; also `AI_CAP_CHECK_USD` (`1`) and `AI_CAP_ASK_USD` (`2`). |
+| `AI_KILL_SWITCH` | off | `1` blocks every model call immediately. |
+| `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` | `0` | Real provider prices, USD per 1M tokens. **To confirm from provider pricing**; see [docs/ai-models.md](docs/ai-models.md). |
+| `AI_CHECK_PRICE_INPUT_PER_MTOK` / `AI_CHECK_PRICE_OUTPUT_PER_MTOK` | falls back to above | Checker prices. |
+| `ENGINE_API_URL` | none | Tracking engine base URL. Without it, `/api/earnings` and `/api/member-earnings` return clearly labelled demo numbers. Contract: [docs/engine-api.md](docs/engine-api.md). |
+| `ENGINE_API_TOKEN` | none | Server-to-server token used only for the per-member token exchange. |
+| `ENGINE_EARNINGS_CACHE_TTL_MS` | `60000` | Server-side freshness window for earnings; never written to the database. |
 | `SENTRY_DSN` | project DSN in `sentry/backend.ts` | Server error reporting. Set it to an empty value (`SENTRY_DSN=`) to switch reporting off, for example on a laptop. The browser DSN is in `sentry/frontend.ts`. |
 
 Sign-in is switched off (with a warning in the log) when the operator variables are incomplete; the public and member areas keep working and `/api/admin/*` answers 503.
@@ -117,11 +128,16 @@ Admin access still needs two-factor authentication before real member data goes 
 
 What to back up: the database, `quorum-auth.sqlite` (operator accounts) and your `.env`. Source documents in `data/documents/` are in git. The database holds personal data (member names, memberships, vote intentions), so encrypt backups and keep them only as long as you need them.
 
-**Postgres**
+**Postgres** (daily, encrypted, EU bucket — see [docs/security.md](docs/security.md) for the full procedure and patch SLA)
 
 ```bash
-pg_dump --format=custom --file=quorum-$(date +%F).dump "$DATABASE_URL"
-pg_restore --clean --if-exists --no-owner --dbname="$DATABASE_URL" quorum-2026-12-12.dump
+DATABASE_URL="$DATABASE_URL" BACKUP_AGE_RECIPIENT="$BACKUP_AGE_PUBLIC_KEY" \
+  bun run backup --out /var/backups/quorum
+# restore drill into a scratch database, never over production
+BACKUP_FILE=/var/backups/quorum/quorum-<stamp>.dump.age \
+  BACKUP_AGE_IDENTITY=/secure/age-key.txt \
+  SCRATCH_DATABASE_URL=postgres://.../quorum_restore_20261212 \
+  bun run backup:restore-drill
 ```
 
 **PGLite** (stop the server first; the files are only consistent when no process has them open)
@@ -138,7 +154,7 @@ rm -rf data/quorum-db && tar -xzf quorum-db-2026-12-12.tgz -C data
 sqlite3 quorum-auth.sqlite ".backup 'quorum-auth-$(date +%F).sqlite'"
 ```
 
-After a restore, start the app and check `/api/health` and `/api/assemblies`. Try a restore into an empty directory or database at least once before you need it. Deleting a member (`DELETE /api/member/account`) cascades to their sessions, memberships, vote intentions, backings and proxy forms; remember that old backups still contain them.
+After a restore, start the app and check `/api/health` and `/api/assemblies`. Try a restore into an empty directory or database at least once before you need it. Deleting a member (`DELETE /api/member/account`) cascades to their sessions, memberships, vote intentions, backings and proxy forms; remember that old backups still contain them. Security controls, scanning and the incident runbook are in [docs/security.md](docs/security.md) and [docs/incident-response.md](docs/incident-response.md).
 
 ## Project layout
 
@@ -158,7 +174,7 @@ src/app/members/           members' React app
 src/app/admin/             admin review UI
 src/app/quorum/            landing and labels workspace
 scripts/ingest-upfr.ts     PDF ingestion
-docs/                      admin, engine API, ingestion
+docs/                      admin, security, incident response, engine API, ingestion
 scrape/                    standalone tools that turn society member lists into CSV
 gallery-*.tsx, product-*   leftover image-gallery template that still serves /gallery, /app and /login
 ```

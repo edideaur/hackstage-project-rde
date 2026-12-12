@@ -29,21 +29,21 @@ const printCss = `
 }
 @media print {
   @page { size: A4; margin: 14mm; }
-  body > *:not([data-ballot-guide]) { display: none !important; }
-  [data-ballot-guide] {
+  html:not([data-print-sheet="proxy"]) body > *:not([data-ballot-guide]) { display: none !important; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] {
     display: flex !important; position: static; flex-direction: column; gap: 3mm;
     width: auto; background: #fff; color: #000;
     font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.35;
   }
-  [data-ballot-guide] [data-guide-item],
-  [data-ballot-guide] [data-guide-notes] { display: flex; flex-direction: column; gap: 1mm; }
-  [data-ballot-guide] * { color: #000 !important; }
-  [data-ballot-guide] h1 { font-size: 18pt; margin: 0 0 2mm; }
-  [data-ballot-guide] h2 { font-size: 12pt; margin: 0; }
-  [data-ballot-guide] p { margin: 0 0 2mm; }
-  [data-ballot-guide] [data-guide-item] { break-inside: avoid; border-top: 1px solid #000; padding-top: 2mm; }
-  [data-ballot-guide] [data-guide-notes] { min-height: 16mm; }
-  [data-ballot-guide] [data-guide-disclaimer] { border: 1px solid #000; padding: 2mm; margin-top: 4mm; font-size: 9pt; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-item],
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-notes] { display: flex; flex-direction: column; gap: 1mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] * { color: #000 !important; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] h1 { font-size: 18pt; margin: 0 0 2mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] h2 { font-size: 12pt; margin: 0; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] p { margin: 0 0 2mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-item] { break-inside: avoid; border-top: 1px solid #000; padding-top: 2mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-notes] { min-height: 16mm; }
+  html:not([data-print-sheet="proxy"]) [data-ballot-guide] [data-guide-disclaimer] { border: 1px solid #000; padding: 2mm; margin-top: 4mm; font-size: 9pt; }
 }
 `;
 
@@ -54,6 +54,7 @@ export function BallotGuide({
   place,
   isSample,
   agenda,
+  onPrint,
 }: {
   title: string;
   society: string;
@@ -61,10 +62,23 @@ export function BallotGuide({
   place: string;
   isSample: boolean;
   agenda: BallotAgendaItem[];
+  onPrint?: () => void;
 }) {
   const copy = useCopy();
   const [name, setName] = useState('');
   const hasIntentions = agenda.some(item => item.choice);
+
+  function printGuide() {
+    document.documentElement.setAttribute('data-print-sheet', 'ballot');
+    const clear = () => {
+      if (document.documentElement.getAttribute('data-print-sheet') === 'ballot') {
+        document.documentElement.removeAttribute('data-print-sheet');
+      }
+    };
+    window.addEventListener('afterprint', clear, {once: true});
+    onPrint?.();
+    window.print();
+  }
 
   return (
     <>
@@ -83,8 +97,22 @@ export function BallotGuide({
             controlStyle={{minHeight: 'var(--spacing-11)'}}
           />
           <HStack gap={2} wrap="wrap">
-            <Button label={copy.t('ballot.print')} variant="primary" onClick={() => window.print()} />
+            <Button label={copy.t('ballot.print')} variant="primary" onClick={printGuide} />
           </HStack>
+
+          <Divider />
+
+          <VStack gap={2} hAlign="start" width="100%">
+            <Heading level={3}>{copy.t('ballot.esignTitle')}</Heading>
+            <Text as="p" color="secondary">{copy.t('ballot.esignBody')}</Text>
+            <Button
+              label={copy.t('ballot.esignButton')}
+              isDisabled
+              tooltip={copy.t('ballot.esignTooltip')}
+            />
+            <Text type="label" color="secondary">{copy.t('ballot.printFallback')}</Text>
+            <Text type="label" color="secondary">{copy.t('ballot.notQualified')}</Text>
+          </VStack>
         </VStack>
       </Card>
 

@@ -8,6 +8,7 @@ import {useState} from 'react';
 import {ApiError} from '../i18n/api-error';
 import type {MessageKey} from '../i18n/messages/ro';
 import {useCopy} from '../i18n/provider';
+import {memberPaths} from './navigation';
 import {useMemberSession} from './session';
 
 // Membership verification status and proof upload for one society (EDI-48).
@@ -126,6 +127,7 @@ export function MembershipStatus({societyId, societyName}: {societyId: string; s
             width="100%"
           />
           <Text type="label" color="secondary">{copy.t('membership.proofPrivacy')}</Text>
+          <Button label={copy.t('membership.proofPrivacyLink')} size="sm" href={memberPaths.privacy} />
           <Button
             label={copy.t(isBusy ? 'membership.sendingProof' : 'membership.sendProof')}
             variant="primary"

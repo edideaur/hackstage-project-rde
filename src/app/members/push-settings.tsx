@@ -209,6 +209,7 @@ export default function PushSettingsPage() {
           <Text size="lg" weight="semibold">{copy.t('push.deviceTitle')}</Text>
           {status}
           <Text type="label" color="secondary">{copy.t('push.deviceNote')}</Text>
+          <Button label={copy.t('push.privacyLink')} size="sm" href={memberPaths.privacy} />
         </VStack>
       </Card>
 

@@ -13,13 +13,16 @@ import {labelsPath, privacyPath} from '../quorum/navigation';
 import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths, type MemberPage} from './navigation';
 import AssemblyDetailPage from './pages/assembly';
 import AssembliesPage from './pages/assemblies';
+import CookiesPage from './pages/cookies';
 import EarningsPage from './pages/earnings';
 import MemberHome from './pages/home';
 import JoinPage from './pages/join';
 import MemberNotFound from './pages/not-found';
 import NotificationsPage from './pages/notifications';
 import PrivacyPage from './pages/privacy';
+import PrivacyEnPage from './pages/privacy-en';
 import ProposalDetailPage from './pages/proposal';
+import ProposalNewPage from './pages/proposal-new';
 import ProposalsPage from './pages/proposals';
 import ReportPage from './pages/report';
 import SocietiesPage from './pages/societies';
@@ -34,10 +37,13 @@ const titleKeys: Record<MemberPage['page'], MessageKey> = {
   assembly: 'app.titleAssembly',
   proposals: 'app.titleProposals',
   proposal: 'app.titleProposal',
+  proposalNew: 'app.titleProposalNew',
   earnings: 'app.titleEarnings',
   report: 'app.titleReport',
   join: 'app.titleJoin',
   privacy: 'app.titlePrivacy',
+  privacyEn: 'app.titlePrivacyEn',
+  cookies: 'app.titleCookies',
   push: 'app.titlePush',
   notifications: 'app.titleNotifications',
   notFound: 'app.titleNotFound',
@@ -97,6 +103,9 @@ function MembersShellContent({pathname}: {pathname: string}) {
     case 'proposal':
       page = <ProposalDetailPage id={route.id} />;
       break;
+    case 'proposalNew':
+      page = <ProposalNewPage />;
+      break;
     case 'earnings':
       page = <EarningsPage />;
       break;
@@ -108,6 +117,12 @@ function MembersShellContent({pathname}: {pathname: string}) {
       break;
     case 'privacy':
       page = <PrivacyPage />;
+      break;
+    case 'privacyEn':
+      page = <PrivacyEnPage />;
+      break;
+    case 'cookies':
+      page = <CookiesPage />;
       break;
     case 'push':
       page = <PushSettingsPage />;

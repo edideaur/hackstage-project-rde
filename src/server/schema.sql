@@ -171,6 +171,45 @@ CREATE TABLE IF NOT EXISTS proxy_form (
 CREATE UNIQUE INDEX IF NOT EXISTS proxy_form_member_assembly_idx
   ON proxy_form(member_id, assembly_id);
 
+-- EDI-64: first-touch activation events for signed-in members. One row per
+-- (member, kind, assembly) and no re-open rows, so this is a counter, not a
+-- reading history. There is no IP, device, referrer or session identifier.
+-- home_visit has no assembly; assembly_open and guide_print require one.
+CREATE TABLE IF NOT EXISTS member_event (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  assembly_id text REFERENCES assembly(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('home_visit', 'assembly_open', 'guide_print')),
+  occurred_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS member_event_once_idx
+  ON member_event(member_id, kind, (COALESCE(assembly_id, '')));
+
+CREATE INDEX IF NOT EXISTS member_event_kind_idx ON member_event(kind, assembly_id);
+
+-- EDI-65: post-assembly feedback. One row per member and assembly; a second
+-- submission updates it. member_id is never published: the admin view shows a
+-- display name only when the member explicitly consents, otherwise "Anonim".
+CREATE TABLE IF NOT EXISTS assembly_feedback (
+  id text PRIMARY KEY,
+  assembly_id text NOT NULL REFERENCES assembly(id) ON DELETE CASCADE,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  rating integer NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  helped text,
+  blocker text NOT NULL DEFAULT 'niciunul'
+    CHECK (blocker IN ('niciunul', 'timp', 'agenda', 'autentificare', 'procura', 'notificari', 'altceva')),
+  blocked text,
+  comment text,
+  share_name boolean NOT NULL DEFAULT false,
+  submitted_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (member_id, assembly_id)
+);
+
+CREATE INDEX IF NOT EXISTS assembly_feedback_assembly_idx
+  ON assembly_feedback(assembly_id, submitted_at DESC);
+
 -- audit_log is append-only. The server exposes no UPDATE or DELETE route, and
 -- production should also grant the app role INSERT/SELECT only. Rows keep the
 -- old `detail` payload for compatibility and the before/after snapshots the
@@ -216,6 +255,8 @@ ALTER TABLE vote_intention ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agenda_view ENABLE ROW LEVEL SECURITY;
 ALTER TABLE proxy_form ENABLE ROW LEVEL SECURITY;
 ALTER TABLE backing ENABLE ROW LEVEL SECURITY;
+ALTER TABLE member_event ENABLE ROW LEVEL SECURITY;
+ALTER TABLE assembly_feedback ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS member_self ON member;
 CREATE POLICY member_self ON member
@@ -239,6 +280,16 @@ CREATE POLICY agenda_view_self ON agenda_view
 
 DROP POLICY IF EXISTS proxy_form_self ON proxy_form;
 CREATE POLICY proxy_form_self ON proxy_form
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS member_event_self ON member_event;
+CREATE POLICY member_event_self ON member_event
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS assembly_feedback_self ON assembly_feedback;
+CREATE POLICY assembly_feedback_self ON assembly_feedback
   USING (member_id = current_setting('app.member_id', true))
   WITH CHECK (member_id = current_setting('app.member_id', true));
 
@@ -392,4 +443,147 @@ CREATE TABLE IF NOT EXISTS email_outbox (
 );
 
 CREATE INDEX IF NOT EXISTS email_outbox_due_idx ON email_outbox(status, next_attempt_at);
+
+-- EDI-55: proposer role and proposal moderation. Idempotent, append-only.
+-- Proposals move draft -> pending_review -> open | rejected. Only `open` (and
+-- historical `closed`) proposals are public.
+DO $$
+DECLARE
+  existing record;
+BEGIN
+  FOR existing IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'proposal'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%status%'
+      AND pg_get_constraintdef(oid) NOT LIKE '%pending_review%'
+  LOOP
+    EXECUTE format('ALTER TABLE proposal DROP CONSTRAINT %I', existing.conname);
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'proposal_status_values') THEN
+    ALTER TABLE proposal
+      ADD CONSTRAINT proposal_status_values
+      CHECK (status IN ('draft', 'pending_review', 'open', 'closed', 'rejected'));
+  END IF;
+END $$;
+
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS requested_action text;
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS rejection_reason text;
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS reviewed_by text;
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS reviewed_at timestamptz;
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
+-- The proposer's name is shown publicly only when they opt in; otherwise "Membru verificat".
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS proposer_public boolean NOT NULL DEFAULT false;
+
+CREATE INDEX IF NOT EXISTS proposal_proposer_idx ON proposal(proposer_id, status);
+
+CREATE TABLE IF NOT EXISTS proposer_grant (
+  member_id text PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
+  granted_by text NOT NULL,
+  granted_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS proposal_edit (
+  id text PRIMARY KEY,
+  proposal_id text NOT NULL REFERENCES proposal(id) ON DELETE CASCADE,
+  editor text NOT NULL,
+  editor_role text NOT NULL CHECK (editor_role IN ('admin', 'proposer')),
+  note text,
+  before_state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  after_state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS proposal_edit_proposal_idx ON proposal_edit(proposal_id, at);
+
+CREATE TABLE IF NOT EXISTS proposal_report (
+  id text PRIMARY KEY,
+  proposal_id text NOT NULL REFERENCES proposal(id) ON DELETE CASCADE,
+  reporter_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  reason text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz,
+  resolved_by text,
+  UNIQUE (proposal_id, reporter_id)
+);
+
+-- EDI-43: AI cost accounting. One row per model call, with token counts and the
+-- price-derived cost. Deliberately no prompt, completion or question text: the
+-- table exists to enforce caps, not to keep what members asked. `member_id`
+-- holds a salted hash of the member id (never the raw id).
+CREATE TABLE IF NOT EXISTS ai_usage (
+  id text PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  feature text NOT NULL CHECK (feature IN ('summary', 'check', 'ask')),
+  model text NOT NULL,
+  input_tokens integer NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
+  output_tokens integer NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+  cost_usd numeric(12, 6) NOT NULL DEFAULT 0 CHECK (cost_usd >= 0),
+  member_id text
+);
+
+CREATE INDEX IF NOT EXISTS ai_usage_at_idx ON ai_usage(at DESC);
+CREATE INDEX IF NOT EXISTS ai_usage_feature_idx ON ai_usage(feature, at DESC);
+CREATE INDEX IF NOT EXISTS ai_usage_member_idx ON ai_usage(member_id, at DESC);
+
+-- EDI-67: the member's consent link to the tracking engine. It stores no
+-- earnings data and no usable token: only the hash of the short-lived scoped
+-- token, so a database read cannot be replayed against the engine.
+CREATE TABLE IF NOT EXISTS engine_link (
+  member_id text PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
+  token_hash text NOT NULL,
+  connected_at timestamptz NOT NULL DEFAULT now(),
+  token_expires_at timestamptz,
+  revoked_at timestamptz
+);
+
+ALTER TABLE engine_link ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS engine_link_self ON engine_link;
+CREATE POLICY engine_link_self ON engine_link
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+-- EDI-68: record that a proposer prepared a submission pack ("prepared", never "submitted").
+-- named_backer_ids is an id-only snapshot of the opted-in backers; names are not copied.
+CREATE TABLE IF NOT EXISTS proposal_pack (
+  id text PRIMARY KEY,
+  proposal_id text NOT NULL REFERENCES proposal(id) ON DELETE CASCADE,
+  prepared_by text REFERENCES member(id) ON DELETE SET NULL,
+  prepared_at timestamptz NOT NULL DEFAULT now(),
+  -- Pack layout/wording version (submission-pack.ts PACK_VERSION).
+  pack_version integer NOT NULL,
+  backers_total integer NOT NULL,
+  named_backer_ids jsonb NOT NULL DEFAULT '[]'::jsonb
+);
+
+-- Add the column for databases created by an earlier build of this feature.
+ALTER TABLE proposal_pack ADD COLUMN IF NOT EXISTS pack_version integer NOT NULL DEFAULT 1;
+
+CREATE INDEX IF NOT EXISTS proposal_pack_proposal_idx ON proposal_pack(proposal_id, prepared_at);
+
+-- E-signature (EDI-53). This row only tracks the provider hand-off: the document
+-- bytes are streamed to the provider and never stored here. Status is deliberately
+-- limited to the member's own action; Quorum never marks a proxy as "submitted".
+CREATE TABLE IF NOT EXISTS esign_request (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  type text NOT NULL CHECK (type IN ('proxy', 'ballot')),
+  assembly_id text NOT NULL REFERENCES assembly(id) ON DELETE CASCADE,
+  provider text NOT NULL,
+  request_id text NOT NULL UNIQUE,
+  status text NOT NULL DEFAULT 'signing_requested'
+    CHECK (status IN ('signing_requested', 'signed_by_member', 'failed')),
+  signature_level text CHECK (signature_level IN ('simple', 'advanced', 'qualified')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz
+);
+
+CREATE INDEX IF NOT EXISTS esign_request_member_idx
+  ON esign_request(member_id, assembly_id, created_at DESC);
+
+ALTER TABLE esign_request ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS esign_request_self ON esign_request;
+CREATE POLICY esign_request_self ON esign_request
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
 

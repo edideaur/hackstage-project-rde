@@ -16,28 +16,36 @@ import {Navigate, useLocation, useNavigate} from 'react-router';
 import {authClient} from '../../../auth-client';
 import {signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
-import {adminAuditPath, adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
+import {adminAuditPath, adminFeedbackPath, adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
 import AdminAudit from './audit';
+import AdminFeedback from './feedback';
 import AdminMemberships from './memberships';
+import AdminProposals from './proposals';
 import AdminReview from './review';
+import AdminSecurity, {AdminTwoFactorChallenge, AdminTwoFactorEnrollment} from './security';
 
 const documentsPath = `${adminPath}/documents`;
 const proposalsPath = `${adminPath}/proposals`;
 const membershipsPath = `${adminPath}/memberships`;
+export const adminSecurityPath = `${adminPath}/security`;
 
 const pages = [
   {path: adminPath, label: 'Prezentare', icon: 'viewColumns' as const},
   {path: adminReviewPath, label: 'Revizuire rezumate', icon: 'checkDouble' as const},
+  {path: adminFeedbackPath, label: 'Feedback adunări', icon: 'email' as const},
   {path: adminAuditPath, label: 'Jurnal de audit', icon: 'clock' as const},
   {path: documentsPath, label: 'Documente', icon: 'upload' as const},
   {path: proposalsPath, label: 'Propuneri', icon: 'check' as const},
   {path: membershipsPath, label: 'Verificare membri', icon: 'checkDouble' as const},
+  {path: adminSecurityPath, label: 'Securitate', icon: 'check' as const},
 ];
 
 type AdminState =
   | {status: 'loading'}
   | {status: 'signed-out'}
-  | {status: 'ready'; user: {id: string; name: string; email: string}}
+  | {status: 'two-factor-pending'}
+  | {status: 'enrollment-required'}
+  | {status: 'ready'; user: {id: string; name: string; email: string; twoFactorEnabled?: boolean | null}}
   | {status: 'error'};
 
 type Overview = {
@@ -69,10 +77,20 @@ export default function AdminApp({pathname}: {pathname: string}) {
         if (!response.ok) throw new Error('session');
         const data = await response.json() as {
           isAdmin: boolean;
-          user?: {id: string; name: string; email: string};
+          twoFactorPending?: boolean;
+          enrollmentRequired?: boolean;
+          user?: {id: string; name: string; email: string; twoFactorEnabled?: boolean | null};
         };
         if (controller.signal.aborted) return;
-        setState(data.isAdmin && data.user ? {status: 'ready', user: data.user} : {status: 'signed-out'});
+        if (data.isAdmin && data.user) {
+          setState({status: 'ready', user: data.user});
+        } else if (data.twoFactorPending) {
+          setState({status: 'two-factor-pending'});
+        } else if (data.enrollmentRequired) {
+          setState({status: 'enrollment-required'});
+        } else {
+          setState({status: 'signed-out'});
+        }
       })
       .catch(() => {
         if (!controller.signal.aborted) setState({status: 'error'});
@@ -85,8 +103,37 @@ export default function AdminApp({pathname}: {pathname: string}) {
     void navigate(signInUrl(adminPath), {replace: true});
   }
 
+  function refresh() {
+    setState({status: 'loading'});
+    setAttempt(value => value + 1);
+  }
+
   if (state.status === 'signed-out') {
     return <Navigate to={signInUrl(adminPath)} replace />;
+  }
+
+  if (state.status === 'two-factor-pending') {
+    return <AdminTwoFactorChallenge onVerified={refresh} onSignOut={() => void signOut()} />;
+  }
+
+  if (state.status === 'enrollment-required') {
+    return (
+      <AppShell>
+        <Center axis="both" padding={6} minHeight="100%">
+          <VStack gap={4} width="100%" maxWidth={640}>
+            <VStack gap={1} hAlign="start">
+              <Text type="label" color="accent">Administrare Quorum</Text>
+              <Heading level={1}>Înrolează autentificarea în doi pași</Heading>
+              <Text color="secondary">
+                Administrarea este închisă până când contul de operator are 2FA. Datele de administrare nu sunt
+                accesibile cu parola singură.
+              </Text>
+            </VStack>
+            <AdminTwoFactorEnrollment onEnrolled={refresh} onSignOut={() => void signOut()} />
+          </VStack>
+        </Center>
+      </AppShell>
+    );
   }
 
   if (state.status === 'loading' || state.status === 'error') {
@@ -140,8 +187,12 @@ export default function AdminApp({pathname}: {pathname: string}) {
   );
 
   let content;
-  if (pathname === adminReviewPath) {
+  if (pathname === adminSecurityPath) {
+    content = <AdminSecurity isEnabled={state.user.twoFactorEnabled === true} onChanged={refresh} />;
+  } else if (pathname === adminReviewPath) {
     content = <AdminReview />;
+  } else if (pathname === adminFeedbackPath) {
+    content = <AdminFeedback />;
   } else if (pathname === adminAuditPath) {
     content = <AdminAudit />;
   } else if (pathname === membershipsPath) {
@@ -156,14 +207,7 @@ export default function AdminApp({pathname}: {pathname: string}) {
       />
     );
   } else if (pathname === proposalsPath) {
-    content = (
-      <EmptyState
-        headingLevel={1}
-        icon="check"
-        title="Propuneri"
-        description="Moderarea propunerilor membrilor va apărea aici."
-      />
-    );
+    content = <AdminProposals />;
   } else {
     content = <AdminOverview />;
   }
@@ -228,9 +272,10 @@ function AdminOverview() {
       </VStack>
 
       <Banner
-        status="warning"
-        title="2FA obligatoriu înainte de beta"
-        description="Contul de administrator folosește acum email și parolă. Înainte de date reale, activăm autentificarea în doi pași și o impunem pentru toate conturile de echipă."
+        status="info"
+        title="Autentificarea în doi pași este obligatorie în producție"
+        description="Contul de operator cere un cod TOTP sau un cod de recuperare la fiecare autentificare. Starea și codurile de recuperare se administrează din Securitate."
+        endContent={<Button label="Deschide securitatea" href={adminSecurityPath} />}
       />
 
       {error && <Banner status="error" title={error} />}

@@ -17,6 +17,10 @@ const storageKeys: Array<{data: MessageKey; purpose: MessageKey; retention: Mess
   {data: 'privacy.row4Data', purpose: 'privacy.row4Purpose', retention: 'privacy.row4Retention'},
   {data: 'privacy.row5Data', purpose: 'privacy.row5Purpose', retention: 'privacy.row5Retention'},
   {data: 'privacy.row6Data', purpose: 'privacy.row6Purpose', retention: 'privacy.row6Retention'},
+  {data: 'privacy.rowEmailData', purpose: 'privacy.rowEmailPurpose', retention: 'privacy.rowEmailRetention'},
+  {data: 'privacy.rowProofData', purpose: 'privacy.rowProofPurpose', retention: 'privacy.rowProofRetention'},
+  {data: 'privacy.rowViewsData', purpose: 'privacy.rowViewsPurpose', retention: 'privacy.rowViewsRetention'},
+  {data: 'privacy.rowPushData', purpose: 'privacy.rowPushPurpose', retention: 'privacy.rowPushRetention'},
   {data: 'privacy.row7Data', purpose: 'privacy.row7Purpose', retention: 'privacy.row7Retention'},
   {data: 'privacy.row8Data', purpose: 'privacy.row8Purpose', retention: 'privacy.row8Retention'},
   {data: 'privacy.row9Data', purpose: 'privacy.row9Purpose', retention: 'privacy.row9Retention'},
@@ -24,7 +28,7 @@ const storageKeys: Array<{data: MessageKey; purpose: MessageKey; retention: Mess
 
 export default function PrivacyPage() {
   const copy = useCopy();
-  const {member, isSignedIn, language, setLanguage} = useMemberSession();
+  const {member, isSignedIn} = useMemberSession();
   const storageRows = storageKeys.map(row => ({
     data: copy.t(row.data),
     purpose: copy.t(row.purpose),
@@ -44,6 +48,10 @@ export default function PrivacyPage() {
         <VStack gap={4} hAlign="start">
           <Text size="lg" weight="semibold">{copy.t('privacy.short')}</Text>
           <Text as="p" color="secondary">{copy.t('privacy.shortBody')}</Text>
+          <HStack gap={2} wrap="wrap">
+            <Button label={copy.t('privacy.englishNotice')} href={memberPaths.privacyEn} />
+            <Button label={copy.t('privacy.cookiePolicy')} href={memberPaths.cookiePolicy} />
+          </HStack>
         </VStack>
       </Card>
 
@@ -70,6 +78,11 @@ export default function PrivacyPage() {
           <VStack gap={1} hAlign="start">
             <Text size="lg" weight="semibold">{copy.t('privacy.whereTitle')}</Text>
             <Text as="p" color="secondary">{copy.t('privacy.whereBody')}</Text>
+          </VStack>
+          <VStack gap={1} hAlign="start">
+            <Text size="lg" weight="semibold">{copy.t('privacy.cookieTitle')}</Text>
+            <Text as="p" color="secondary">{copy.t('privacy.cookieBody')}</Text>
+            <Button label={copy.t('privacy.readCookiePolicy')} size="sm" href={memberPaths.cookiePolicy} />
           </VStack>
           <VStack gap={1} hAlign="start">
             <Text size="lg" weight="semibold">{copy.t('privacy.neverTitle')}</Text>
@@ -110,9 +123,8 @@ export default function PrivacyPage() {
                   <Button label={copy.t('privacy.viewSocieties')} href={memberPaths.societies} />
                 </>
               )}
-              {language !== 'en' && (
-                <Button label={copy.t('privacy.englishNotice')} onClick={() => void setLanguage('en').catch(() => {})} />
-              )}
+              <Button label={copy.t('privacy.englishNotice')} href={memberPaths.privacyEn} />
+              <Button label={copy.t('privacy.cookiePolicy')} href={memberPaths.cookiePolicy} />
             </HStack>
           </VStack>
         </VStack>
