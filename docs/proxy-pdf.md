@@ -80,6 +80,13 @@ The "what to do next" steps (verify, sign, send to the holder by the deadline, k
 - The member's name and member number come from the signed-in account; the request cannot supply
   another member's identity.
 
+## Delivery tracking (EDI-46)
+
+After the form is prepared, the member can mark **„Am trimis procura”** and create a one-time
+link for the holder to confirm being designated. This adds a small `proxy_delivery` row (state,
+timestamps and a token hash), never the signed PDF. See [`proxy-delivery.md`](./proxy-delivery.md)
+for the states, token rules, retention and the exact claims Quorum does and does not make.
+
 ## Tests
 
 `src/server/proxy-pdf.test.ts` (no network): a PDF per society (A4, one page, embedded font, the

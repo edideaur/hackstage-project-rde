@@ -168,6 +168,45 @@ CREATE TABLE IF NOT EXISTS proxy_form (
 CREATE UNIQUE INDEX IF NOT EXISTS proxy_form_member_assembly_idx
   ON proxy_form(member_id, assembly_id);
 
+-- EDI-46: delivery tracking for a proxy the member prepares, signs and sends
+-- themselves. This table never holds the signed proxy, a scan/photo, a CNP or
+-- holder contact data. It keeps only the member/assembly link, the state and
+-- timestamps, and the hash of a one-time holder confirmation token (never the
+-- raw token). The row cascades from proxy_form (retention, account deletion)
+-- and from member/assembly. expires_at follows the assembly/proxy deadline.
+CREATE TABLE IF NOT EXISTS proxy_delivery (
+  proxy_form_id text PRIMARY KEY REFERENCES proxy_form(id) ON DELETE CASCADE,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  assembly_id text NOT NULL REFERENCES assembly(id) ON DELETE CASCADE,
+  state text NOT NULL DEFAULT 'prepared'
+    CHECK (state IN ('prepared', 'sent_by_member', 'holder_confirmed', 'expired')),
+  prepared_at timestamptz NOT NULL DEFAULT now(),
+  sent_at timestamptz,
+  confirmed_at timestamptz,
+  expires_at timestamptz NOT NULL,
+  token_hash text,
+  token_created_at timestamptz,
+  token_expires_at timestamptz,
+  token_used_at timestamptz,
+  confirmation_method text
+    CHECK (confirmation_method IS NULL OR confirmation_method IN ('holder_token'))
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS proxy_delivery_member_assembly_idx
+  ON proxy_delivery(member_id, assembly_id);
+
+CREATE INDEX IF NOT EXISTS proxy_delivery_assembly_state_idx
+  ON proxy_delivery(assembly_id, state);
+
+CREATE INDEX IF NOT EXISTS proxy_delivery_token_idx
+  ON proxy_delivery(token_hash) WHERE token_hash IS NOT NULL;
+
+ALTER TABLE proxy_delivery ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS proxy_delivery_self ON proxy_delivery;
+CREATE POLICY proxy_delivery_self ON proxy_delivery
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
 -- EDI-64: first-touch activation events for signed-in members. One row per
 -- (member, kind, assembly) and no re-open rows, so this is a counter, not a
 -- reading history. There is no IP, device, referrer or session identifier.

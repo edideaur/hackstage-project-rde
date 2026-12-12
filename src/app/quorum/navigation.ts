@@ -12,6 +12,7 @@ export const royaltiesPath = earningsPath;
 export const joinPath = `${membersPath}/join`;
 export const privacyPath = `${membersPath}/privacy`;
 export const participationPath = `${membersPath}/report`;
+export const proxyConfirmPath = '/proxy/confirm';
 export const adminPath = '/admin';
 export const adminReviewPath = `${adminPath}/review`;
 export const adminAuditPath = `${adminPath}/audit`;

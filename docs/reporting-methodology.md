@@ -1,6 +1,6 @@
 # Participation report — pre-registered methodology
 
-**Version:** 1.0
+**Version:** 1.1
 **Pre-registered:** 2026-12-12
 **Owner:** Quorum team
 **Applies to:** `GET /api/report`, `/members/report`, the public reporting page
@@ -25,6 +25,8 @@ events, unless the metric says otherwise.
 | **Membri informați** | Distinct members who opened **at least 2 distinct approved agenda items** of that assembly. Opening the same item twice counts once. | `agenda_view` joined to `agenda_item` where `status = 'approved'` |
 | **Intenții înregistrate** | Distinct members with at least one private vote intention on an approved item of the assembly. An intention is not a vote and is never sent to the society. | `vote_intention` |
 | **Procuri pregătite** | Members with a proxy form prepared in Quorum for the assembly. Quorum never receives or stores a signed proxy. | `proxy_form` |
+| **Procuri trimise** | Members who self-reported „Am trimis procura” to their holder. This is a member self-report: Quorum does not see the signed document or its delivery. | `proxy_delivery` where `sent_at IS NOT NULL` |
+| **Confirmări de la mandatar** | Proxies where the holder used the one-time link and confirmed being designated. The confirmation is self-reported and not identity-verified. | `proxy_delivery` where `confirmed_at IS NOT NULL` |
 | **Ghiduri pregătite** | Distinct members who prepared a proxy **or** printed the personal guide for the assembly. | union of `proxy_form` and `member_event` with `kind = 'guide_print'` |
 | **Ghiduri tipărite** | Distinct members who clicked **„Printează ghidul”** for the assembly. We do not measure whether the sheet was read. | `member_event` with `kind = 'guide_print'` |
 | **Susțineri de propuneri** | Distinct members of the society who backed at least one open proposal of that society. Backing is a public signal, not an official vote. | `backing` joined to `proposal` where `status = 'open'` |
@@ -144,3 +146,4 @@ intervention assigned before the assembly. That is out of scope for v1.0.
 | Version | Date | Change |
 | --- | --- | --- |
 | 1.0 | 2026-12-12 | Pre-registration before the first real assembly. Adds guide print events, activation funnel, explicit `n/a` comparisons and the causal-limits block. |
+| 1.1 | 2026-12-12 | Adds self-reported proxy delivery counts: „Procuri trimise” and „Confirmări de la mandatar”. Both remain below-3 suppressed and identify no member or holder. |

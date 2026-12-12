@@ -10,7 +10,7 @@ import {getDatabase, type Database} from './db';
  */
 
 export const minimumReportedCount = 3;
-export const methodologyVersion = '1.0';
+export const methodologyVersion = '1.1';
 export const methodologyDate = '2026-12-12';
 export const methodologyPath = '/reporting-methodology.md';
 
@@ -18,6 +18,8 @@ export type ReportCountKey =
   | 'informed'
   | 'intentions'
   | 'proxies'
+  | 'proxiesSent'
+  | 'proxiesConfirmed'
   | 'guidesPrepared'
   | 'printedGuides'
   | 'proposalBackers';
@@ -45,6 +47,16 @@ export const reportMetrics: ReportMetric[] = [
     key: 'proxies',
     label: 'Procuri pregătite',
     definition: 'Membri cu un formular de procură pregătit în Quorum pentru adunare. Quorum nu primește procuri semnate.',
+  },
+  {
+    key: 'proxiesSent',
+    label: 'Procuri trimise',
+    definition: 'Membri care au marcat singuri „Am trimis procura” mandatarului. Este o autodeclarare; Quorum nu vede documentul.',
+  },
+  {
+    key: 'proxiesConfirmed',
+    label: 'Confirmări de la mandatar',
+    definition: 'Procuri pentru care mandatarul a folosit linkul unic și a confirmat că a fost desemnat. Confirmarea este autodeclarată, nu verificată de Quorum.',
   },
   {
     key: 'guidesPrepared',
@@ -140,6 +152,8 @@ type AssemblyRow = {
   informed: number;
   intentions: number;
   proxies: number;
+  proxies_sent: number;
+  proxies_confirmed: number;
   printed_guides: number;
   guides_prepared: number;
   proposal_backers: number;
@@ -320,6 +334,10 @@ export async function buildReport(database: Database): Promise<ReportPayload> {
               WHERE ai.assembly_id = a.id AND ai.status = 'approved') AS intentions,
            (SELECT count(*)::int FROM proxy_form pf
              WHERE pf.assembly_id = a.id) AS proxies,
+           (SELECT count(*)::int FROM proxy_delivery pd
+             WHERE pd.assembly_id = a.id AND pd.sent_at IS NOT NULL) AS proxies_sent,
+           (SELECT count(*)::int FROM proxy_delivery pd
+             WHERE pd.assembly_id = a.id AND pd.confirmed_at IS NOT NULL) AS proxies_confirmed,
            (SELECT count(DISTINCT me.member_id)::int FROM member_event me
              WHERE me.assembly_id = a.id AND me.kind = 'guide_print') AS printed_guides,
            (SELECT count(*)::int FROM (
@@ -376,6 +394,8 @@ export async function buildReport(database: Database): Promise<ReportPayload> {
       informed: visibleCount(row.informed),
       intentions: visibleCount(row.intentions),
       proxies: visibleCount(row.proxies),
+      proxiesSent: visibleCount(row.proxies_sent),
+      proxiesConfirmed: visibleCount(row.proxies_confirmed),
       guidesPrepared: visibleCount(row.guides_prepared),
       printedGuides: visibleCount(row.printed_guides),
       proposalBackers: visibleCount(row.proposal_backers),

@@ -46,6 +46,8 @@ describe('report suppression', () => {
       informed: null,
       intentions: null,
       proxies: null,
+      proxiesSent: null,
+      proxiesConfirmed: null,
       guidesPrepared: null,
       printedGuides: null,
       proposalBackers: null,
@@ -62,6 +64,8 @@ describe('report suppression', () => {
       informed: 3,
       intentions: 3,
       proxies: 3,
+      proxiesSent: null,
+      proxiesConfirmed: null,
       guidesPrepared: 3,
       printedGuides: null,
       proposalBackers: 3,
@@ -202,7 +206,7 @@ describe('public report payload', () => {
       assemblies: Array<Record<string, unknown>>;
     };
     expect(payload.suppression.minimum).toBe(3);
-    expect(payload.methodology.version).toBe('1.0');
+    expect(payload.methodology.version).toBe('1.1');
     expect(payload.methodology.path).toBe('/reporting-methodology.md');
     expect(payload.methodology.causalLimits.length).toBeGreaterThan(3);
     expect(payload.methodology.exclusions.length).toBeGreaterThan(2);

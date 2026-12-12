@@ -5,6 +5,7 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Selector} from '@astryxdesign/core/Selector';
+import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
@@ -34,6 +35,16 @@ type PreparedProxy = {
   holderName: string;
   instructions: Record<string, string>;
   preparedAt: string;
+};
+
+type ProxyDelivery = {
+  state: 'prepared' | 'sent_by_member' | 'holder_confirmed' | 'expired';
+  preparedAt: string;
+  sentAt: string | null;
+  confirmedAt: string | null;
+  expiresAt: string;
+  hasActiveToken: boolean;
+  tokenExpiresAt: string | null;
 };
 
 type EsignRequest = {
@@ -91,6 +102,24 @@ function providerLabel(esign: EsignState | null) {
   return esign.mock ? `${esign.provider} (mod demonstrativ)` : esign.provider;
 }
 
+async function copyValue(value: string) {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    window.prompt('Copiază linkul', value);
+    return false;
+  }
+}
+
+function deliveryStep(delivery: ProxyDelivery | null, hasPrepared: boolean) {
+  if (!delivery) return hasPrepared ? 0 : -1;
+  if (delivery.state === 'holder_confirmed') return 3;
+  if (delivery.state === 'expired') return 1;
+  if (delivery.state === 'sent_by_member') return delivery.hasActiveToken ? 2 : 1;
+  return 0;
+}
+
 export function ProxyForm({
   assemblyId,
   assemblyTitle,
@@ -122,6 +151,12 @@ export function ProxyForm({
   const [esignError, setEsignError] = useState('');
   const [esign, setEsign] = useState<EsignState | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [delivery, setDelivery] = useState<ProxyDelivery | null>(null);
+  const [deliveryError, setDeliveryError] = useState('');
+  const [isMarkingSent, setIsMarkingSent] = useState(false);
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
+  const [confirmLink, setConfirmLink] = useState('');
+  const [linkNotice, setLinkNotice] = useState('');
 
   useEffect(() => {
     if (!isSignedIn) {
@@ -159,6 +194,37 @@ export function ProxyForm({
     };
   }, [assemblyId, isSignedIn]);
 
+  async function refreshDelivery() {
+    const response = await fetch(`/api/member/proxy/status?assemblyId=${encodeURIComponent(assemblyId)}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message ?? 'Starea procurii nu a putut fi încărcată.');
+    setDelivery(data.delivery as ProxyDelivery | null);
+  }
+
+  useEffect(() => {
+    if (!isSignedIn) {
+      setDelivery(null);
+      setConfirmLink('');
+      return;
+    }
+    let active = true;
+    fetch(`/api/member/proxy/status?assemblyId=${encodeURIComponent(assemblyId)}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then(response => response.json())
+      .then((data: {delivery?: ProxyDelivery | null}) => {
+        if (active) setDelivery(data.delivery ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [assemblyId, isSignedIn]);
+
   const deadlinePassed = proxyDeadline ? new Date(proxyDeadline).getTime() < Date.now() : false;
   const maxMembers = proxyRules.maxMembersPerHolder;
   const hasNoMemberCap = proxyRules.hasMemberCap === false;
@@ -167,6 +233,15 @@ export function ProxyForm({
   const provider = providerLabel(esign);
   const completedAt = esign?.request?.completedAt ? formatDate(esign.request.completedAt) : null;
   const level = esign?.request?.signatureLevel ?? null;
+  const activeStep = deliveryStep(delivery, prepared !== null);
+  const isExpired = delivery?.state === 'expired';
+  const isConfirmed = delivery?.state === 'holder_confirmed';
+  const confirmUrl = confirmLink && typeof window !== 'undefined'
+    ? new URL(confirmLink, window.location.origin).href
+    : confirmLink;
+  const whatsappText = confirmUrl
+    ? `${holderName.trim() || 'Bună'}, te-am desemnat mandatar pentru „${assemblyTitle}” (${society}). Confirmă aici că ai fost desemnat: ${confirmUrl}`
+    : '';
 
   async function persist(): Promise<PreparedProxy> {
     const response = await fetch('/api/member/proxy', {
@@ -189,11 +264,70 @@ export function ProxyForm({
     setIsSaving(true);
     try {
       setPrepared(await persist());
+      await refreshDelivery().catch(() => undefined);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Formularul nu a putut fi pregătit.');
     } finally {
       setIsSaving(false);
     }
+  }
+
+  async function markSent() {
+    setDeliveryError('');
+    setIsMarkingSent(true);
+    try {
+      const response = await fetch('/api/member/proxy/sent', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({assemblyId}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'Trimiterea nu a putut fi marcată.');
+      setDelivery(data.delivery as ProxyDelivery);
+      setLinkNotice('Ai marcat că ai trimis procura. Poți genera acum linkul de confirmare pentru mandatar.');
+    } catch (cause) {
+      setDeliveryError(cause instanceof Error ? cause.message : 'Trimiterea nu a putut fi marcată.');
+    } finally {
+      setIsMarkingSent(false);
+    }
+  }
+
+  async function createConfirmLink() {
+    setDeliveryError('');
+    setLinkNotice('');
+    setIsCreatingLink(true);
+    try {
+      const response = await fetch('/api/member/proxy/holder-token', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({assemblyId}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'Linkul de confirmare nu a putut fi creat.');
+      setConfirmLink(data.path as string);
+      setDelivery(data.delivery as ProxyDelivery);
+      setLinkNotice('Linkul a fost creat. Copiază-l și trimite-l mandatarului; Quorum nu îl trimite în locul tău. Un link funcționează o singură dată.');
+    } catch (cause) {
+      setDeliveryError(cause instanceof Error ? cause.message : 'Linkul de confirmare nu a putut fi creat.');
+    } finally {
+      setIsCreatingLink(false);
+    }
+  }
+
+  async function copyConfirmLink() {
+    if (!confirmUrl) return;
+    const copied = await copyValue(confirmUrl);
+    setLinkNotice(copied
+      ? 'Linkul a fost copiat. Trimite-l mandatarului pe canalul vostru obișnuit.'
+      : 'Copiază linkul din fereastra care s-a deschis.');
+  }
+
+  function shareOnWhatsApp() {
+    if (!confirmUrl) return;
+    window.open(`https://wa.me/?text=${encodeURIComponent(whatsappText)}`, '_blank', 'noopener,noreferrer');
+    setLinkNotice('WhatsApp s-a deschis într-o filă nouă. Verifică mesajul înainte să îl trimiți.');
   }
 
   async function startEsign() {
@@ -357,6 +491,143 @@ export function ProxyForm({
                         {item.order}. {item.title} — {choiceLabels[instructions[item.id]] ?? 'fără instrucțiune'}
                       </Text>
                     ))}
+                  </VStack>
+                </Card>
+              )}
+
+              {activeStep >= 0 && (
+                <Card padding={5} role="status">
+                  <VStack gap={4} hAlign="start" width="100%">
+                    <VStack gap={1} hAlign="start">
+                      <Text size="lg" weight="semibold">Urmărește procura pregătită</Text>
+                      <Text as="p" color="secondary">
+                        Quorum nu ține, nu primește, nu transmite și nu verifică procura semnată.
+                        Starea de mai jos vine din acțiunile tale și din confirmarea autodeclarată a mandatarului.
+                      </Text>
+                    </VStack>
+
+                    <Stepper
+                      activeStep={activeStep}
+                      orientation="vertical"
+                      indicatorPosition="on-track"
+                      label="Starea procurii">
+                      <Step
+                        step={0}
+                        label="Pregătită"
+                        description="Formularul este pregătit în contul tău. Îl poți semna electronic sau tipări."
+                      />
+                      <Step
+                        step={1}
+                        label="Trimisă de tine"
+                        description="Ai marcat că ai semnat și ai trimis procura mandatarului. Quorum nu vede documentul."
+                      />
+                      <Step
+                        step={2}
+                        label="Link de confirmare trimis"
+                        description="Ai creat un link unic pe care îl trimiți mandatarului. Linkul nu poate fi afișat din nou."
+                      />
+                      <Step
+                        step={3}
+                        label="Confirmată de mandatar"
+                        description="Mandatarul a confirmat, printr-un link unic, că a fost desemnat. Confirmarea este autodeclarată."
+                      />
+                    </Stepper>
+
+                    {deliveryError && <Banner status="error" title={deliveryError} role="alert" />}
+
+                    {isConfirmed && (
+                      <Banner
+                        status="success"
+                        title="Mandatarul a confirmat"
+                        description={`Confirmarea a fost înregistrată${delivery?.confirmedAt ? ` la ${formatDate(delivery.confirmedAt)}` : ''}. Quorum nu a primit și nu a verificat procura semnată.`}
+                      />
+                    )}
+                    {isExpired && (
+                      <Banner
+                        status="warning"
+                        title="Termenul procurii a trecut"
+                        description="Nu mai poți marca trimiterea sau crea un link de confirmare pentru această adunare. Verifică termenul din convocatorul oficial."
+                      />
+                    )}
+
+                    {delivery && delivery.state !== 'holder_confirmed' && !isExpired && (
+                      <HStack gap={2} wrap="wrap" vAlign="center">
+                        {delivery.state === 'prepared' && (
+                          <Button
+                            label={isMarkingSent ? 'Se marchează…' : 'Am trimis procura'}
+                            variant="primary"
+                            isLoading={isMarkingSent}
+                            isDisabled={isMarkingSent}
+                            onClick={() => void markSent()}
+                          />
+                        )}
+                        {delivery.state === 'sent_by_member' && (
+                          <Button
+                            label={isCreatingLink
+                              ? 'Se creează linkul…'
+                              : delivery.hasActiveToken
+                                ? 'Creează un link nou de confirmare'
+                                : 'Trimite linkul de confirmare mandatarului'}
+                            variant={delivery.hasActiveToken ? 'secondary' : 'primary'}
+                            isLoading={isCreatingLink}
+                            isDisabled={isCreatingLink}
+                            onClick={() => void createConfirmLink()}
+                          />
+                        )}
+                        <Button
+                          label="Reîmprospătează starea"
+                          size="sm"
+                          onClick={() => {
+                            setDeliveryError('');
+                            void refreshDelivery().catch((cause: unknown) => {
+                              setDeliveryError(cause instanceof Error ? cause.message : 'Starea nu a putut fi reîncărcată.');
+                            });
+                          }}
+                        />
+                      </HStack>
+                    )}
+
+                    {delivery?.state === 'sent_by_member' && delivery.hasActiveToken && !confirmLink && (
+                      <Text type="label" color="secondary">
+                        Există deja un link activ, dar nu îl putem afișa din nou. Dacă l-ai pierdut,
+                        creează un link nou: linkul vechi devine invalid.
+                      </Text>
+                    )}
+                    {delivery?.state === 'sent_by_member' && !delivery.hasActiveToken && !confirmLink && (
+                      <Text type="label" color="secondary">
+                        Următorul pas: creează linkul unic și trimite-l mandatarului. Quorum nu trimite
+                        nimic în locul tău.
+                      </Text>
+                    )}
+
+                    {confirmUrl && (
+                      <Card padding={4} variant="muted">
+                        <VStack gap={3} hAlign="start" width="100%">
+                          <Text type="label" color="accent">Linkul de confirmare al mandatarului</Text>
+                          <TextInput
+                            label="Link unic, valabil o singură dată"
+                            value={confirmUrl}
+                            onChange={() => undefined}
+                            isReadOnly
+                            description={`Valabil până la ${formatDate(delivery?.tokenExpiresAt ?? proxyDeadline)}. Trimite-l doar mandatarului.`}
+                          />
+                          <HStack gap={2} wrap="wrap" vAlign="center">
+                            <Button label="Copiază linkul" onClick={() => void copyConfirmLink()} />
+                            <Button label="Trimite pe WhatsApp" onClick={shareOnWhatsApp} />
+                          </HStack>
+                          {linkNotice && <Text type="label" color="secondary" role="status">{linkNotice}</Text>}
+                        </VStack>
+                      </Card>
+                    )}
+
+                    {linkNotice && !confirmUrl && (
+                      <Text type="label" color="secondary" role="status">{linkNotice}</Text>
+                    )}
+
+                    <Text type="label" color="secondary">
+                      Confirmarea mandatarului este o autodeclarație, nu o verificare făcută de Quorum.
+                      Nu stocăm procura semnată, un scan, CNP-ul sau datele de contact ale mandatarului.
+                    </Text>
                   </VStack>
                 </Card>
               )}

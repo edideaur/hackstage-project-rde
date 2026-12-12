@@ -3,7 +3,7 @@ import {authIPHeader, createAuth, isLocalDemo} from './auth-server';
 import {galleryAssets} from './gallery-data';
 import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, workspacePath} from './gallery-navigation';
 import index from './index.html';
-import {adminPath, membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
+import {adminPath, membersPath, proxyConfirmPath, quorumWorkspaces} from './src/app/quorum/navigation';
 import {createAdminRoutes} from './src/server/admin-api';
 import {createAuthTwoFactorRoutes} from './src/server/admin-2fa';
 import {askApiRoutes} from './src/server/ask-api';
@@ -20,6 +20,7 @@ import {memberApiRoutes} from './src/server/member-api';
 import {memberMembershipProofRoutes} from './src/server/member-membership-proof-api';
 import {startProofRetentionSweep} from './src/server/membership-proof';
 import {proposerApiRoutes} from './src/server/proposer-api';
+import {proxyDeliveryRoutes} from './src/server/proxy-delivery';
 import {proxyPdfRoutes} from './src/server/proxy-pdf-api';
 import {publicApiRoutes} from './src/server/public-api';
 import {pushApiRoutes} from './src/server/push-api';
@@ -134,6 +135,7 @@ const server = Bun.serve(security.serveOptions({
     [membersPath]: index,
     [adminPath]: index,
     [`${adminPath}/*`]: index,
+    [proxyConfirmPath]: index,
     [publicGalleryPath]: index,
     [signInPath]: index,
     [workspacePath]: index,
@@ -143,6 +145,7 @@ const server = Bun.serve(security.serveOptions({
     ...memberMembershipProofRoutes,
     ...proposerApiRoutes,
     ...proxyPdfRoutes,
+    ...proxyDeliveryRoutes,
     ...esignApiRoutes,
     ...publicApiRoutes,
     ...reportApiRoutes,
