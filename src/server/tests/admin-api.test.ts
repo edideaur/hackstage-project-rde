@@ -53,8 +53,8 @@ describe('admin boundary', () => {
     const response = await admin.get('/api/admin/overview');
     expect(response.status).toBe(200);
     expect(response.headers.get('cache-control')).toBe('no-store');
-    expect(response.body).toMatchObject({societies: 3, assemblies: 1, documents: 1, proposals: 1});
-    expect(response.body.summaries).toEqual({approved: 3, needs_review: 3});
+    expect(response.body).toMatchObject({societies: 3, assemblies: 3, documents: 3, proposals: 1});
+    expect(response.body.summaries).toEqual({approved: 9, needs_review: 3});
   });
 });
 

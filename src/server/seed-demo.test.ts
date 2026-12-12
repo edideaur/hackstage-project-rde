@@ -49,11 +49,13 @@ function parseCitations(value: unknown): Array<{page: number; quote: string}> {
 }
 
 async function approvedItems() {
-  return db.query<AgendaRow>(`SELECT * FROM agenda_item WHERE status = 'approved' ORDER BY order_index`);
+  return db.query<AgendaRow>(
+    `SELECT * FROM agenda_item WHERE status = 'approved' AND assembly_id = 'upfr-aga-2026' ORDER BY order_index`,
+  );
 }
 
 describe('demo assembly', () => {
-  test('there is exactly one sample assembly, labelled and in the future', async () => {
+  test('the UPFR sample assembly is labelled and in the future', async () => {
     const rows = await db.query<{
       id: string;
       title: string;
@@ -62,10 +64,9 @@ describe('demo assembly', () => {
       proxy_deadline: Date;
       proposal_deadline: Date;
       status: string;
-    }>(`SELECT * FROM assembly WHERE is_sample`);
-    expect(rows).toHaveLength(1);
-    const assembly = rows[0]!;
-    expect(assembly.id).toBe('upfr-aga-2026');
+    }>(`SELECT * FROM assembly WHERE is_sample ORDER BY id`);
+    expect(rows).toHaveLength(3);
+    const assembly = rows.find(row => row.id === 'upfr-aga-2026')!;
     expect(assembly.status).toBe('upcoming');
     expect(assembly.title.toLowerCase()).toContain('demonstrativ');
     expect(assembly.place.toLowerCase()).toContain('demonstrativ');

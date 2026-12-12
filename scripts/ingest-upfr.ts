@@ -13,18 +13,15 @@ import {mkdir, writeFile} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
 import {closeDatabase, ensureDatabase, type Database} from '../src/server/db';
+import {chunkPages, stripRepeatedLines, type ChunkDraft, type PageText} from '../src/server/ingest-chunks';
 
 const DOCUMENT_ID = 'upfr-policy-2026';
 const SOURCE_URL =
   'https://upfr.ro/ro/wp-content/uploads/2026/05/Politica-Generala-de-Repartitie-UPFR-2026-05.02.2026.pdf';
 const FILE_PATH = 'data/documents/upfr-politica-2026.pdf';
 const CHUNK_ID_PREFIX = `${DOCUMENT_ID}-p`;
-const MAX_CHUNK_CHARS = 1100;
 // A page with fewer characters than this is treated as scanned (no text layer).
 const MIN_PAGE_CHARS = 40;
-
-export type PageText = {page: number; lines: string[]};
-export type ChunkDraft = {id: string; page: number; section: string | null; text: string};
 
 const args = new Set(process.argv.slice(2));
 const searchIndex = process.argv.indexOf('--search');
@@ -76,75 +73,6 @@ async function extractPages(bytes: Uint8Array): Promise<PageText[]> {
     });
   }
   return pages;
-}
-
-// Letterhead lines repeated on most pages are not policy text.
-export function stripRepeatedLines(pages: PageText[]): PageText[] {
-  const counts = new Map<string, number>();
-  for (const {lines} of pages) {
-    for (const line of new Set(lines)) counts.set(line, (counts.get(line) ?? 0) + 1);
-  }
-  const threshold = Math.max(3, Math.ceil(pages.length * 0.5));
-  const isRepeated = (line: string) => (counts.get(line) ?? 0) >= threshold;
-  // Page footers such as "pagina 3 din 19 pagini" differ per page; drop them too.
-  const isPageMarker = (line: string) => /\bpagina\s+\d+\s+din\s+\d+\s+pagini\b/i.test(line);
-  return pages.map(({page, lines}) => ({
-    page,
-    lines: lines.filter(line => !isRepeated(line) && !isPageMarker(line)),
-  }));
-}
-
-const clauseStart = /^(\d+(?:\.\d+)+)\.?\s/;
-
-// One chunk never crosses a page, so every chunk maps to a PDF page. Within a
-// page, numbered clauses (3.5.2.) start a new piece; pieces are packed up to
-// MAX_CHUNK_CHARS. A long clause is split at sentence ends.
-export function chunkPages(pages: PageText[]): ChunkDraft[] {
-  const chunks: ChunkDraft[] = [];
-  let carriedSection: string | null = null;
-
-  for (const {page, lines} of pages) {
-    const pieces: Array<{section: string | null; text: string}> = [];
-    for (const line of lines) {
-      const match = clauseStart.exec(line);
-      if (match) {
-        carriedSection = match[1];
-        pieces.push({section: carriedSection, text: line});
-      } else if (pieces.length > 0) {
-        pieces[pieces.length - 1].text += ` ${line}`;
-      } else {
-        pieces.push({section: carriedSection, text: line});
-      }
-    }
-
-    const sentencesOf = (text: string) => text.match(/[^.!?]+(?:[.!?]+|$)/g)?.map(s => s.trim()).filter(Boolean) ?? [text];
-    let buffer: {section: string | null; text: string} | null = null;
-    let index = 0;
-    const flush = () => {
-      if (buffer && buffer.text.trim()) {
-        index += 1;
-        chunks.push({
-          id: `${CHUNK_ID_PREFIX}${String(page).padStart(2, '0')}-c${String(index).padStart(2, '0')}`,
-          page,
-          section: buffer.section,
-          text: buffer.text.trim(),
-        });
-      }
-      buffer = null;
-    };
-
-    for (const piece of pieces) {
-      const parts = piece.text.length > MAX_CHUNK_CHARS ? sentencesOf(piece.text) : [piece.text];
-      for (const part of parts) {
-        if (buffer && buffer.text.length + part.length + 1 > MAX_CHUNK_CHARS) flush();
-        buffer = buffer
-          ? {section: buffer.section, text: `${buffer.text} ${part}`}
-          : {section: piece.section, text: part};
-      }
-    }
-    flush();
-  }
-  return chunks;
 }
 
 type Citation = {page: number; quote: string};
