@@ -83,6 +83,13 @@ function sessionCookieHeader(token: string, maxAge = sessionMaxAgeSeconds) {
   return parts.join('; ');
 }
 
+export type RequestMember = MemberRow;
+
+export async function getRequestMember(request: Request) {
+  const db = await getDatabase();
+  return memberSession(db, request);
+}
+
 async function memberSession(db: Database, request: Request) {
   const token = readCookie(request, sessionCookie);
   if (!token) return null;

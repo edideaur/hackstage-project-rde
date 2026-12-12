@@ -7,6 +7,7 @@ import {adminPath, membersPath, quorumWorkspaces} from './src/app/quorum/navigat
 import {createAdminRoutes} from './src/server/admin-api';
 import {ensureDatabase} from './src/server/db';
 import {memberApiRoutes} from './src/server/member-api';
+import {publicApiRoutes} from './src/server/public-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
@@ -142,6 +143,7 @@ const server = Bun.serve({
     ...publicRoutes,
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver})},
     ...memberApiRoutes,
+    ...publicApiRoutes,
     ...createAdminRoutes(auth),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {

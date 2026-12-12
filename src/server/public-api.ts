@@ -1,0 +1,267 @@
+import {getDatabase} from './db';
+import {getRequestMember} from './member-api';
+
+const noStore = {'Cache-Control': 'no-store'};
+
+type AssemblyRow = {
+  id: string;
+  society_id: string;
+  society_name: string;
+  title: string;
+  date: string | Date;
+  place: string;
+  proxy_deadline: string | Date | null;
+  proposal_deadline: string | Date | null;
+  status: string;
+  is_sample: boolean;
+  agenda_count: number;
+};
+
+type ProposalRow = {
+  id: string;
+  society_id: string;
+  society_name: string;
+  title: string;
+  summary: string;
+  rationale: string;
+  sources: unknown;
+  status: string;
+  threshold: number | null;
+  threshold_note: string | null;
+  is_sample: boolean;
+  created_at: string | Date;
+  backers: number;
+};
+
+type AssemblyItemRow = {
+  id: string;
+  order_index: number;
+  title: string;
+  summary_short: string;
+  summary_long: string;
+  impact_performer: string | null;
+  impact_songwriter: string | null;
+  impact_producer: string | null;
+  citations: unknown;
+  source_document_id: string | null;
+  source_url: string | null;
+  status: string;
+  votes_for: number;
+  votes_against: number;
+  votes_abstain: number;
+};
+
+function json(data: unknown, status = 200) {
+  return Response.json(data, {status, headers: noStore});
+}
+
+function iso(value: string | Date | null): string | null {
+  if (value === null) return null;
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+function parseJson<T>(value: unknown, fallback: T): T {
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return fallback;
+    }
+  }
+  return (value as T) ?? fallback;
+}
+
+async function listAssemblies() {
+  const db = await getDatabase();
+  const rows = await db.query<AssemblyRow>(`
+    SELECT a.id, a.society_id, s.name AS society_name, a.title, a.date, a.place,
+           a.proxy_deadline, a.proposal_deadline, a.status, a.is_sample,
+           (SELECT count(*)::int FROM agenda_item ai
+            WHERE ai.assembly_id = a.id AND ai.status = 'approved') AS agenda_count
+    FROM assembly a
+    JOIN society s ON s.id = a.society_id
+    ORDER BY a.date
+  `);
+
+  return json({
+    assemblies: rows.map(row => ({
+      id: row.id,
+      society: {id: row.society_id, name: row.society_name},
+      title: row.title,
+      date: iso(row.date),
+      place: row.place,
+      proxyDeadline: iso(row.proxy_deadline),
+      proposalDeadline: iso(row.proposal_deadline),
+      status: row.status,
+      isSample: row.is_sample,
+      agendaCount: row.agenda_count,
+    })),
+  });
+}
+
+async function getAssembly(request: Request) {
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id) return json({message: 'Lipsește adunarea.'}, 400);
+
+  const db = await getDatabase();
+  const rows = await db.query<AssemblyRow>(`
+    SELECT a.id, a.society_id, s.name AS society_name, a.title, a.date, a.place,
+           a.proxy_deadline, a.proposal_deadline, a.status, a.is_sample,
+           (SELECT count(*)::int FROM agenda_item ai
+            WHERE ai.assembly_id = a.id AND ai.status = 'approved') AS agenda_count
+    FROM assembly a
+    JOIN society s ON s.id = a.society_id
+    WHERE a.id = $1
+    LIMIT 1
+  `, [id]);
+  const assembly = rows[0];
+  if (!assembly) return json({message: 'Adunarea nu există.'}, 404);
+
+  const items = await db.query<AssemblyItemRow>(`
+    SELECT ai.id, ai.order_index, ai.title, ai.summary_short, ai.summary_long,
+           ai.impact_performer, ai.impact_songwriter, ai.impact_producer,
+           ai.citations, ai.source_document_id, ai.status,
+           d.source_url,
+           COALESCE((SELECT c.total FROM agenda_intention_count c
+             WHERE c.agenda_item_id = ai.id AND c.choice = 'for'), 0) AS votes_for,
+           COALESCE((SELECT c.total FROM agenda_intention_count c
+             WHERE c.agenda_item_id = ai.id AND c.choice = 'against'), 0) AS votes_against,
+           COALESCE((SELECT c.total FROM agenda_intention_count c
+             WHERE c.agenda_item_id = ai.id AND c.choice = 'abstain'), 0) AS votes_abstain
+    FROM agenda_item ai
+    LEFT JOIN document d ON d.id = ai.source_document_id
+    WHERE ai.assembly_id = $1 AND ai.status = 'approved'
+    ORDER BY ai.order_index
+  `, [id]);
+
+  const member = await getRequestMember(request);
+  const intentions = new Map<string, string>();
+  if (member && items.length > 0) {
+    const votes = await db.query<{agenda_item_id: string; choice: string}>(`
+      SELECT agenda_item_id, choice FROM vote_intention
+      WHERE member_id = $1 AND agenda_item_id = ANY($2::text[])
+    `, [member.id, items.map(item => item.id)]);
+    for (const vote of votes) intentions.set(vote.agenda_item_id, vote.choice);
+  }
+
+  return json({
+    assembly: {
+      id: assembly.id,
+      society: {id: assembly.society_id, name: assembly.society_name},
+      title: assembly.title,
+      date: iso(assembly.date),
+      place: assembly.place,
+      proxyDeadline: iso(assembly.proxy_deadline),
+      proposalDeadline: iso(assembly.proposal_deadline),
+      status: assembly.status,
+      isSample: assembly.is_sample,
+    },
+    agenda: items.map(item => ({
+      id: item.id,
+      order: item.order_index,
+      title: item.title,
+      summary: item.summary_short,
+      summaryLong: item.summary_long,
+      impact: {
+        performer: item.impact_performer,
+        songwriter: item.impact_songwriter,
+        producer: item.impact_producer,
+      },
+      citations: parseJson<Array<{page: number; quote: string; section?: string}>>(item.citations, []),
+      sourceUrl: item.source_url,
+      counts: {
+        for: item.votes_for,
+        against: item.votes_against,
+        abstain: item.votes_abstain,
+      },
+      myChoice: intentions.get(item.id) ?? null,
+    })),
+  });
+}
+
+async function listProposals() {
+  const db = await getDatabase();
+  const rows = await db.query<ProposalRow>(`
+    SELECT p.id, p.society_id, s.name AS society_name, p.title, p.summary, p.rationale,
+           p.sources, p.status, p.threshold, p.threshold_note, p.is_sample, p.created_at,
+           (SELECT count(*)::int FROM backing b WHERE b.proposal_id = p.id) AS backers
+    FROM proposal p
+    JOIN society s ON s.id = p.society_id
+    ORDER BY p.created_at DESC
+  `);
+
+  return json({
+    proposals: rows.map(row => ({
+      id: row.id,
+      society: {id: row.society_id, name: row.society_name},
+      title: row.title,
+      summary: row.summary,
+      status: row.status,
+      threshold: row.threshold,
+      thresholdNote: row.threshold_note,
+      isSample: row.is_sample,
+      backers: row.backers,
+      createdAt: iso(row.created_at),
+    })),
+  });
+}
+
+async function getProposal(request: Request) {
+  const id = new URL(request.url).searchParams.get('id');
+  if (!id) return json({message: 'Lipsește propunerea.'}, 400);
+
+  const db = await getDatabase();
+  const rows = await db.query<ProposalRow>(`
+    SELECT p.id, p.society_id, s.name AS society_name, p.title, p.summary, p.rationale,
+           p.sources, p.status, p.threshold, p.threshold_note, p.is_sample, p.created_at,
+           (SELECT count(*)::int FROM backing b WHERE b.proposal_id = p.id) AS backers
+    FROM proposal p
+    JOIN society s ON s.id = p.society_id
+    WHERE p.id = $1
+    LIMIT 1
+  `, [id]);
+  const proposal = rows[0];
+  if (!proposal) return json({message: 'Propunerea nu există.'}, 404);
+
+  const named = await db.query<{name: string | null}>(`
+    SELECT m.name FROM backing b JOIN member m ON m.id = b.member_id
+    WHERE b.proposal_id = $1 AND b.named = true
+    ORDER BY b.created_at
+    LIMIT 100
+  `, [id]);
+
+  const member = await getRequestMember(request);
+  let myBacking: boolean | null = null;
+  if (member) {
+    const backing = await db.query<{named: boolean}>(`
+      SELECT named FROM backing WHERE proposal_id = $1 AND member_id = $2
+    `, [id, member.id]);
+    myBacking = backing[0]?.named ?? null;
+  }
+
+  return json({
+    proposal: {
+      id: proposal.id,
+      society: {id: proposal.society_id, name: proposal.society_name},
+      title: proposal.title,
+      summary: proposal.summary,
+      rationale: proposal.rationale,
+      sources: parseJson<Array<{label: string; url: string}>>(proposal.sources, []),
+      status: proposal.status,
+      threshold: proposal.threshold,
+      thresholdNote: proposal.threshold_note,
+      isSample: proposal.is_sample,
+      backers: proposal.backers,
+      namedBackers: named.map(row => row.name ?? 'Membru'),
+      myBacking,
+      createdAt: iso(proposal.created_at),
+    },
+  });
+}
+
+export const publicApiRoutes = {
+  '/api/assemblies': {GET: listAssemblies},
+  '/api/assembly': {GET: getAssembly},
+  '/api/proposals': {GET: listProposals},
+  '/api/proposal': {GET: getProposal},
+};
