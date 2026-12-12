@@ -235,13 +235,20 @@ export async function seedDatabase(db: Database) {
     [upfrPolicyUrl, policyPath, policySha256],
   );
 
-  for (const chunk of chunks) {
-    await db.query(
-      `INSERT INTO chunk (id, document_id, page, section, text)
-       VALUES ($1, 'upfr-policy-2026', $2, $3, $4)
-       ON CONFLICT (id) DO NOTHING`,
-      [chunk.id, chunk.page, chunk.section, chunk.text],
-    );
+  // The hand-written chunks are only a fallback for a fresh database. Once
+  // `bun run ingest:upfr` has indexed the real PDF, they must not come back.
+  const ingested = await db.query<{total: number}>(
+    `SELECT count(*)::int AS total FROM chunk WHERE document_id = 'upfr-policy-2026' AND id LIKE 'upfr-policy-2026-p%'`,
+  );
+  if ((ingested[0]?.total ?? 0) === 0) {
+    for (const chunk of chunks) {
+      await db.query(
+        `INSERT INTO chunk (id, document_id, page, section, text)
+         VALUES ($1, 'upfr-policy-2026', $2, $3, $4)
+         ON CONFLICT (id) DO NOTHING`,
+        [chunk.id, chunk.page, chunk.section, chunk.text],
+      );
+    }
   }
 
   await db.query(

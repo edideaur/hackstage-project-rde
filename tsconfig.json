@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["*.ts", "*.tsx", "astryx-themes.js", "src/**/*.ts", "src/**/*.tsx"]
+  "include": ["*.ts", "*.tsx", "astryx-themes.js", "src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts"]
 }
