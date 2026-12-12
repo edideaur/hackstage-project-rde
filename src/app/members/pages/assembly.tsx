@@ -57,7 +57,7 @@ type Assembly = {
   proxyDeadline: string | null;
   proposalDeadline: string | null;
   isSample: boolean;
-  proxyRules: {maxMembersPerHolder?: number | null; note?: string; status?: string};
+  proxyRules: {maxMembersPerHolder?: number | null; hasMemberCap?: boolean; note?: string; status?: string};
 };
 
 function formatDateTime(value: string | null) {

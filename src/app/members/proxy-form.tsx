@@ -12,6 +12,10 @@ import {useMemberSession} from './session';
 
 type ProxyRules = {
   maxMembersPerHolder?: number | null;
+  hasMemberCap?: boolean;
+  holderEligibility?: string;
+  form?: string;
+  deadline?: string;
   note?: string;
   status?: string;
 };
@@ -85,6 +89,7 @@ export function ProxyForm({
 
   const deadlinePassed = proxyDeadline ? new Date(proxyDeadline).getTime() < Date.now() : false;
   const maxMembers = proxyRules.maxMembersPerHolder;
+  const hasNoMemberCap = proxyRules.hasMemberCap === false;
 
   async function save() {
     setError('');
@@ -127,11 +132,16 @@ export function ProxyForm({
           <Text type="label" color="accent">Regulile {society}</Text>
           <Text as="p">
             {maxMembers
-              ? `Un mandatar poate reprezenta cel mult ${maxMembers} membri.`
-              : 'Regulile de procură se confirmă din statutul societății.'}
+              ? `Un mandatar poate reprezenta cel mult ${maxMembers} ${maxMembers === 1 ? 'membru' : 'membri'}.`
+              : hasNoMemberCap
+                ? 'Statutul nu prevede un număr maxim de membri pe mandatar.'
+                : 'Regulile de procură se confirmă din statutul societății.'}
           </Text>
           {proxyRules.note && <Text type="label" color="secondary">{proxyRules.note}</Text>}
-          <Text type="label" color="secondary">Termen procuri: {formatDate(proxyDeadline)}</Text>
+          {proxyRules.form && <Text type="label" color="secondary">Forma cerută: {proxyRules.form}.</Text>}
+          {proxyRules.holderEligibility && <Text type="label" color="secondary">Cine poate fi mandatar: {proxyRules.holderEligibility}.</Text>}
+          {proxyRules.deadline && <Text type="label" color="secondary">Regula societății: {proxyRules.deadline}.</Text>}
+          <Text type="label" color="secondary">Termenul din convocator: {formatDate(proxyDeadline)}</Text>
           {deadlinePassed && (
             <Banner
               status="warning"
@@ -205,7 +215,7 @@ export function ProxyForm({
             </HStack>
 
             <Text type="label" color="secondary">
-              Pașii tăi: pregătește formularul, printează-l, semnează-l și trimite-l mandatarului până la termen.
+              Pașii tăi: pregătește formularul, semnează-l în forma cerută de societate și depune-l sau trimite-l până la termen.
               Quorum nu primește procura semnată și nu o trimite societății.
             </Text>
           </>
