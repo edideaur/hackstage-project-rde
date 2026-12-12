@@ -1,3 +1,4 @@
+import {createMembershipRoutes} from './admin-membership-api';
 import {listReviewItems, reviewAction} from './admin-review-api';
 import {getDatabase} from './db';
 import {generateDraftForItem} from './summary-generator';
@@ -106,5 +107,6 @@ export function createAdminRoutes(auth: AdminAuth) {
     '/api/admin/summaries/generate': {POST: (request: Request) => generatePost(auth, request)},
     '/api/admin/session': {GET: (request: Request) => getAdminSession(auth, request)},
     '/api/admin/overview': {GET: (request: Request) => overview(auth, request)},
+    ...createMembershipRoutes(request => requireAdmin(auth, request)),
   };
 }

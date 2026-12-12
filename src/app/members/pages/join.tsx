@@ -9,6 +9,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
 import {useNavigate} from 'react-router';
 import {privacyPath} from '../../quorum/navigation';
+import {MembershipStatus} from '../membership-proof';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
 import {MemberPage} from '../ui';
@@ -90,7 +91,7 @@ export default function JoinPage() {
       <Banner
         status="info"
         title="Cont local de prototip"
-        description="La hackathon, contul trăiește într-o sesiune privată pe acest server. Verificarea apartenenței și autentificarea reală vin în beta; aici nu cerem cod prin SMS."
+        description="La hackathon, contul trăiește într-o sesiune privată pe acest server. Autentificarea reală vine în beta; aici nu cerem cod prin SMS. Apartenența o poți verifica încărcând o dovadă."
       />
 
       {error && <Banner status="error" title={error} />}
@@ -170,6 +171,25 @@ export default function JoinPage() {
           )}
         </VStack>
       </Card>
+
+      {isSignedIn && memberships.length > 0 && (
+        <Card padding={6}>
+          <VStack gap={5} hAlign="start" width="100%" maxWidth={620}>
+            <VStack gap={1} hAlign="start">
+              <Text weight="semibold">Verifică-ți apartenența</Text>
+              <Text color="secondary">
+                Până nu o verificăm, apartenența rămâne doar declarată. Încarcă o dovadă pentru fiecare societate.
+              </Text>
+            </VStack>
+            {memberships.map(item => (
+              <VStack key={item.societyId} gap={2} hAlign="start" width="100%">
+                <Text weight="medium">{item.societyName}</Text>
+                <MembershipStatus societyId={item.societyId} societyName={item.societyName} />
+              </VStack>
+            ))}
+          </VStack>
+        </Card>
+      )}
 
       <Text color="secondary" type="label">
         Numele și societățile sunt vizibile doar pentru tine. Susținerile pot apărea public doar ca număr,

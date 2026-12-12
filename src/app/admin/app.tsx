@@ -17,16 +17,19 @@ import {authClient} from '../../../auth-client';
 import {signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
+import AdminMemberships from './memberships';
 import AdminReview from './review';
 
 const documentsPath = `${adminPath}/documents`;
 const proposalsPath = `${adminPath}/proposals`;
+const membershipsPath = `${adminPath}/memberships`;
 
 const pages = [
   {path: adminPath, label: 'Prezentare', icon: 'viewColumns' as const},
   {path: adminReviewPath, label: 'Revizuire rezumate', icon: 'checkDouble' as const},
   {path: documentsPath, label: 'Documente', icon: 'upload' as const},
   {path: proposalsPath, label: 'Propuneri', icon: 'check' as const},
+  {path: membershipsPath, label: 'Verificare membri', icon: 'checkDouble' as const},
 ];
 
 type AdminState =
@@ -137,6 +140,8 @@ export default function AdminApp({pathname}: {pathname: string}) {
   let content;
   if (pathname === adminReviewPath) {
     content = <AdminReview />;
+  } else if (pathname === membershipsPath) {
+    content = <AdminMemberships />;
   } else if (pathname === documentsPath) {
     content = (
       <EmptyState

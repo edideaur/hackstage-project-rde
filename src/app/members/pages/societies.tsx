@@ -5,6 +5,7 @@ import {Grid} from '@astryxdesign/core/Grid';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
+import {MembershipStatus} from '../membership-proof';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
 import {MemberPage} from '../ui';
@@ -36,14 +37,6 @@ const rightsLabel: Record<string, string> = {
   performers: 'Interpreți',
   mixed: 'Mixt',
 };
-
-function membershipLabel(status: string | null) {
-  if (status === 'verified') return 'Apartenență verificată';
-  if (status === 'pending') return 'În verificare';
-  if (status === 'rejected') return 'Verificare respinsă';
-  if (status === 'claimed') return 'Apartenență adăugată';
-  return 'Neconectată';
-}
 
 export default function SocietiesPage() {
   const {isSignedIn} = useMemberSession();
@@ -93,12 +86,7 @@ export default function SocietiesPage() {
                   </HStack>
                   <Text color="secondary" type="label">{society.fullName}</Text>
 
-                  {isSignedIn && (
-                    <Badge
-                      label={membershipLabel(society.membershipStatus)}
-                      variant={society.membershipStatus === 'verified' ? 'success' : 'neutral'}
-                    />
-                  )}
+                  {isSignedIn && <MembershipStatus societyId={society.id} societyName={society.name} />}
 
                   <VStack gap={1} hAlign="start">
                     <Text type="label" color="secondary">Ce colectează</Text>

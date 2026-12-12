@@ -238,3 +238,53 @@ BEGIN
       CHECK (status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL));
   END IF;
 END $$;
+
+-- EDI-48: membership proof upload and verification queue (idempotent).
+-- Membership status lifecycle: claimed -> pending -> verified | rejected (rejected -> pending on re-upload).
+ALTER TABLE membership ADD COLUMN IF NOT EXISTS rejection_reason text;
+ALTER TABLE membership ADD COLUMN IF NOT EXISTS verified_by text;
+
+-- Databases created before the lifecycle existed may carry a narrower status CHECK.
+DO $$
+DECLARE
+  existing text;
+BEGIN
+  SELECT conname INTO existing
+  FROM pg_constraint
+  WHERE conrelid = 'membership'::regclass
+    AND contype = 'c'
+    AND pg_get_constraintdef(oid) ILIKE '%status%'
+    AND pg_get_constraintdef(oid) NOT ILIKE '%rejected%'
+  LIMIT 1;
+  IF existing IS NOT NULL THEN
+    EXECUTE format('ALTER TABLE membership DROP CONSTRAINT %I', existing);
+    ALTER TABLE membership ADD CONSTRAINT membership_status_check
+      CHECK (status IN ('claimed', 'pending', 'verified', 'rejected'));
+  END IF;
+END $$;
+
+-- One proof per member and society. The file lives in private storage under a random
+-- storage_key (never a member-provided name); only this row and membership.verified_at
+-- outlive the file, and the row is removed once delete_after passes.
+CREATE TABLE IF NOT EXISTS membership_proof (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  society_id text NOT NULL REFERENCES society(id) ON DELETE CASCADE,
+  storage_key text NOT NULL,
+  mime text NOT NULL CHECK (mime IN ('application/pdf', 'image/jpeg', 'image/png')),
+  size integer NOT NULL CHECK (size > 0),
+  sha256 text NOT NULL,
+  status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'verified', 'rejected')),
+  uploaded_at timestamptz NOT NULL DEFAULT now(),
+  delete_after timestamptz,
+  UNIQUE (member_id, society_id)
+);
+
+CREATE INDEX IF NOT EXISTS membership_proof_status_idx ON membership_proof(status, uploaded_at);
+CREATE INDEX IF NOT EXISTS membership_proof_delete_idx ON membership_proof(delete_after);
+
+ALTER TABLE membership_proof ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS membership_proof_self ON membership_proof;
+CREATE POLICY membership_proof_self ON membership_proof
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
