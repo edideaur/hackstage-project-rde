@@ -47,8 +47,9 @@ Before leaving for the venue:
 - [ ] Phone hotspot tested; laptop can also run fully offline.
 - [ ] Backup screenshots in `docs/demo-evidence/2026-12-12/` open in a file
   manager, sorted by name, one keypress away.
-- [ ] Backup video (to be recorded at rehearsal) on the desktop, not only in the
-  cloud.
+- [ ] Backup slideshow `docs/demo-evidence/backup-demo.mp4` on the desktop, not
+  only in the cloud; the narrated `backup-3min.mp4` is added once recorded at
+  rehearsal (`docs/demo-video.md`).
 - [ ] Presentation clicker paired (or use arrow keys).
 
 At the venue, 10 minutes before:
@@ -136,7 +137,7 @@ rezervă" and keep the cursor off the browser chrome.
 | Proposals fail | Use `04-proposals.jpg` + `05-proposal-detail.jpg` | Do not claim real backers |
 | Earnings/engine fails | Use `06-earnings.jpg`; say the numbers are illustrative | Do not present the estimate as confirmed money |
 | Wi-Fi dies | Nothing changes: `DEMO_MODE=1` is offline. Continue | Do not restart the server to "fix" the network |
-| Laptop dies | Play the backup video (to be recorded at rehearsal) | Do not improvise the demo from slides alone |
+| Laptop dies | Play `docs/demo-evidence/backup-demo.mp4` (silent slideshow); if the narrated `backup-3min.mp4` exists, play that instead | Do not improvise the demo from slides alone |
 | Timer runs past 2:45 | Skip to the close and the ask | Do not drop the ask |
 
 ## 6. Backing claims
@@ -185,6 +186,9 @@ Collect in `docs/demo-evidence/` (screenshots are already there for 2026-12-12):
 - [ ] `rehearsal-1.md` — date, who, two run times, what broke, what changed.
 - [ ] `rehearsal-2.md` — same, plus confirmation that the recorded run is under
   3:00.
+- [ ] `backup-demo.mp4` — silent 27.4 s slideshow built from the screenshots;
+  sha256 and regeneration in `docs/demo-video.md`. This is a static fallback,
+  not a rehearsal recording.
 - [ ] `backup-3min.mp4` — full recorded run, audio muted or clean; stored locally
   and in the team drive.
 - [ ] `handoff-1.mp4` / `handoff-2.mp4` — optional 10-second clips of each
@@ -199,7 +203,7 @@ folder, the rehearsal/recording did not happen for the purposes of EDI-28.
 ## 9. What still needs a human
 
 - Two rehearsals with a timer and a reviewer (dates above are placeholders).
-- Recording the backup video and the phone screenshot set.
+- Recording the narrated backup video and the phone screenshot set.
 - Written permission from Global Records for "Visele".
 - Confirming the real ISRC (or accepting the illustrative one on stage).
 - One person assigned as demo driver and one as narrator.
