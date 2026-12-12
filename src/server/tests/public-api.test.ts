@@ -46,11 +46,18 @@ describe('societies', () => {
 });
 
 describe('assemblies', () => {
-  test('GET /api/assemblies lists the sample assembly with its approved agenda count', async () => {
+  test('GET /api/assemblies lists both labelled samples, the past one first', async () => {
     const response = await anonymous().get('/api/assemblies');
     expect(response.status).toBe(200);
-    expect(response.body.assemblies).toHaveLength(1);
-    expect(response.body.assemblies[0]).toMatchObject({id: 'upfr-aga-2026', agendaCount: 3, isSample: true});
+    expect(response.body.assemblies).toHaveLength(2);
+    expect(response.body.assemblies[0]).toMatchObject({
+      id: 'upfr-aga-past-demo',
+      status: 'past',
+      agendaCount: 3,
+      isSample: true,
+    });
+    expect(response.body.assemblies[0].title).toContain('demonstrativ');
+    expect(response.body.assemblies[1]).toMatchObject({id: 'upfr-aga-2026', agendaCount: 3, isSample: true});
   });
 
   test('GET /api/assembly validates the id and returns 404 for unknown assemblies', async () => {

@@ -79,20 +79,14 @@ export const galleryGothicTheme = defineTheme({
           '--size-element-lg': 'var(--spacing-12)',
           '--size-element-sm': 'var(--spacing-9)',
         },
-        ':where([data-quorum-landing="mint"])': {
-          '--color-quorum-start': 'oklch(0.87 0.114 170)',
-          '--color-quorum-end': 'oklch(0.8 0.107 240)',
-        },
       },
     },
     'app-shell-header': {base: {[landing]: {borderBottom: 'var(--border-width) solid var(--color-border)'}}},
     'layout-content': {
       base: {
         [landing]: {
-          backgroundImage: `radial-gradient(ellipse 32rem 21rem at calc(50% - 6rem) 10rem,
-            color-mix(in srgb, var(--color-quorum-start) 13%, transparent), transparent),
-            radial-gradient(ellipse 30rem 20rem at calc(50% + 7rem) 11rem,
-            color-mix(in srgb, var(--color-quorum-end) 12%, transparent), transparent)`,
+          backgroundImage: `radial-gradient(ellipse 38rem 23rem at 50% min(18svh, 12rem),
+            color-mix(in srgb, var(--color-accent) 15%, transparent), transparent)`,
           backgroundAttachment: 'local',
         },
       },
@@ -130,7 +124,8 @@ export const galleryGothicTheme = defineTheme({
         [landing]: {
           borderRadius: 'var(--radius-page)',
           ...landingText,
-          '--color-border-emphasized': 'var(--color-quorum-start)',
+          '--color-border-emphasized': 'color-mix(in srgb, var(--color-accent) 55%, transparent)',
+          '--color-text-accent': 'var(--color-accent)',
         },
       },
     },
@@ -151,6 +146,16 @@ export const galleryGothicTheme = defineTheme({
   },
   adaptations: {
     rules: [
+      {
+        when: {width: {below: 'sm'}},
+        value: {
+          components: {
+            'top-nav': {base: {[landing]: {paddingInline: 'var(--spacing-3)'}}},
+            'top-nav-heading': {base: {[landing]: {'--text-large-size': 'var(--font-size-xl)'}}},
+            button: {'size:sm': {[landing]: {paddingInline: 'var(--spacing-3)'}}},
+          },
+        },
+      },
       {
         when: {width: {below: 'md'}},
         value: {components: {'command-palette-input': mobileInput, 'text-input': mobileInput}},
