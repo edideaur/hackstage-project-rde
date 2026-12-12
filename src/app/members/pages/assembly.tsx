@@ -39,7 +39,7 @@ type AgendaItem = {
   impact: {performer: string | null; songwriter: string | null; producer: string | null};
   citations: Citation[];
   sourceUrl: string | null;
-  counts: {for: number | null; against: number | null; abstain: number | null; total: number};
+  counts: {for: number | null; against: number | null; abstain: number | null; total: number | null};
   myChoice: 'for' | 'against' | 'abstain' | null;
 };
 
@@ -403,8 +403,8 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                         />
                       )}
                       <Text type="label" color="secondary" role="status">
-                        {total === 0
-                          ? 'Nicio intenție înregistrată încă. A ta rămâne privată.'
+                        {total === null
+                          ? 'Numărătoare anonimă: valorile sub 3 sunt ascunse, ca nicio persoană să nu poată fi recunoscută dintr-un total. Intenția ta rămâne privată.'
                           : `Numărătoare anonimă: ${countLabel(item.counts.for)} pentru · ${countLabel(item.counts.against)} împotrivă · ${countLabel(item.counts.abstain)} abținere. Valorile sub 3 sunt ascunse.${assembly.isSample ? ' Cifrele sunt demonstrative.' : ''}`}
                       </Text>
                       <Text type="label" color="secondary">

@@ -1,6 +1,6 @@
 import {demoStatus, demoSummaryFor} from './demo-mode';
 import {getDatabase} from './db';
-import {getRequestMember} from './member-api';
+import {getRequestMember, visibleIntentionCount} from './member-api';
 
 const noStore = {'Cache-Control': 'no-store'};
 
@@ -223,10 +223,10 @@ async function getAssembly(request: Request) {
       citations: parseJson<Array<{page: number; quote: string; section?: string}>>(item.citations, []),
       sourceUrl: item.source_url,
       counts: {
-        for: item.votes_for >= 3 ? item.votes_for : null,
-        against: item.votes_against >= 3 ? item.votes_against : null,
-        abstain: item.votes_abstain >= 3 ? item.votes_abstain : null,
-        total: item.votes_for + item.votes_against + item.votes_abstain,
+        for: visibleIntentionCount(item.votes_for),
+        against: visibleIntentionCount(item.votes_against),
+        abstain: visibleIntentionCount(item.votes_abstain),
+        total: visibleIntentionCount(item.votes_for + item.votes_against + item.votes_abstain),
       },
       myChoice: intentions.get(item.id) ?? null,
     })),
