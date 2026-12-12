@@ -7,6 +7,7 @@
   "scripts": {
     "scrape": "bun run scrape-pdf-to-csv.ts",
     "scrape-web": "bun run scrape-webpage-to-csv.ts",
+    "merge": "bun run merge-members-csv.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

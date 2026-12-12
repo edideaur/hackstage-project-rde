@@ -43,6 +43,33 @@ order the page renders), mapping the category slugs to the displayed
 status (`membri` → Membru, `producator-independent` → Nemembru for UPFR)
 and taking the logo URL from the featured media.
 
+## Merged cross-referenced CSV
+
+`merge-members-csv.ts` unions the three lists into `membri-unificati.csv`
+(one row per person, sorted by folded name):
+
+```sh
+bun run merge-members-csv.ts   # inputs default to the three CSVs next to the script
+# -> ./membri-unificati.csv  (24327 rows from 16967 + 10745 + 327 source rows)
+```
+
+Columns: `Nr, NumeComplet, Pseudonim, Tip, Surse, CREDIDAM_NrCRD,
+CREDIDAM_DataMembru, CREDIDAM_DataRevocare1/2, CREDIDAM_DataRedobandire1/2,
+UCMR_Nr, UCMR_AnulMembru, UCMR_Calitate, UPFR_Nr, UPFR_Statut, UPFR_Link,
+UPFR_Logo, MetodaPotrivire, Observatii`. Every source row is preserved
+exactly once; duplicates within a source are joined with `;` and flagged
+in `Observatii`.
+
+Matching is by folded name (diacritic-stripped, upper-case) in stages —
+exact, compact, token-reordered, legal-form-stripped (`SRL`, `SA`, …),
+guarded pseudonym, then two strict unique-candidate partial rules
+(surname-prefix + given-name subsequence for persons; subsequence for
+company names) — recorded per row in `MetodaPotrivire` (partial matches
+are marked `Parțial — …` for review). Current result: 3,474 people appear
+in more than one source (2,898 by exact name), 20,761 in a single source
+only. `Tip` (Persoană fizică / Companie) is a documented heuristic, not
+source data.
+
 The script also runs under Node ≥ 24 (`node scrape-pdf-to-csv.ts <url>`),
 and accepts a local `.pdf` path instead of a URL for offline testing.
 

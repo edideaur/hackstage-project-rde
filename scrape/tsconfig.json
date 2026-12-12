@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["scrape-pdf-to-csv.ts", "scrape-webpage-to-csv.ts"]
+  "include": ["scrape-pdf-to-csv.ts", "scrape-webpage-to-csv.ts", "merge-members-csv.ts"]
 }
