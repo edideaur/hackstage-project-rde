@@ -1,0 +1,64 @@
+import '@astryxdesign/core/reset.css';
+import '@astryxdesign/core/astryx.css';
+import {InternationalizationProvider} from '@astryxdesign/core/i18n';
+import {LinkProvider} from '@astryxdesign/core/Link';
+import roRO from '@astryxdesign/core/locales/ro-RO.generated.js';
+import {Theme} from '@astryxdesign/core/theme';
+import {useLayoutEffect} from 'react';
+import {createRoot} from 'react-dom/client';
+import {BrowserRouter, useLocation} from 'react-router';
+import {themes, defaultThemeSlug, themeModes} from './astryx-themes.js';
+import GalleryApp from './gallery-app';
+import GalleryLink from './gallery-link';
+import {isWorkspacePath, signInDestination, signInPath} from './gallery-navigation';
+import LoginCard from './src/app/login-card/page';
+import QuorumLanding from './src/app/quorum/landing';
+import {getQuorumWorkspace} from './src/app/quorum/navigation';
+import QuorumWorkspacePage from './src/app/quorum/page';
+
+const themeMode = themeModes[defaultThemeSlug];
+const catalogs = {'ro-RO': roRO};
+
+function AppRoutes() {
+  const {pathname, search} = useLocation();
+  const quorumWorkspace = getQuorumWorkspace(pathname);
+  const destination = pathname === signInPath ? signInDestination(search) : undefined;
+  const isGalleryLogin = destination !== undefined &&
+    isWorkspacePath(new URL(destination, location.origin).pathname);
+  const isQuorum = pathname === '/' || quorumWorkspace !== undefined ||
+    (destination !== undefined && !isGalleryLogin);
+  const inWorkspace = isWorkspacePath(pathname);
+
+  useLayoutEffect(() => {
+    document.documentElement.lang = isQuorum ? 'ro' : 'en';
+  }, [isQuorum]);
+
+  let page;
+  if (destination !== undefined) {
+    page = <LoginCard key={destination} destination={destination} isGalleryLogin={isGalleryLogin} />;
+  } else if (pathname === '/') {
+    page = <QuorumLanding />;
+  } else if (quorumWorkspace) {
+    page = <QuorumWorkspacePage key={quorumWorkspace} workspace={quorumWorkspace} />;
+  } else {
+    page = <GalleryApp key={inWorkspace ? 'workspace' : 'public'} inWorkspace={inWorkspace} />;
+  }
+
+  return (
+    <InternationalizationProvider locale={isQuorum ? 'ro-RO' : 'en'} messages={catalogs}>
+      {page}
+    </InternationalizationProvider>
+  );
+}
+
+createRoot(document.getElementById('root')!).render(
+  <BrowserRouter>
+    <LinkProvider component={GalleryLink}>
+      <Theme
+        theme={themes[defaultThemeSlug]}
+        mode={themeMode === 'dark' || themeMode === 'light' ? themeMode : 'system'}>
+        <AppRoutes />
+      </Theme>
+    </LinkProvider>
+  </BrowserRouter>,
+);
