@@ -1,4 +1,4 @@
-import {randomUUID} from 'node:crypto';
+import {logAudit} from './audit';
 import {normalizeForQuote} from './admin-review-api';
 import {demoSummaryFor, isDemoMode} from './demo-mode';
 import type {Database} from './db';
@@ -312,11 +312,13 @@ export async function generateDraftForItem(db: Database, itemId: string, actorEm
 
   const result = await generateSummary(item.title, chunks);
   if (!result.ok) {
-    await db.query(
-      `INSERT INTO audit_log (id, actor, action, object_type, object_id, detail)
-       VALUES ($1, $2, 'summary.generate_failed', 'agenda_item', $3, $4)`,
-      [randomUUID(), actorEmail, itemId, JSON.stringify({reason: result.reason})],
-    );
+    await logAudit({
+      actor: actorEmail,
+      action: 'summary.generate_failed',
+      objectType: 'agenda_item',
+      objectId: itemId,
+      detail: {reason: result.reason},
+    });
     return {status: 'failed', itemId, reason: result.reason};
   }
 
@@ -334,16 +336,13 @@ export async function generateDraftForItem(db: Database, itemId: string, actorEm
   ]);
   if (updated.length === 0) return {status: 'skipped_approved', itemId};
 
-  await db.query(
-    `INSERT INTO audit_log (id, actor, action, object_type, object_id, detail)
-     VALUES ($1, $2, 'summary.generate', 'agenda_item', $3, $4)`,
-    [
-      randomUUID(), actorEmail, itemId,
-      JSON.stringify({
-        before: {status: item.status, summaryShort: item.summary_short},
-        after: {status: 'needs_review', summaryShort: summary.oneLine, citations: summary.citations},
-      }),
-    ],
-  );
+  await logAudit({
+    actor: actorEmail,
+    action: 'summary.generate',
+    objectType: 'agenda_item',
+    objectId: itemId,
+    before: {status: item.status, summaryShort: item.summary_short},
+    after: {status: 'needs_review', summaryShort: summary.oneLine, citations: summary.citations},
+  });
   return {status: 'generated', itemId, summary, source: 'model'};
 }

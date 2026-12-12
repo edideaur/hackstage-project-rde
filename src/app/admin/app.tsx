@@ -16,7 +16,8 @@ import {Navigate, useLocation, useNavigate} from 'react-router';
 import {authClient} from '../../../auth-client';
 import {signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
-import {adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
+import {adminAuditPath, adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
+import AdminAudit from './audit';
 import AdminReview from './review';
 
 const documentsPath = `${adminPath}/documents`;
@@ -25,6 +26,7 @@ const proposalsPath = `${adminPath}/proposals`;
 const pages = [
   {path: adminPath, label: 'Prezentare', icon: 'viewColumns' as const},
   {path: adminReviewPath, label: 'Revizuire rezumate', icon: 'checkDouble' as const},
+  {path: adminAuditPath, label: 'Jurnal de audit', icon: 'clock' as const},
   {path: documentsPath, label: 'Documente', icon: 'upload' as const},
   {path: proposalsPath, label: 'Propuneri', icon: 'check' as const},
 ];
@@ -137,6 +139,8 @@ export default function AdminApp({pathname}: {pathname: string}) {
   let content;
   if (pathname === adminReviewPath) {
     content = <AdminReview />;
+  } else if (pathname === adminAuditPath) {
+    content = <AdminAudit />;
   } else if (pathname === documentsPath) {
     content = (
       <EmptyState

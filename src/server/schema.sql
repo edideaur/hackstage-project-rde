@@ -155,6 +155,10 @@ CREATE TABLE IF NOT EXISTS proxy_form (
 CREATE UNIQUE INDEX IF NOT EXISTS proxy_form_member_assembly_idx
   ON proxy_form(member_id, assembly_id);
 
+-- audit_log is append-only. The server exposes no UPDATE or DELETE route, and
+-- production should also grant the app role INSERT/SELECT only. Rows keep the
+-- old `detail` payload for compatibility and the before/after snapshots the
+-- admin viewer diffs. `ip_hash` is sha256(salt + address), never the raw IP.
 CREATE TABLE IF NOT EXISTS audit_log (
   id text PRIMARY KEY,
   actor text NOT NULL,
@@ -164,6 +168,14 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detail jsonb NOT NULL DEFAULT '{}'::jsonb,
   at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS before jsonb;
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS after jsonb;
+ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS ip_hash text;
+
+CREATE INDEX IF NOT EXISTS audit_log_at_idx ON audit_log(at DESC);
+CREATE INDEX IF NOT EXISTS audit_log_actor_idx ON audit_log(actor);
+CREATE INDEX IF NOT EXISTS audit_log_object_idx ON audit_log(object_type, object_id);
 
 CREATE TABLE IF NOT EXISTS member_session (
   token_hash text PRIMARY KEY,

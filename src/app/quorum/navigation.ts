@@ -13,6 +13,7 @@ export const joinPath = `${membersPath}/join`;
 export const privacyPath = `${membersPath}/privacy`;
 export const adminPath = '/admin';
 export const adminReviewPath = `${adminPath}/review`;
+export const adminAuditPath = `${adminPath}/audit`;
 
 export function isMemberPath(pathname: string) {
   return pathname === membersPath || pathname.startsWith(`${membersPath}/`);
