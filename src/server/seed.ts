@@ -382,6 +382,12 @@ export async function seedDatabase(db: Database) {
     `UPDATE proposal SET proposer_id = 'demo-proposer'
      WHERE id = 'youtube-monitoring' AND is_sample AND proposer_id IS NULL`,
   );
+  // The demo author is the Quorum team itself and is shown with that label, not
+  // as an anonymous verified member.
+  await db.query(
+    `UPDATE proposal SET proposer_public = true
+     WHERE id = 'youtube-monitoring' AND is_sample`,
+  );
 
   // Demo backers so the live counter has a believable starting point. These are
   // sample rows; they cannot sign in and no personal data is attached.

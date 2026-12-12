@@ -44,8 +44,12 @@ Actions currently written:
 - `admin.access_denied` — an admin API call rejected by `requireAdmin()` (403).
 - `summary.approve`, `summary.unpublish`, `summary.edit`, `summary.approve_blocked` — the publish switch and blocked approvals.
 - `summary.generate` and `summary.generate_failed` — draft generation.
+- `proposal.edit`, `proposal.approve`, `proposal.reject`, `proposal.*_blocked` — proposal wording and publication.
+- `proposer.grant`, `proposer.revoke`, `proposer.*_blocked` — the proposer role.
+- `proposal.report`, `proposal_report.resolve`, `proposal_report.resolve_blocked` — member reports and their handling.
 
-Proposal moderation and membership verification do not have an admin action in this build yet (`/admin/proposals` is still an empty state). When those routes are added they must call `logAudit()` with `objectType` `proposal` or `membership`.
+Membership verification writes its own `membership.*` rows through the
+membership-proof flow. See `docs/proposals.md` for the proposal rules and states.
 
 ## Immutability
 
