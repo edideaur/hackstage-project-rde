@@ -11,6 +11,14 @@ This is the EDI-65 loop: turn the first real assembly into the next release.
 The in-app card and the admin view live in `src/app/members/assembly-feedback.tsx`
 and `src/app/admin/feedback.tsx`; this document defines how the team uses them.
 
+The instrument itself is in [`survey-instrument.md`](./survey-instrument.md)
+(ten questions in Romanian and English, consent text, branching, "never ask for
+a vote choice"), the coding and synthesis method is in
+[`interview-synthesis.md`](./interview-synthesis.md), and the anonymised
+worksheet is
+[`survey-analysis-template.csv`](./survey-analysis-template.csv). These artefacts
+are drafts: no survey responses and no interviews exist yet.
+
 ## 1. Two-week plan
 
 | Day | Action | Output |
@@ -23,9 +31,11 @@ and `src/app/admin/feedback.tsx`; this document defines how the team uses them.
 | 9–10 | Ship the fixes that fit the release; update privacy and AI copy (section 6). | Release + copy changes |
 | 10 | Publish a short "what we changed and what we did not" note. | Transparency page or report note |
 
-Survey responses arrive through the existing three questions (rating, what
-helped, what blocked, free text). Do not add a second survey tool with a
-different definition of "response".
+Survey responses arrive through the assembly card, starting from the v1 three
+questions (rating, what helped, what blocked, free text) and extending to the
+ten-question instrument in [`survey-instrument.md`](./survey-instrument.md). One
+row per member and assembly; do not add a second survey tool with a different
+definition of "response".
 
 ## 2. Interviews (10)
 
@@ -42,6 +52,10 @@ Rules:
 - Use a pseudonym in notes. Never copy a member id, phone number or email into
   the triage file.
 - Do not quote a person in public material without a second, specific consent.
+- Do not ask how the member voted or will vote, and do not ask for proxy
+  instructions. The script is about the process. If a vote choice is volunteered,
+  redact it and code only the process concern
+  ([`interview-synthesis.md`](./interview-synthesis.md) section 2).
 - Interviews are not a representative sample. Say so when reporting.
 
 Interview script (Romanian, short):
@@ -55,6 +69,10 @@ Interview script (Romanian, short):
 7. Ce ar trebui să nu schimbăm?
 
 ## 3. Ranking: frequency × impact
+
+The codebook, coding rules and working tables are in
+[`interview-synthesis.md`](./interview-synthesis.md) sections 4–5. The scoring
+rule below is canonical.
 
 Each distinct issue gets:
 
@@ -75,10 +93,12 @@ step it unblocks. A vague "make it nicer" is recorded once, with impact 1.
 
 ## 4. Top 10 fixes — template
 
-Fill after the real assembly. `PENDING` means no data yet.
+Fill after the real assembly. `PENDING` means no data yet. The working table,
+with the evidence code, owner, effort and phone verification, is in
+[`interview-synthesis.md`](./interview-synthesis.md) section 6.
 
 | # | Issue | Frequency | Impact | Score | Step in funnel | Fix | Owner | Status |
-| --- | --- | --- | --- | --- | --- | --- | --- |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING | PENDING |
 | 2 | PENDING | | | | | | | |
 | 3 | PENDING | | | | | | | |
@@ -96,7 +116,9 @@ deployed and verified on a phone, not "in review".
 ## 5. Deliberately not fixed
 
 Record every issue that was ranked but not shipped, and why. Silence reads as
-neglect; a named trade-off reads as a decision.
+neglect; a named trade-off reads as a decision. The full template, including the
+member-facing sentence, is in
+[`interview-synthesis.md`](./interview-synthesis.md) section 7.
 
 | Issue | Score | Why not now | Revisit when |
 | --- | --- | --- | --- |
@@ -110,6 +132,8 @@ do not have, or it costs more than the next two ranked items combined.
 
 Every trust concern from feedback or interviews gets one of three actions:
 copy change, product change, or documented non-change. Add rows as they appear.
+The routing table, the AI-specific rule and the re-test are in
+[`interview-synthesis.md`](./interview-synthesis.md) section 8.
 
 | Concern (member's words, pseudonymised) | Where it shows up | Action | Copy or code changed | Status |
 | --- | --- | --- | --- | --- |
@@ -147,6 +171,9 @@ another leaks a count is worse than either alone.
 
 | Item | Status |
 | --- | --- |
+| Survey instrument (RO + EN) | Drafted, v1.0; real responses PENDING |
+| Interview coding scheme | Drafted, v1.0; interviews PENDING |
+| Anonymised analysis worksheet | Empty template; real data PENDING |
 | Real assembly completed | PENDING |
 | Survey responses | PENDING |
 | 10 interviews | PENDING |
