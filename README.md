@@ -42,7 +42,7 @@ Both "Ask the documents" (`/api/ask`) and the admin "generate draft" action work
 
 ## Environment variables
 
-Bun loads `.env` automatically. `.env*` is git-ignored; never commit one.
+Bun loads `.env` automatically. Real `.env` files are git-ignored; `.env.example` is the committed template. Never commit a filled file.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -112,7 +112,7 @@ Unexpected exceptions are caught in one place, `handleServerError` in `src/serve
 
 ## Deploy
 
-The app is one Bun process that serves the API, the React bundle and the PWA files, so any host that can run Bun (a VM, a container) will do.
+The app is one Bun process that serves the API, the React bundle and the PWA files, so any host that can run Bun (a VM, a container) will do. A systemd unit and a container path (Dockerfile + Compose with Postgres 16/pgvector) are in [docs/deploy.md](docs/deploy.md); the templates are `deploy/quorum.env.example` and `.env.example`.
 
 1. Provision Postgres 16 (recommended in production) and set `DATABASE_URL`. PGLite also works for a single small instance on a persistent disk.
 2. Set the operator and auth variables (`GALLERY_LOGIN_EMAIL`, `GALLERY_LOGIN_PASSWORD_HASH`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` with `https`) and `HOST=0.0.0.0`, `PORT`.
@@ -175,6 +175,8 @@ src/app/admin/             admin review UI
 src/app/quorum/            landing and labels workspace
 scripts/ingest-upfr.ts     PDF ingestion
 docs/                      admin, security, incident response, engine API, ingestion
+deploy/                    systemd unit, host env template, Postgres init
+Dockerfile, docker-compose.yml   container deploy path (docs/deploy.md)
 scrape/                    standalone tools that turn society member lists into CSV
 gallery-*.tsx, product-*   leftover image-gallery template that still serves /gallery, /app and /login
 ```

@@ -1,0 +1,48 @@
+[Unit]
+Description=Quorum
+Documentation=file:/srv/quorum/docs/deploy.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=quorum
+Group=quorum
+WorkingDirectory=/srv/quorum
+EnvironmentFile=/etc/quorum.env
+# Compiled binary path. To run from source instead, use:
+#   ExecStart=/usr/local/bin/bun /srv/quorum/server.ts
+# and make sure the bun binary is readable with ProtectHome=true.
+ExecStart=/srv/quorum/dist/gallery
+Restart=on-failure
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=30
+UMask=0077
+
+# Keep the service unable to modify the host outside its own state and data.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectClock=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectProc=invisible
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+LockPersonality=true
+RemoveIPC=true
+SystemCallArchitectures=native
+CapabilityBoundingSet=
+StateDirectory=quorum
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/quorum /srv/quorum/data
+LimitNOFILE=65535
+
+[Install]
+WantedBy=multi-user.target
