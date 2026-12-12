@@ -8,6 +8,7 @@ import {createAdminRoutes} from './src/server/admin-api';
 import {askApiRoutes} from './src/server/ask-api';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
+import {handleServerError} from './src/server/errors';
 import {memberApiRoutes} from './src/server/member-api';
 import {publicApiRoutes} from './src/server/public-api';
 
@@ -134,6 +135,7 @@ const server = Bun.serve({
   hostname,
   development,
   maxRequestBodySize: 16 * 1024,
+  error: error => handleServerError(error),
   routes: {
     '/': index,
     [membersPath]: index,
