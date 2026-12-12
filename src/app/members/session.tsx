@@ -20,6 +20,8 @@ export type DeletedAccountSummary = {
   proxyForms: number;
   sessions: number;
   questions: number;
+  feedback: number;
+  events: number;
 };
 
 export type Membership = {

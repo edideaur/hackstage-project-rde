@@ -3,15 +3,40 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Card} from '@astryxdesign/core/Card';
 import {Grid} from '@astryxdesign/core/Grid';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
+import {Link} from '@astryxdesign/core/Link';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
 import {MemberPage} from '../ui';
 
-type ReportCounts = {
-  informed: number | null;
-  intentions: number | null;
-  proxies: number | null;
-  proposalBackers: number | null;
+const methodologyPath = '/reporting-methodology.md';
+
+type ReportCountKey =
+  | 'informed'
+  | 'intentions'
+  | 'proxies'
+  | 'guidesPrepared'
+  | 'printedGuides'
+  | 'proposalBackers';
+
+type ReportCounts = Record<ReportCountKey, number | null>;
+
+type ReportMetric = {key: ReportCountKey; label: string; definition: string};
+
+type MetricComparison = {
+  key: ReportCountKey;
+  label: string;
+  current: number | null;
+  previous: number | null;
+  difference: number | null;
+  status: 'compared' | 'insufficient' | 'not-comparable';
+  note: string | null;
+};
+
+type ReportFunnelStep = {
+  key: string;
+  label: string;
+  count: number | null;
+  definition: string;
 };
 
 type ReportAssembly = {
@@ -29,20 +54,25 @@ type ReportAssembly = {
     date: string | null;
     counts: ReportCounts;
   } | null;
+  comparisons: MetricComparison[];
+  comparison: {status: 'available' | 'n/a'; againstId: string | null; note: string};
 };
 
 type ReportPayload = {
   generatedAt: string;
+  methodology: {
+    version: string;
+    publishedAt: string;
+    path: string;
+    collectionWindow: {from: string | null; to: string};
+    exclusions: string[];
+    causalLimits: string[];
+  };
   suppression: {minimum: number; note: string};
+  metrics: ReportMetric[];
+  funnel: {note: string; steps: ReportFunnelStep[]};
   assemblies: ReportAssembly[];
 };
-
-const countLabels: Array<{key: keyof ReportCounts; label: string}> = [
-  {key: 'informed', label: 'Membri informați'},
-  {key: 'intentions', label: 'Intenții înregistrate'},
-  {key: 'proxies', label: 'Procuri pregătite'},
-  {key: 'proposalBackers', label: 'Susțineri de propuneri'},
-];
 
 const suppressedLabel = 'prea puține date';
 
@@ -61,22 +91,6 @@ function statusLabel(status: string) {
   return {label: 'Urmează', variant: 'info' as const};
 }
 
-function comparisonText(assembly: ReportAssembly) {
-  const previous = assembly.previous;
-  if (!previous) {
-    return 'Comparația apare după ce adunarea anterioară a aceleiași societăți are date suficiente.';
-  }
-  const parts = countLabels.map(({key, label}) => {
-    const current = assembly.counts[key];
-    const before = previous.counts[key];
-    if (current === null || before === null) return `${label}: date insuficiente`;
-    const difference = current - before;
-    if (difference === 0) return `${label}: la fel`;
-    return `${label}: ${difference > 0 ? '+' : ''}${difference}`;
-  });
-  return `Față de „${previous.title}” (${formatDate(previous.date)}): ${parts.join(' · ')}.`;
-}
-
 function Metric({label, value}: {label: string; value: number | null}) {
   return (
     <Card padding={4} variant="muted">
@@ -92,6 +106,17 @@ function Metric({label, value}: {label: string; value: number | null}) {
       </VStack>
     </Card>
   );
+}
+
+function comparisonText(comparison: MetricComparison) {
+  if (comparison.status === 'not-comparable') {
+    return `${comparison.label}: nu se compară între adunări`;
+  }
+  if (comparison.status === 'insufficient') {
+    return `${comparison.label}: date insuficiente pentru comparație`;
+  }
+  if (comparison.difference === 0) return `${comparison.label}: la fel`;
+  return `${comparison.label}: ${(comparison.difference ?? 0) > 0 ? '+' : ''}${comparison.difference}`;
 }
 
 export default function ReportPage() {
@@ -125,103 +150,157 @@ export default function ReportPage() {
     <MemberPage
       eyebrow="Transparență · Participare"
       title="Câte membre participă, fără să arătăm pe cineva."
-      description="Numere agregate pe fiecare adunare generală. Valorile sub 3 sunt ascunse, ca nicio persoană să nu poată fi recunoscută dintr-un total.">
+      description="Numere agregate pe fiecare adunare și o pâlnie de activare. Valorile sub 3 sunt ascunse, ca nicio persoană să nu poată fi recunoscută dintr-un total.">
       <Banner
         status="info"
-        title="Raport de prototip"
-        description="Numerele se calculează din datele existente în Quorum. Metodologia și pragurile vor fi revizuite înainte de beta."
+        title="Raport de prototip, cu metodologie preînregistrată"
+        description={
+          report
+            ? `Metodologia v${report.methodology.version} a fost publicată la ${formatDate(report.methodology.publishedAt)}. Numerele includ datele demonstrative existente și sunt marcate ca atare.`
+            : 'Numerele se calculează din datele existente în Quorum. Metodologia este publică înainte de prima adunare reală.'
+        }
       />
       {error && <Banner status="error" title={error} />}
 
       {isLoading ? (
         <Text color="secondary">Se calculează numerele agregate…</Text>
-      ) : report && report.assemblies.length > 0 ? (
-        <Grid columns={{minWidth: 240, max: 3, repeat: 'fit'}} gap={4} width="100%">
-          {report.assemblies.map(assembly => (
-            <VStack key={assembly.id} gap={3} hAlign="start" width="100%">
-              <Card padding={5} width="100%">
-                <VStack gap={2} hAlign="start" width="100%">
-                  <HStack gap={2} wrap="wrap" vAlign="center">
-                    <Badge label={assembly.society.name} variant="neutral" />
-                    <Badge label={statusLabel(assembly.status).label} variant={statusLabel(assembly.status).variant} />
-                    {assembly.isSample && <Badge label="Demonstrativ" variant="warning" />}
-                  </HStack>
-                  <Text size="lg" weight="semibold">{assembly.title}</Text>
-                  <Text type="label" color="secondary">
-                    {formatDate(assembly.date)} · {assembly.agendaItemCount}{' '}
-                    {assembly.agendaItemCount === 1 ? 'punct de agendă' : 'puncte de agendă'}
-                  </Text>
-                </VStack>
-              </Card>
-
-              <Grid columns={{minWidth: 150, max: 4, repeat: 'fit'}} gap={2} width="100%">
-                {countLabels.map(item => (
-                  <Metric key={item.key} label={item.label} value={assembly.counts[item.key]} />
+      ) : report ? (
+        <>
+          <Card padding={6}>
+            <VStack gap={4} hAlign="start" width="100%">
+              <VStack gap={1} hAlign="start">
+                <Text size="lg" weight="semibold">Pâlnia de activare</Text>
+                <Text as="p" color="secondary">{report.funnel.note}</Text>
+              </VStack>
+              <Grid columns={{minWidth: 170, max: 4, repeat: 'fit'}} gap={2} width="100%">
+                {report.funnel.steps.map((step, index) => (
+                  <Card key={step.key} padding={4} variant="muted">
+                    <VStack gap={1} hAlign="start">
+                      <HStack gap={2} vAlign="center">
+                        <Badge label={`${index + 1}`} variant="neutral" />
+                        <Text type="label" color="secondary">{step.label}</Text>
+                      </HStack>
+                      <Text
+                        size="xl"
+                        weight="semibold"
+                        color={step.count === null ? 'secondary' : 'primary'}
+                        hasTabularNumbers>
+                        {step.count === null ? suppressedLabel : step.count}
+                      </Text>
+                      <Text type="supporting" color="secondary">{step.definition}</Text>
+                    </VStack>
+                  </Card>
                 ))}
               </Grid>
-
-              <Text type="label" color="secondary">{comparisonText(assembly)}</Text>
             </VStack>
-          ))}
-        </Grid>
-      ) : (
-        <Card padding={6}>
-          <Text color="secondary">
-            Încă nu există adunări publice cu date de participare. Raportul apare după prima adunare.
-          </Text>
-        </Card>
-      )}
+          </Card>
 
-      <Card padding={6}>
-        <VStack gap={4} hAlign="start" width="100%" maxWidth={720}>
-          <Text size="lg" weight="semibold">Metodologie</Text>
-          <VStack gap={1} hAlign="start">
-            <Text weight="medium">Membri informați</Text>
-            <Text as="p" color="secondary">
-              Membri care au deschis cel puțin 2 puncte distincte din agenda publicată a adunării.
-              Nu măsurăm timpul petrecut pe pagină și nu urmărim ce citești în afara acestor puncte.
-            </Text>
-          </VStack>
-          <VStack gap={1} hAlign="start">
-            <Text weight="medium">Intenții înregistrate</Text>
-            <Text as="p" color="secondary">
-              Membri care au salvat cel puțin o intenție privată pe un punct al adunării.
-              Intenția nu este un vot și nu este trimisă societății.
-            </Text>
-          </VStack>
-          <VStack gap={1} hAlign="start">
-            <Text weight="medium">Procuri pregătite</Text>
-            <Text as="p" color="secondary">
-              Formulare de procură pregătite în Quorum pentru adunare. Quorum nu primește și nu păstrează
-              procuri semnate.
-            </Text>
-          </VStack>
-          <VStack gap={1} hAlign="start">
-            <Text weight="medium">Susțineri de propuneri</Text>
-            <Text as="p" color="secondary">
-              Membri ai societății care au susținut cel puțin o propunere deschisă.
-              Susținerea este un semnal public, nu un vot oficial.
-            </Text>
-          </VStack>
-          <VStack gap={1} hAlign="start">
-            <Text weight="medium">Prag de 3 și comparații</Text>
-            <Text as="p" color="secondary">
-              Orice număr sub 3 apare ca „prea puține date”. Comparația se face doar cu adunarea
-              anterioară a aceleiași societăți, după ce există date suficiente pentru ambele.
-            </Text>
-          </VStack>
-          <VStack gap={1} hAlign="start">
-            <Text weight="medium">Fără date individuale</Text>
-            <Text as="p" color="secondary">
-              Raportul nu conține nume, numere de membru, intenții de vot sau date de contact.
-              Nu publicăm tabele încrucișate pe societăți care ar putea identifica o persoană.
-            </Text>
-          </VStack>
-        </VStack>
-      </Card>
+          {report.assemblies.length > 0 ? (
+            <Grid columns={{minWidth: 260, max: 3, repeat: 'fit'}} gap={4} width="100%">
+              {report.assemblies.map(assembly => (
+                <VStack key={assembly.id} gap={3} hAlign="start" width="100%">
+                  <Card padding={5} width="100%">
+                    <VStack gap={2} hAlign="start" width="100%">
+                      <HStack gap={2} wrap="wrap" vAlign="center">
+                        <Badge label={assembly.society.name} variant="neutral" />
+                        <Badge label={statusLabel(assembly.status).label} variant={statusLabel(assembly.status).variant} />
+                        {assembly.isSample && <Badge label="Demonstrativ" variant="warning" />}
+                      </HStack>
+                      <Text size="lg" weight="semibold">{assembly.title}</Text>
+                      <Text type="label" color="secondary">
+                        {formatDate(assembly.date)} · {assembly.agendaItemCount}{' '}
+                        {assembly.agendaItemCount === 1 ? 'punct de agendă' : 'puncte de agendă'}
+                      </Text>
+                    </VStack>
+                  </Card>
+
+                  <Grid columns={{minWidth: 150, max: 3, repeat: 'fit'}} gap={2} width="100%">
+                    {report.metrics.map(metric => (
+                      <Metric key={metric.key} label={metric.label} value={assembly.counts[metric.key]} />
+                    ))}
+                  </Grid>
+
+                  <VStack gap={1} hAlign="start">
+                    <Text type="label" weight="medium">
+                      {assembly.comparison.status === 'available'
+                        ? `Față de „${assembly.previous?.title ?? ''}”`
+                        : 'n/a — comparație'}
+                    </Text>
+                    {assembly.comparison.status === 'available' ? (
+                      <>
+                        <Text type="label" color="secondary">{formatDate(assembly.previous?.date ?? null)}</Text>
+                        {assembly.comparisons
+                          .filter(item => item.status !== 'not-comparable')
+                          .map(item => (
+                            <Text key={item.key} type="label" color="secondary">
+                              {comparisonText(item)}
+                            </Text>
+                          ))}
+                        <Text type="label" color="secondary">{assembly.comparison.note}</Text>
+                      </>
+                    ) : (
+                      <Text type="label" color="secondary">{assembly.comparison.note}</Text>
+                    )}
+                  </VStack>
+                </VStack>
+              ))}
+            </Grid>
+          ) : (
+            <Card padding={6}>
+              <Text color="secondary">
+                Încă nu există adunări publice cu date de participare. Raportul apare după prima adunare.
+              </Text>
+            </Card>
+          )}
+
+          <Card padding={6}>
+            <VStack gap={4} hAlign="start" width="100%" maxWidth={720}>
+              <VStack gap={1} hAlign="start">
+                <Text size="lg" weight="semibold">Metodologie v{report.methodology.version}</Text>
+                <Text color="secondary">
+                  Preînregistrată la {formatDate(report.methodology.publishedAt)}. Sursa completă:{' '}
+                  <Link href={report.methodology.path}>docs/reporting-methodology.md</Link>.
+                </Text>
+              </VStack>
+              {report.metrics.map(metric => (
+                <VStack key={metric.key} gap={1} hAlign="start">
+                  <Text weight="medium">{metric.label}</Text>
+                  <Text as="p" color="secondary">{metric.definition}</Text>
+                </VStack>
+              ))}
+              <VStack gap={1} hAlign="start">
+                <Text weight="medium">Prag de 3 și comparații</Text>
+                <Text as="p" color="secondary">
+                  Orice număr sub 3 apare ca „prea puține date”. Comparația se face doar cu adunarea
+                  anterioară a aceleiași societăți, după ce există date suficiente pentru ambele.
+                  Susținerile de propuneri se raportează la nivel de societate, nu de adunare.
+                </Text>
+              </VStack>
+              <VStack gap={1} hAlign="start">
+                <Text weight="medium">Ce nu intră în numere</Text>
+                {report.methodology.exclusions.map(item => (
+                  <Text key={item} as="p" color="secondary">• {item}</Text>
+                ))}
+              </VStack>
+              <VStack gap={1} hAlign="start">
+                <Text weight="medium">Ce nu putem afirma cauzal</Text>
+                {report.methodology.causalLimits.map(item => (
+                  <Text key={item} as="p" color="secondary">• {item}</Text>
+                ))}
+              </VStack>
+            </VStack>
+          </Card>
+
+          <Text type="label" color="secondary">
+            Datele se recalculează la fiecare cerere. Raportul public nu conține identificatori de
+            membru, intenții individuale sau date de contact.
+          </Text>
+        </>
+      ) : null}
 
       <Text type="label" color="secondary">
-        Datele se recalculează la fiecare cerere. Raportul public nu conține identificatori de membru.
+        Metodologia completă, inclusiv regulile de excludere și limitele cauzale, este în{' '}
+        <Link href={methodologyPath}>docs/reporting-methodology.md</Link>.
       </Text>
     </MemberPage>
   );

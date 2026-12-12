@@ -11,6 +11,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useRef, useState} from 'react';
 import {assembliesPath} from '../../quorum/navigation';
 import {AskDocuments} from '../ask-documents';
+import {AssemblyFeedback, type MyFeedback} from '../assembly-feedback';
 import {BallotGuide} from '../ballot-guide';
 import {assemblyPath, memberPaths} from '../navigation';
 import {ProxyForm} from '../proxy-form';
@@ -56,6 +57,7 @@ type Assembly = {
   place: string;
   proxyDeadline: string | null;
   proposalDeadline: string | null;
+  status: string;
   isSample: boolean;
   proxyRules: {maxMembersPerHolder?: number | null; note?: string; status?: string};
 };
@@ -90,6 +92,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
   const [perspective, setPerspective] = useState<Perspective>('performer');
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<MyFeedback | null>(null);
   const recordedViews = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -98,13 +101,14 @@ export default function AssemblyDetailPage({id}: {id: string}) {
       .then(async response => {
         const data = await response.json();
         if (!response.ok) throw new Error(data.message ?? 'Adunarea nu a putut fi încărcată.');
-        return data as {assembly: Assembly; agenda: AgendaItem[]; demo?: DemoInfo};
+        return data as {assembly: Assembly; agenda: AgendaItem[]; demo?: DemoInfo; myFeedback?: MyFeedback | null};
       })
       .then(data => {
         if (!active) return;
         setAssembly(data.assembly);
         setAgenda(data.agenda);
         setDemo(data.demo ?? null);
+        setFeedback(data.myFeedback ?? null);
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error ? cause.message : 'Adunarea nu a putut fi încărcată.');
@@ -130,6 +134,23 @@ export default function AssemblyDetailPage({id}: {id: string}) {
       body: JSON.stringify({agendaItemId: itemId}),
     }).catch(() => {});
   }
+
+  // One activation event per (member, kind, assembly); the server deduplicates.
+  function recordEvent(kind: 'assembly_open' | 'guide_print') {
+    if (!isSignedIn || !assembly) return;
+    void fetch('/api/member/event', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({kind, assemblyId: assembly.id}),
+    }).catch(() => {});
+  }
+
+  useEffect(() => {
+    if (isSignedIn && assembly) recordEvent('assembly_open');
+    // recordEvent is stable enough for one event per assembly and session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [assembly?.id, isSignedIn]);
 
   function toggleExpanded(itemId: string) {
     const isOpening = !expanded.has(itemId);
@@ -407,7 +428,12 @@ export default function AssemblyDetailPage({id}: {id: string}) {
         place={assembly.place}
         isSample={assembly.isSample}
         agenda={agenda.map(({order, title, myChoice}) => ({order, title, choice: myChoice}))}
+        onPrint={() => recordEvent('guide_print')}
       />
+
+      {(assembly.status === 'past' || assembly.status === 'today') && (
+        <AssemblyFeedback assemblyId={assembly.id} initial={feedback} />
+      )}
 
       <AskDocuments />
     </MemberPage>

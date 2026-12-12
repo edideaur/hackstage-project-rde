@@ -168,6 +168,45 @@ CREATE TABLE IF NOT EXISTS proxy_form (
 CREATE UNIQUE INDEX IF NOT EXISTS proxy_form_member_assembly_idx
   ON proxy_form(member_id, assembly_id);
 
+-- EDI-64: first-touch activation events for signed-in members. One row per
+-- (member, kind, assembly) and no re-open rows, so this is a counter, not a
+-- reading history. There is no IP, device, referrer or session identifier.
+-- home_visit has no assembly; assembly_open and guide_print require one.
+CREATE TABLE IF NOT EXISTS member_event (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  assembly_id text REFERENCES assembly(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('home_visit', 'assembly_open', 'guide_print')),
+  occurred_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS member_event_once_idx
+  ON member_event(member_id, kind, (COALESCE(assembly_id, '')));
+
+CREATE INDEX IF NOT EXISTS member_event_kind_idx ON member_event(kind, assembly_id);
+
+-- EDI-65: post-assembly feedback. One row per member and assembly; a second
+-- submission updates it. member_id is never published: the admin view shows a
+-- display name only when the member explicitly consents, otherwise "Anonim".
+CREATE TABLE IF NOT EXISTS assembly_feedback (
+  id text PRIMARY KEY,
+  assembly_id text NOT NULL REFERENCES assembly(id) ON DELETE CASCADE,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  rating integer NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  helped text,
+  blocker text NOT NULL DEFAULT 'niciunul'
+    CHECK (blocker IN ('niciunul', 'timp', 'agenda', 'autentificare', 'procura', 'notificari', 'altceva')),
+  blocked text,
+  comment text,
+  share_name boolean NOT NULL DEFAULT false,
+  submitted_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (member_id, assembly_id)
+);
+
+CREATE INDEX IF NOT EXISTS assembly_feedback_assembly_idx
+  ON assembly_feedback(assembly_id, submitted_at DESC);
+
 -- audit_log is append-only. The server exposes no UPDATE or DELETE route, and
 -- production should also grant the app role INSERT/SELECT only. Rows keep the
 -- old `detail` payload for compatibility and the before/after snapshots the
@@ -213,6 +252,8 @@ ALTER TABLE vote_intention ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agenda_view ENABLE ROW LEVEL SECURITY;
 ALTER TABLE proxy_form ENABLE ROW LEVEL SECURITY;
 ALTER TABLE backing ENABLE ROW LEVEL SECURITY;
+ALTER TABLE member_event ENABLE ROW LEVEL SECURITY;
+ALTER TABLE assembly_feedback ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS member_self ON member;
 CREATE POLICY member_self ON member
@@ -236,6 +277,16 @@ CREATE POLICY agenda_view_self ON agenda_view
 
 DROP POLICY IF EXISTS proxy_form_self ON proxy_form;
 CREATE POLICY proxy_form_self ON proxy_form
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS member_event_self ON member_event;
+CREATE POLICY member_event_self ON member_event
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS assembly_feedback_self ON assembly_feedback;
+CREATE POLICY assembly_feedback_self ON assembly_feedback
   USING (member_id = current_setting('app.member_id', true))
   WITH CHECK (member_id = current_setting('app.member_id', true));
 

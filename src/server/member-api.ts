@@ -477,6 +477,134 @@ export async function handleAgendaView(
   return json({agendaItemId, recorded: inserted.length > 0});
 }
 
+// Activation counters (EDI-64). We store one idempotent row per
+// (member, kind, assembly): no IP, device id, referrer or re-open timestamp.
+// Anonymous visitors are never counted.
+const memberEventKinds = new Set(['home_visit', 'assembly_open', 'guide_print']);
+
+export async function handleMemberEvent(
+  request: Request,
+  getDb: () => Promise<Database> = getDatabase,
+) {
+  const db = await getDb();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const body = await readJson(request);
+  if (!body) return fail('Cererea nu este validă.');
+  const kind = typeof body.kind === 'string' ? body.kind : '';
+  if (!memberEventKinds.has(kind)) return fail('Tip de eveniment necunoscut.');
+
+  const rawAssemblyId = typeof body.assemblyId === 'string' ? body.assemblyId.trim() : '';
+  let assemblyId: string | null = null;
+  if (kind !== 'home_visit') {
+    if (!rawAssemblyId) return fail('Lipsește adunarea.');
+    const assembly = await db.query<{id: string}>(`
+      SELECT id FROM assembly WHERE id = $1 AND status <> 'cancelled' LIMIT 1
+    `, [rawAssemblyId]);
+    if (assembly.length === 0) return fail('Adunarea nu există.', 404);
+    assemblyId = rawAssemblyId;
+  }
+
+  const inserted = await db.query<{id: string}>(`
+    INSERT INTO member_event (id, member_id, assembly_id, kind, occurred_at)
+    VALUES ($1, $2, $3, $4, now())
+    ON CONFLICT (member_id, kind, (COALESCE(assembly_id, ''))) DO NOTHING
+    RETURNING id
+  `, [`evt_${randomUUID()}`, member.id, assemblyId, kind]);
+
+  return json({kind, assemblyId, recorded: inserted.length > 0});
+}
+
+const feedbackBlockers = new Set([
+  'niciunul',
+  'timp',
+  'agenda',
+  'autentificare',
+  'procura',
+  'notificari',
+  'altceva',
+]);
+
+function feedbackText(value: unknown, max: number) {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, max) : null;
+}
+
+// One feedback row per member and assembly; posting again updates it. This is
+// private to the member and the admin team, never part of the public report.
+export async function handleAssemblyFeedback(
+  request: Request,
+  getDb: () => Promise<Database> = getDatabase,
+) {
+  const db = await getDb();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const body = await readJson(request);
+  if (!body) return fail('Cererea nu este validă.');
+  const assemblyId = typeof body.assemblyId === 'string' ? body.assemblyId.trim() : '';
+  if (!assemblyId) return fail('Lipsește adunarea.');
+
+  const assembly = await db.query<{id: string; status: string}>(`
+    SELECT id, status FROM assembly WHERE id = $1 LIMIT 1
+  `, [assemblyId]);
+  if (assembly.length === 0) return fail('Adunarea nu există.', 404);
+  if (assembly[0]?.status !== 'past' && assembly[0]?.status !== 'today') {
+    return fail('Feedbackul se trimite după adunare.');
+  }
+
+  const rating = typeof body.rating === 'number' ? Math.trunc(body.rating) : 0;
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    return fail('Alege o notă de la 1 la 5.');
+  }
+
+  const blocker = typeof body.blocker === 'string' ? body.blocker : 'niciunul';
+  if (!feedbackBlockers.has(blocker)) return fail('Alege ce te-a blocat sau „Nimic”.');
+
+  const existing = await db.query<{id: string}>(`
+    SELECT id FROM assembly_feedback WHERE member_id = $1 AND assembly_id = $2 LIMIT 1
+  `, [member.id, assemblyId]);
+
+  const values = [
+    rating,
+    feedbackText(body.helped, 1000),
+    blocker,
+    feedbackText(body.blocked, 1000),
+    feedbackText(body.comment, 2000),
+    body.shareName === true,
+  ] as const;
+
+  if (existing[0]) {
+    await db.query(`
+      UPDATE assembly_feedback
+      SET rating = $2, helped = $3, blocker = $4, blocked = $5, comment = $6,
+          share_name = $7, updated_at = now()
+      WHERE id = $1
+    `, [existing[0].id, ...values]);
+  } else {
+    await db.query(`
+      INSERT INTO assembly_feedback
+        (id, assembly_id, member_id, rating, helped, blocker, blocked, comment, share_name, submitted_at, updated_at)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now())
+    `, [`fb_${randomUUID()}`, assemblyId, member.id, ...values]);
+  }
+
+  return json({
+    created: !existing[0],
+    feedback: {
+      assemblyId,
+      rating,
+      helped: values[1],
+      blocker,
+      blocked: values[3],
+      comment: values[4],
+      shareName: values[5],
+    },
+  });
+}
+
 async function getProxy(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
@@ -805,12 +933,14 @@ export type DeletedAccountSummary = {
   proxyForms: number;
   sessions: number;
   questions: number;
+  feedback: number;
+  events: number;
 };
 
 // One statement keeps the cascade atomic: deleting the member row removes
-// memberships, intentions, backings, proxy forms, sessions and question logs
-// through ON DELETE CASCADE, and nulls proposal.proposer_id. Counts are read
-// from the same pre-delete snapshot.
+// memberships, intentions, backings, proxy forms, sessions, question logs,
+// activation events and feedback through ON DELETE CASCADE, and nulls
+// proposal.proposer_id. Counts are read from the same pre-delete snapshot.
 export async function deleteMemberAccount(db: Database, memberId: string): Promise<DeletedAccountSummary> {
   const rows = await db.query<{
     member: number;
@@ -820,6 +950,8 @@ export async function deleteMemberAccount(db: Database, memberId: string): Promi
     proxy_forms: number;
     sessions: number;
     questions: number;
+    feedback: number;
+    events: number;
   }>(`
     WITH counts AS (
       SELECT
@@ -828,7 +960,9 @@ export async function deleteMemberAccount(db: Database, memberId: string): Promi
         (SELECT count(*)::int FROM backing WHERE member_id = $1) AS backings,
         (SELECT count(*)::int FROM proxy_form WHERE member_id = $1) AS proxy_forms,
         (SELECT count(*)::int FROM member_session WHERE member_id = $1) AS sessions,
-        (SELECT count(*)::int FROM question_log WHERE member_id = $1) AS questions
+        (SELECT count(*)::int FROM question_log WHERE member_id = $1) AS questions,
+        (SELECT count(*)::int FROM assembly_feedback WHERE member_id = $1) AS feedback,
+        (SELECT count(*)::int FROM member_event WHERE member_id = $1) AS events
     ), removed AS (
       DELETE FROM member WHERE id = $1 RETURNING id
     )
@@ -844,6 +978,8 @@ export async function deleteMemberAccount(db: Database, memberId: string): Promi
     proxyForms: row?.proxy_forms ?? 0,
     sessions: row?.sessions ?? 0,
     questions: row?.questions ?? 0,
+    feedback: row?.feedback ?? 0,
+    events: row?.events ?? 0,
   };
 }
 
@@ -892,6 +1028,8 @@ export const memberApiRoutes = {
   '/api/member/memberships': {GET: getMemberships, POST: saveMemberships},
   '/api/member/intention': {PUT: setIntention, DELETE: clearIntention},
   '/api/member/agenda-view': {POST: (request: Request) => handleAgendaView(request)},
+  '/api/member/event': {POST: (request: Request) => handleMemberEvent(request)},
+  '/api/member/assembly-feedback': {POST: (request: Request) => handleAssemblyFeedback(request)},
   '/api/member/proxy': {GET: getProxy, PUT: saveProxy},
   '/api/member/backing': {PUT: setBacking, DELETE: clearBacking},
   '/api/member/export': {GET: exportAccount},

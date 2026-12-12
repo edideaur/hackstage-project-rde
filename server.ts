@@ -43,6 +43,8 @@ const publicRoutes = {
   '/icons/icon-512.png': publicFile('public/icons/icon-512.png', 'image/png', 'public, max-age=86400'),
   '/icons/icon-maskable-512.png': publicFile('public/icons/icon-maskable-512.png', 'image/png', 'public, max-age=86400'),
   '/icons/apple-touch-icon.png': publicFile('public/icons/apple-touch-icon.png', 'image/png', 'public, max-age=86400'),
+  // Public pre-registration for the participation report (EDI-64).
+  '/reporting-methodology.md': publicFile('docs/reporting-methodology.md', 'text/markdown; charset=utf-8', 'public, max-age=300'),
 };
 
 const productRoutes = Object.fromEntries(
