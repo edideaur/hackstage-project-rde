@@ -148,7 +148,7 @@ export function ProxyForm({
           </HStack>
         ) : (
           <>
-            {error && <Banner status="error" title={error} />}
+            {error && <Banner status="error" title={error} role="alert" />}
 
             <TextInput
               label="Numele mandatarului tău"
@@ -157,6 +157,7 @@ export function ProxyForm({
               placeholder="Persoana în care ai încredere"
               description="Quorum nu contactează mandatarul și nu trimite procura în locul tău."
               isRequired
+              controlStyle={{minHeight: 'var(--spacing-11)'}}
             />
 
             <VStack gap={3} hAlign="start" width="100%">
@@ -178,7 +179,7 @@ export function ProxyForm({
             </VStack>
 
             {prepared && (
-              <Card padding={4} variant="muted">
+              <Card padding={4} variant="muted" role="status">
                 <VStack gap={2} hAlign="start">
                   <Text type="label" color="accent">Previzualizare formular pregătit</Text>
                   <Text weight="semibold">{society} · {holderName}</Text>

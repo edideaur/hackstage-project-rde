@@ -33,7 +33,7 @@ const statusLabels: Record<string, string> = {
 };
 
 function BackerCount({value}: {value: number}) {
-  return <Text size="2xl" weight="semibold">{value}</Text>;
+  return <Text size="2xl" weight="semibold" role="status">{value}</Text>;
 }
 
 export default function ProposalsPage() {
@@ -168,11 +168,11 @@ export default function ProposalsPage() {
       eyebrow="Propuneri ale membrilor"
       title="Idei care pot ajunge pe ordinea de zi."
       description="Poți citi propunerile fără cont. Susținerea cere cont și se afișează doar ca număr, nu ca nume. Quorum nu trimite propunerea societății în locul tău.">
-      {error && <Banner status="error" title={error} />}
-      {notice && <Banner status="success" title={notice} />}
+      {error && <Banner status="error" title={error} role="alert" />}
+      {notice && <Banner status="success" title={notice} role="status" />}
 
       {proposals === null && !error && (
-        <Text color="secondary">Se încarcă propunerile…</Text>
+        <Text color="secondary" role="status">Se încarcă propunerile…</Text>
       )}
 
       {proposals !== null && open.length === 0 && (

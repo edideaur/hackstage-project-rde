@@ -90,12 +90,12 @@ export function AskDocuments() {
           </HStack>
         )}
 
-        {error && <Banner status="error" title={error} />}
+        {error && <Banner status="error" title={error} role="alert" />}
 
         {answer && (
           answer.answered ? (
             <VStack gap={3} hAlign="start" width="100%">
-              <Banner status="success" title="Răspuns din documente" description={answer.answer} />
+              <Banner status="success" title="Răspuns din documente" description={answer.answer} role="status" />
               {answer.citations.map(citation => (
                 <Card key={`${citation.page}-${citation.quote}`} padding={4} variant="muted">
                   <VStack gap={2} hAlign="start">
@@ -116,7 +116,7 @@ export function AskDocuments() {
             </VStack>
           ) : (
             <VStack gap={2} hAlign="start" width="100%">
-              <Banner status="info" title="Documentele nu răspund" description={answer.answer} />
+              <Banner status="info" title="Documentele nu răspund" description={answer.answer} role="status" />
               {answer.suggestions.length > 0 && (
                 <VStack gap={1} hAlign="start">
                   <Text type="label" color="secondary">Poți întreba despre</Text>

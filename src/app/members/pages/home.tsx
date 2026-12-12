@@ -120,7 +120,7 @@ export default function MemberHome() {
         description="Datele despre adunări sunt demonstrative până la confirmarea convocatorului oficial. Quorum nu ține voturi și nu primește procuri."
       />
 
-      <Grid columns={{minWidth: 280, max: 2, repeat: 'fit'}} gap={5} align="start">
+      <Grid columns={{minWidth: 220, max: 2, repeat: 'fit'}} gap={5} align="start" width="100%">
         <Card padding={6}>
           <VStack gap={3} hAlign="start">
             <HStack gap={2} vAlign="center" wrap="wrap">
@@ -129,7 +129,7 @@ export default function MemberHome() {
               {nextAssembly?.isSample && <Badge label="Demonstrativ" variant="warning" />}
             </HStack>
             {isLoading ? (
-              <Text color="secondary">Se încarcă adunarea…</Text>
+              <Text color="secondary" role="status">Se încarcă adunarea…</Text>
             ) : nextAssembly ? (
               <>
                 <Text type="label" color="accent">{nextAssembly.society.name} · Adunare generală</Text>
@@ -165,7 +165,7 @@ export default function MemberHome() {
               <Badge label="Se strâng susțineri" variant="neutral" />
             </HStack>
             {isLoading ? (
-              <Text color="secondary">Se încarcă propunerea…</Text>
+              <Text color="secondary" role="status">Se încarcă propunerea…</Text>
             ) : openProposal ? (
               <>
                 <Text type="label" color="accent">{openProposal.society.name} · Propunere de membru</Text>
@@ -200,7 +200,7 @@ export default function MemberHome() {
         />
         <List hasDividers>
           {mySocieties.length === 0 && isLoading ? (
-            <ListItem label={<Text color="secondary">Se încarcă societățile…</Text>} />
+            <ListItem label={<Text color="secondary" role="status">Se încarcă societățile…</Text>} />
           ) : mySocieties.length === 0 ? (
             <ListItem
               label={<Text weight="medium">Nu ai adăugat încă o societate</Text>}

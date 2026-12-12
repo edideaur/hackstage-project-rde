@@ -82,9 +82,9 @@ export default function EarningsPage() {
           actions={<Button label="Intră în cont" href={memberPaths.join} />}
         />
       ) : isLoading ? (
-        <Text color="secondary">Se încarcă estimarea…</Text>
+        <Text color="secondary" role="status">Se încarcă estimarea…</Text>
       ) : error ? (
-        <Banner status="error" title={error} />
+        <Banner status="error" title={error} role="alert" />
       ) : earnings ? (
         <>
           <Banner
@@ -93,25 +93,25 @@ export default function EarningsPage() {
             description={earnings.note}
           />
 
-          <Grid columns={{minWidth: 220, max: 3, repeat: 'fit'}} gap={4}>
-            <Card padding={5}>
+          <Grid columns={{minWidth: 140, max: 3, repeat: 'fit'}} gap={4} width="100%">
+            <Card padding={4}>
               <VStack gap={1} hAlign="start">
                 <Text type="label" color="secondary">Total estimat</Text>
-                <Text size="3xl" weight="semibold">{formatMoney(earnings.total, earnings.currency)}</Text>
+                <Text size="xl" weight="semibold">{formatMoney(earnings.total, earnings.currency)}</Text>
                 <Text type="label" color="secondary">înainte de regularizare</Text>
               </VStack>
             </Card>
-            <Card padding={5}>
+            <Card padding={4}>
               <VStack gap={1} hAlign="start">
                 <Text type="label" color="secondary">Societăți</Text>
-                <Text size="3xl" weight="semibold">{new Set(earnings.rows.map(row => row.society)).size}</Text>
+                <Text size="xl" weight="semibold">{new Set(earnings.rows.map(row => row.society)).size}</Text>
                 <Text type="label" color="secondary">cu sume în lucru</Text>
               </VStack>
             </Card>
-            <Card padding={5}>
+            <Card padding={4}>
               <VStack gap={1} hAlign="start">
                 <Text type="label" color="secondary">Ultima actualizare</Text>
-                <Text size="lg" weight="semibold">{formatDate(earnings.asOf)}</Text>
+                <Text size="base" weight="semibold">{formatDate(earnings.asOf)}</Text>
                 <Badge label={earnings.isMock ? 'Mock' : 'Motor conectat'} variant={earnings.isMock ? 'warning' : 'success'} />
               </VStack>
             </Card>
