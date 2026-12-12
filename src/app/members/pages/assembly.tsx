@@ -386,6 +386,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                       <Text type="label" color="secondary">
                         Aceasta este o intenție privată, nu un vot oficial. Votul se exprimă prin procedura societății. Doar numerele agregate sunt vizibile.
                       </Text>
+                      <Button label="Nota de confidențialitate" size="sm" href={memberPaths.privacy} />
                     </>
                   ) : (
                     <HStack gap={2} wrap="wrap" vAlign="center">

@@ -260,6 +260,7 @@ export default function ProposalDetailPage({id}: {id: string}) {
                     {member?.name ? `Susții ca ${member.name}.` : 'Susținerea este legată de contul tău.'}
                   </Text>
                 </HStack>
+                <Button label="Cum folosim susținerea ta" size="sm" href={memberPaths.privacy} />
               </VStack>
             ) : (
               <HStack gap={2} wrap="wrap" vAlign="center">

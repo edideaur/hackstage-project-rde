@@ -10,12 +10,14 @@ import {labelsPath, privacyPath} from '../quorum/navigation';
 import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths} from './navigation';
 import AssemblyDetailPage from './pages/assembly';
 import AssembliesPage from './pages/assemblies';
+import CookiesPage from './pages/cookies';
 import EarningsPage from './pages/earnings';
 import MemberHome from './pages/home';
 import JoinPage from './pages/join';
 import MemberNotFound from './pages/not-found';
 import NotificationsPage from './pages/notifications';
 import PrivacyPage from './pages/privacy';
+import PrivacyEnPage from './pages/privacy-en';
 import ProposalDetailPage from './pages/proposal';
 import ProposalsPage from './pages/proposals';
 import ReportPage from './pages/report';
@@ -35,6 +37,8 @@ const titles: Record<string, string> = {
   report: 'Participare',
   join: 'Intră în cont',
   privacy: 'Confidențialitate',
+  privacyEn: 'Privacy notice (EN)',
+  cookies: 'Cookie-uri',
   push: 'Notificări pe telefon',
   notifications: 'Notificări',
   notFound: 'Pagina nu există',
@@ -91,6 +95,12 @@ function MembersShell({pathname}: {pathname: string}) {
       break;
     case 'privacy':
       page = <PrivacyPage />;
+      break;
+    case 'privacyEn':
+      page = <PrivacyEnPage />;
+      break;
+    case 'cookies':
+      page = <CookiesPage />;
       break;
     case 'push':
       page = <PushSettingsPage />;

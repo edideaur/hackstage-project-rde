@@ -5,6 +5,7 @@ import {FileInput} from '@astryxdesign/core/FileInput';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {useState} from 'react';
+import {memberPaths} from './navigation';
 import {useMemberSession} from './session';
 
 // Membership verification status and proof upload for one society (EDI-48).
@@ -120,6 +121,7 @@ export function MembershipStatus({societyId, societyName}: {societyId: string; s
             Acoperă datele care nu țin de apartenență (de exemplu IBAN-ul). Fișierul este văzut doar de echipa Quorum,
             nu este public și se șterge la 30 de zile după verificare.
           </Text>
+          <Button label="Cum folosim dovada" size="sm" href={memberPaths.privacy} />
           <Button
             label={isBusy ? 'Se trimite…' : 'Trimite dovada'}
             variant="primary"

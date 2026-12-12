@@ -167,7 +167,8 @@ export default function ProposalsPage() {
     <MemberPage
       eyebrow="Propuneri ale membrilor"
       title="Idei care pot ajunge pe ordinea de zi."
-      description="Poți citi propunerile fără cont. Susținerea cere cont și se afișează doar ca număr, nu ca nume. Quorum nu trimite propunerea societății în locul tău.">
+      description="Poți citi propunerile fără cont. Susținerea cere cont și se afișează doar ca număr, nu ca nume. Quorum nu trimite propunerea societății în locul tău."
+      actions={<Button label="Nota de confidențialitate" size="sm" href={memberPaths.privacy} />}>
       {error && <Banner status="error" title={error} role="alert" />}
       {notice && <Banner status="success" title={notice} role="status" />}
 
