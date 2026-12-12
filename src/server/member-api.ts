@@ -9,6 +9,7 @@ const noStore = {'Cache-Control': 'no-store'};
 // Bump this whenever the privacy notice changes in a way that needs fresh consent.
 export const consentVersion = 'privacy-2026-12-12';
 export const deleteConfirmation = 'ȘTERGE';
+export const deleteConfirmations = ['ȘTERGE', 'DELETE', 'TÖRLÉS'];
 
 type MemberRow = {
   id: string;
@@ -58,6 +59,102 @@ function json(data: unknown, status = 200, headers: Record<string, string> = {})
 
 function fail(message: string, status = 400) {
   return json({message}, status);
+}
+
+type MemberLanguage = 'ro' | 'en' | 'hu';
+
+const memberLanguages: MemberLanguage[] = ['ro', 'en', 'hu'];
+
+type MemberErrorCode =
+  | 'session_required'
+  | 'invalid_request'
+  | 'consent_required'
+  | 'name_required'
+  | 'unknown_society'
+  | 'too_many_societies'
+  | 'agenda_item_missing'
+  | 'agenda_item_not_found'
+  | 'agenda_item_not_published'
+  | 'choice_required'
+  | 'invalid_language';
+
+const memberErrorCopy: Record<MemberErrorCode, Record<MemberLanguage, string>> = {
+  session_required: {
+    ro: 'Trebuie să intri în cont.',
+    en: 'You need to sign in.',
+    hu: 'Be kell jelentkezned.',
+  },
+  invalid_request: {
+    ro: 'Cererea nu este validă.',
+    en: 'The request is not valid.',
+    hu: 'A kérés érvénytelen.',
+  },
+  consent_required: {
+    ro: 'Ai nevoie de acordul pentru a stoca datele contului.',
+    en: 'We need your consent to store the account data.',
+    hu: 'A fiókadatok tárolásához hozzájárulásra van szükség.',
+  },
+  name_required: {
+    ro: 'Spune-ne cum vrei să apari în cont.',
+    en: 'Tell us how you want to appear in your account.',
+    hu: 'Mondd el, hogyan szeretnél megjelenni a fiókodban.',
+  },
+  unknown_society: {
+    ro: 'Societate necunoscută.',
+    en: 'Unknown society.',
+    hu: 'Ismeretlen szervezet.',
+  },
+  too_many_societies: {
+    ro: 'Prea multe societăți.',
+    en: 'Too many societies.',
+    hu: 'Túl sok szervezet.',
+  },
+  agenda_item_missing: {
+    ro: 'Lipsește punctul de agendă.',
+    en: 'The agenda item is missing.',
+    hu: 'Hiányzik a napirendi pont.',
+  },
+  agenda_item_not_found: {
+    ro: 'Punctul de agendă nu există.',
+    en: 'The agenda item does not exist.',
+    hu: 'A napirendi pont nem létezik.',
+  },
+  agenda_item_not_published: {
+    ro: 'Punctul de agendă nu este publicat.',
+    en: 'The agenda item is not published.',
+    hu: 'A napirendi pont nincs közzétéve.',
+  },
+  choice_required: {
+    ro: 'Alege pentru, împotrivă sau abținere.',
+    en: 'Choose for, against or abstain.',
+    hu: 'Válassz: mellette, ellene vagy tartózkodás.',
+  },
+  invalid_language: {
+    ro: 'Limba aleasă nu este disponibilă.',
+    en: 'The chosen language is not available.',
+    hu: 'A választott nyelv nem elérhető.',
+  },
+};
+
+/** `?lang=` wins over Accept-Language; anything unknown falls back to Romanian. */
+function requestLanguage(request: Request): MemberLanguage {
+  const explicit = new URL(request.url).searchParams.get('lang')?.slice(0, 2).toLowerCase();
+  const fromHeader = request.headers.get('accept-language')?.slice(0, 2).toLowerCase();
+  const candidate = explicit ?? fromHeader;
+  return memberLanguages.includes(candidate as MemberLanguage)
+    ? candidate as MemberLanguage
+    : 'ro';
+}
+
+/** Stable code plus a message in the caller's language. Existing tests without
+ * an Accept-Language header still receive the Romanian text. */
+function failCode(request: Request, code: MemberErrorCode, status = 400) {
+  const language = requestLanguage(request);
+  return json({message: memberErrorCopy[code][language], code}, status);
+}
+
+function unauthorized(request: Request) {
+  return failCode(request, 'session_required', 401);
 }
 
 async function readJson(request: Request): Promise<Record<string, unknown> | null> {
@@ -247,39 +344,45 @@ async function startSession(request: Request) {
 export async function startSessionWithDatabase(db: Database, request: Request) {
   const existing = await memberSession(db, request);
   const body = await readJson(request);
-  if (!body) return fail('Cererea nu este validă.');
+  if (!body) return failCode(request, 'invalid_request');
   if (body.consent !== true) {
-    return fail('Ai nevoie de acordul pentru a stoca datele contului.');
+    return failCode(request, 'consent_required');
   }
 
   const rawName = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
-  if (rawName.length < 2) return fail('Spune-ne cum vrei să apari în cont.');
+  if (rawName.length < 2) return failCode(request, 'name_required');
 
   const ids = Array.isArray(body.societies)
     ? [...new Set(body.societies.filter((value): value is string => typeof value === 'string'))]
     : [];
   const known = await db.query<{id: string}>(`SELECT id FROM society`);
   const knownIds = new Set(known.map(row => row.id));
-  if (ids.some(id => !knownIds.has(id))) return fail('Societate necunoscută.');
+  if (ids.some(id => !knownIds.has(id))) return failCode(request, 'unknown_society');
 
   const numbers = body.memberNumbers && typeof body.memberNumbers === 'object'
     ? body.memberNumbers as Record<string, unknown>
     : {};
+  const requestedLanguage = memberLanguages.includes(body.language as MemberLanguage)
+    ? body.language as MemberLanguage
+    : undefined;
 
   let member: MemberRow;
   let isNew = false;
 
   if (existing) {
+    const language = requestedLanguage ?? existing.language;
     await db.query(`
       UPDATE member
       SET name = $2,
+          language = $4,
           consent_at = COALESCE(consent_at, now()),
           consent_version = COALESCE(consent_version, $3)
       WHERE id = $1
-    `, [existing.id, rawName, consentVersion]);
+    `, [existing.id, rawName, consentVersion, language]);
     member = {
       ...existing,
       name: rawName,
+      language,
       consent_at: existing.consent_at ?? new Date().toISOString(),
       consent_version: existing.consent_version ?? consentVersion,
     };
@@ -289,15 +392,15 @@ export async function startSessionWithDatabase(db: Database, request: Request) {
       id: `mem_${randomUUID()}`,
       phone: null,
       name: rawName,
-      language: 'ro',
+      language: requestedLanguage ?? 'ro',
       consent_at: new Date().toISOString(),
       consent_version: consentVersion,
       created_at: new Date().toISOString(),
     };
     await db.query(`
       INSERT INTO member (id, phone, name, language, consent_at, consent_version)
-      VALUES ($1, NULL, $2, 'ro', now(), $3)
-    `, [member.id, member.name, consentVersion]);
+      VALUES ($1, NULL, $2, $3, now(), $4)
+    `, [member.id, member.name, member.language, consentVersion]);
   }
 
   if (ids.length > 0) {
@@ -332,10 +435,24 @@ async function signOut(request: Request) {
   return json({ok: true}, 200, {'Set-Cookie': sessionCookieHeader('', 0)});
 }
 
+async function updateLanguage(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return unauthorized(request);
+
+  const body = await readJson(request);
+  const language = body?.language;
+  if (!memberLanguages.includes(language as MemberLanguage)) {
+    return failCode(request, 'invalid_language');
+  }
+  await db.query('UPDATE member SET language = $2 WHERE id = $1', [member.id, language]);
+  return json({ok: true, language});
+}
+
 async function getMemberships(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
   const {memberships} = await sessionPayload(db, member);
   return json({memberships});
 }
@@ -343,16 +460,16 @@ async function getMemberships(request: Request) {
 async function saveMemberships(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const body = await readJson(request);
   if (!body || !Array.isArray(body.societies)) return fail('Alege cel puțin o societate.');
   const ids = [...new Set(body.societies.filter((value): value is string => typeof value === 'string'))];
-  if (ids.length > 3) return fail('Prea multe societăți.');
+  if (ids.length > 3) return failCode(request, 'too_many_societies');
 
   const known = await db.query<{id: string}>(`SELECT id FROM society`);
   const knownIds = new Set(known.map(row => row.id));
-  if (ids.some(id => !knownIds.has(id))) return fail('Societate necunoscută.');
+  if (ids.some(id => !knownIds.has(id))) return failCode(request, 'unknown_society');
 
   const numbers = body.memberNumbers && typeof body.memberNumbers === 'object'
     ? body.memberNumbers as Record<string, unknown>
@@ -391,20 +508,20 @@ async function intentionCounts(db: Database, agendaItemId: string) {
 async function setIntention(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const body = await readJson(request);
-  if (!body) return fail('Cererea nu este validă.');
+  if (!body) return failCode(request, 'invalid_request');
   const agendaItemId = typeof body.agendaItemId === 'string' ? body.agendaItemId : '';
   const choice = body.choice;
   if (!agendaItemId || (choice !== 'for' && choice !== 'against' && choice !== 'abstain')) {
-    return fail('Alege pentru, împotrivă sau abținere.');
+    return failCode(request, 'choice_required');
   }
 
   const item = await db.query<{id: string}>(`
     SELECT id FROM agenda_item WHERE id = $1 AND status = 'approved' LIMIT 1
   `, [agendaItemId]);
-  if (item.length === 0) return fail('Punctul de agendă nu există.', 404);
+  if (item.length === 0) return failCode(request, 'agenda_item_not_found', 404);
 
   await db.query(`
     INSERT INTO vote_intention (member_id, agenda_item_id, choice, updated_at)
@@ -423,10 +540,10 @@ async function setIntention(request: Request) {
 async function clearIntention(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const agendaItemId = new URL(request.url).searchParams.get('agendaItemId') ?? '';
-  if (!agendaItemId) return fail('Lipsește punctul de agendă.');
+  if (!agendaItemId) return failCode(request, 'agenda_item_missing');
 
   await db.query('DELETE FROM vote_intention WHERE member_id = $1 AND agenda_item_id = $2', [
     member.id,
@@ -449,12 +566,12 @@ export async function handleAgendaView(
 ) {
   const db = await getDb();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const body = await readJson(request);
-  if (!body) return fail('Cererea nu este validă.');
+  if (!body) return failCode(request, 'invalid_request');
   const agendaItemId = typeof body.agendaItemId === 'string' ? body.agendaItemId.trim() : '';
-  if (!agendaItemId) return fail('Lipsește punctul de agendă.');
+  if (!agendaItemId) return failCode(request, 'agenda_item_missing');
 
   // A view only counts for a published assembly: the item is approved and the
   // assembly was not cancelled. Next year's draft agenda stays out of the report.
@@ -465,7 +582,7 @@ export async function handleAgendaView(
     WHERE ai.id = $1 AND ai.status = 'approved' AND a.status <> 'cancelled'
     LIMIT 1
   `, [agendaItemId]);
-  if (item.length === 0) return fail('Punctul de agendă nu este publicat.', 404);
+  if (item.length === 0) return failCode(request, 'agenda_item_not_published', 404);
 
   const inserted = await db.query<{agenda_item_id: string}>(`
     INSERT INTO agenda_view (member_id, agenda_item_id, viewed_at)
@@ -480,7 +597,7 @@ export async function handleAgendaView(
 async function getProxy(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
   const assemblyId = new URL(request.url).searchParams.get('assemblyId') ?? '';
   if (!assemblyId) return fail('Lipsește adunarea.');
 
@@ -501,10 +618,10 @@ async function getProxy(request: Request) {
 async function saveProxy(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const body = await readJson(request);
-  if (!body) return fail('Cererea nu este validă.');
+  if (!body) return failCode(request, 'invalid_request');
   const assemblyId = typeof body.assemblyId === 'string' ? body.assemblyId : '';
   const holderName = typeof body.holderName === 'string' ? body.holderName.trim().slice(0, 100) : '';
   if (!assemblyId) return fail('Lipsește adunarea.');
@@ -561,10 +678,10 @@ async function backingCount(db: Database, proposalId: string) {
 async function setBacking(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const body = await readJson(request);
-  if (!body) return fail('Cererea nu este validă.');
+  if (!body) return failCode(request, 'invalid_request');
   const proposalId = typeof body.proposalId === 'string' ? body.proposalId : '';
   if (!proposalId) return fail('Lipsește propunerea.');
   const named = body.named === true;
@@ -592,7 +709,7 @@ async function setBacking(request: Request) {
 async function clearBacking(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const proposalId = new URL(request.url).searchParams.get('proposalId') ?? '';
   if (!proposalId) return fail('Lipsește propunerea.');
@@ -850,7 +967,7 @@ export async function deleteMemberAccount(db: Database, memberId: string): Promi
 async function exportAccount(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const payload = await buildMemberExport(db, member);
   await auditMemberEvent(db, 'member.data.export', member.id, {
@@ -867,12 +984,19 @@ async function exportAccount(request: Request) {
 async function deleteAccount(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
-  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  if (!member) return unauthorized(request);
 
   const body = await readJson(request);
   const confirm = typeof body?.confirm === 'string' ? body.confirm.trim().toUpperCase() : '';
-  if (confirm !== deleteConfirmation) {
-    return fail(`Scrie ${deleteConfirmation} pentru a confirma ștergerea.`);
+  if (!deleteConfirmations.includes(confirm)) {
+    const language = requestLanguage(request);
+    const word = language === 'en' ? 'DELETE' : language === 'hu' ? 'TÖRLÉS' : 'ȘTERGE';
+    const template = language === 'en'
+      ? `Type ${word} to confirm deletion.`
+      : language === 'hu'
+        ? `A törlés megerősítéséhez írd be: ${word}.`
+        : `Scrie ${word} pentru a confirma ștergerea.`;
+    return json({message: template, code: 'delete_confirmation'}, 400);
   }
 
   await deleteProofFilesFor(db, member.id);
@@ -889,6 +1013,7 @@ export const memberApiRoutes = {
   '/api/societies': {GET: listSocieties},
   '/api/member/session': {GET: getSession, POST: startSession},
   '/api/member/logout': {POST: signOut},
+  '/api/member/language': {POST: updateLanguage},
   '/api/member/memberships': {GET: getMemberships, POST: saveMemberships},
   '/api/member/intention': {PUT: setIntention, DELETE: clearIntention},
   '/api/member/agenda-view': {POST: (request: Request) => handleAgendaView(request)},

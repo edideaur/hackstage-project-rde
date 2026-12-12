@@ -5,6 +5,9 @@ import {FileInput} from '@astryxdesign/core/FileInput';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {useState} from 'react';
+import {ApiError} from '../i18n/api-error';
+import type {MessageKey} from '../i18n/messages/ro';
+import {useCopy} from '../i18n/provider';
 import {useMemberSession} from './session';
 
 // Membership verification status and proof upload for one society (EDI-48).
@@ -12,18 +15,15 @@ import {useMemberSession} from './session';
 
 const maxBytes = 5 * 1024 * 1024;
 
-export const membershipBadge: Record<string, {label: string; variant: 'success' | 'warning' | 'error' | 'neutral'}> = {
-  verified: {label: 'Verificat', variant: 'success'},
-  pending: {label: 'În verificare', variant: 'warning'},
-  rejected: {label: 'Respins', variant: 'error'},
-  claimed: {label: 'Declarat', variant: 'neutral'},
+const membershipBadgeKeys: Record<string, {label: MessageKey; variant: 'success' | 'warning' | 'error' | 'neutral'}> = {
+  verified: {label: 'membership.badgeVerified', variant: 'success'},
+  pending: {label: 'membership.pending', variant: 'warning'},
+  rejected: {label: 'membership.badgeRejected', variant: 'error'},
+  claimed: {label: 'membership.badgeClaimed', variant: 'neutral'},
 };
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('ro-RO', {day: 'numeric', month: 'long', year: 'numeric'}).format(new Date(value));
-}
-
 export function MembershipStatus({societyId, societyName}: {societyId: string; societyName: string}) {
+  const copy = useCopy();
   const {memberships, refresh} = useMemberSession();
   const membership = memberships.find(item => item.societyId === societyId);
   const [file, setFile] = useState<File | null>(null);
@@ -31,17 +31,17 @@ export function MembershipStatus({societyId, societyName}: {societyId: string; s
   const [isBusy, setIsBusy] = useState(false);
 
   if (!membership) {
-    return <Badge label="Neconectată" variant="neutral" />;
+    return <Badge label={copy.t('membership.unlinked')} variant="neutral" />;
   }
 
-  const badge = membershipBadge[membership.status] ?? membershipBadge.claimed;
+  const badge = membershipBadgeKeys[membership.status] ?? membershipBadgeKeys.claimed;
   const canUpload = membership.status !== 'verified';
 
   async function upload() {
     if (!file) return;
     setError('');
     if (file.size > maxBytes) {
-      setError('Fișierul depășește 5 MB. Redu dimensiunea sau fotografiază din nou la o rezoluție mai mică.');
+      setError(copy.t('membership.tooLarge'));
       return;
     }
     setIsBusy(true);
@@ -54,12 +54,12 @@ export function MembershipStatus({societyId, societyName}: {societyId: string; s
         credentials: 'same-origin',
         body: form,
       });
-      const data = await response.json().catch(() => null) as {message?: string} | null;
-      if (!response.ok) throw new Error(data?.message ?? 'Nu am putut trimite fișierul. Încearcă din nou.');
+      const data = await response.json().catch(() => null) as {message?: string; code?: string} | null;
+      if (!response.ok) throw new ApiError(data?.message ?? 'Something went wrong. Try again.', response.status, data?.code);
       setFile(null);
       await refresh();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Nu am putut trimite fișierul. Încearcă din nou.');
+      setError(copy.errorText(cause));
     } finally {
       setIsBusy(false);
     }
@@ -68,43 +68,52 @@ export function MembershipStatus({societyId, societyName}: {societyId: string; s
   return (
     <VStack gap={3} hAlign="start" width="100%">
       <HStack gap={2} vAlign="center" wrap="wrap">
-        <Badge label={badge.label} variant={badge.variant} />
-        {membership.memberNumber && <Text type="label" color="secondary">Nr. membru {membership.memberNumber}</Text>}
+        <Badge label={copy.t(badge.label)} variant={badge.variant} />
+        {membership.memberNumber && (
+          <Text type="label" color="secondary">
+            {copy.t('membership.memberNumber', {number: membership.memberNumber})}
+          </Text>
+        )}
       </HStack>
 
       {membership.status === 'verified' && (
         <Text type="label" color="secondary">
-          Apartenența la {societyName} este verificată{membership.verifiedAt ? ` din ${formatDate(membership.verifiedAt)}` : ''}.
+          {copy.t('membership.verifiedText', {
+            society: societyName,
+            date: membership.verifiedAt
+              ? copy.t('membership.verifiedDate', {date: copy.date(membership.verifiedAt)})
+              : '',
+          })}
         </Text>
       )}
 
       {membership.status === 'pending' && (
         <Text type="label" color="secondary">
-          Am primit dovada pentru {societyName}. Echipa Quorum o verifică. Până atunci o poți înlocui cu alt fișier.
+          {copy.t('membership.pendingText', {society: societyName})}
         </Text>
       )}
 
       {membership.status === 'rejected' && (
         <Banner
           status="error"
-          title="Dovada nu a fost acceptată"
+          title={copy.t('membership.rejectedTitle')}
           description={membership.rejectionReason
-            ? `${membership.rejectionReason} Încarcă mai jos un fișier nou.`
-            : 'Încarcă mai jos un fișier nou.'}
+            ? copy.t('membership.rejectedReason', {reason: membership.rejectionReason})
+            : copy.t('membership.rejectedFallback')}
         />
       )}
 
       {membership.status === 'claimed' && (
         <Text type="label" color="secondary">
-          Ai declarat că faci parte din {societyName}, dar încă nu am verificat asta.
+          {copy.t('membership.claimedText', {society: societyName})}
         </Text>
       )}
 
       {canUpload && (
         <VStack gap={2} hAlign="start" width="100%">
           <FileInput
-            label={membership.status === 'pending' ? 'Înlocuiește dovada' : 'Încarcă dovada de membru'}
-            description="Un extras sau o adeverință de la societate (PDF), ori o fotografie clară a cardului de membru (JPEG sau PNG). Trebuie să se vadă numele tău și societatea. Maximum 5 MB."
+            label={copy.t(membership.status === 'pending' ? 'membership.replaceProof' : 'membership.uploadProof')}
+            description={copy.t('membership.proofDescription')}
             accept="application/pdf,image/jpeg,image/png"
             maxSize={maxBytes}
             value={file}
@@ -116,12 +125,9 @@ export function MembershipStatus({societyId, societyName}: {societyId: string; s
             isDisabled={isBusy}
             width="100%"
           />
-          <Text type="label" color="secondary">
-            Acoperă datele care nu țin de apartenență (de exemplu IBAN-ul). Fișierul este văzut doar de echipa Quorum,
-            nu este public și se șterge la 30 de zile după verificare.
-          </Text>
+          <Text type="label" color="secondary">{copy.t('membership.proofPrivacy')}</Text>
           <Button
-            label={isBusy ? 'Se trimite…' : 'Trimite dovada'}
+            label={copy.t(isBusy ? 'membership.sendingProof' : 'membership.sendProof')}
             variant="primary"
             size="sm"
             isDisabled={!file || isBusy}

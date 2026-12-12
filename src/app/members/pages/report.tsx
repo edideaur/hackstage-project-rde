@@ -5,6 +5,7 @@ import {Grid} from '@astryxdesign/core/Grid';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
+import {type Copy, useCopy} from '../../i18n/provider';
 import {MemberPage} from '../ui';
 
 type ReportCounts = {
@@ -37,47 +38,42 @@ type ReportPayload = {
   assemblies: ReportAssembly[];
 };
 
-const countLabels: Array<{key: keyof ReportCounts; label: string}> = [
-  {key: 'informed', label: 'Membri informați'},
-  {key: 'intentions', label: 'Intenții înregistrate'},
-  {key: 'proxies', label: 'Procuri pregătite'},
-  {key: 'proposalBackers', label: 'Susțineri de propuneri'},
+const countKeys: Array<{key: keyof ReportCounts; label: 'report.informed' | 'report.intentions' | 'report.proxies' | 'report.backers'}> = [
+  {key: 'informed', label: 'report.informed'},
+  {key: 'intentions', label: 'report.intentions'},
+  {key: 'proxies', label: 'report.proxies'},
+  {key: 'proposalBackers', label: 'report.backers'},
 ];
 
-const suppressedLabel = 'prea puține date';
-
-function formatDate(value: string | null) {
-  if (!value) return 'Data nu este confirmată';
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(value));
+function statusLabel(copy: Copy, status: string) {
+  if (status === 'today') return {label: copy.t('report.statusToday'), variant: 'warning' as const};
+  if (status === 'past') return {label: copy.t('report.statusPast'), variant: 'neutral' as const};
+  return {label: copy.t('report.statusUpcoming'), variant: 'info' as const};
 }
 
-function statusLabel(status: string) {
-  if (status === 'today') return {label: 'Astăzi', variant: 'warning' as const};
-  if (status === 'past') return {label: 'Încheiată', variant: 'neutral' as const};
-  return {label: 'Urmează', variant: 'info' as const};
-}
-
-function comparisonText(assembly: ReportAssembly) {
+function comparisonText(copy: Copy, assembly: ReportAssembly) {
   const previous = assembly.previous;
-  if (!previous) {
-    return 'Comparația apare după ce adunarea anterioară a aceleiași societăți are date suficiente.';
-  }
-  const parts = countLabels.map(({key, label}) => {
+  if (!previous) return copy.t('report.comparisonNone');
+  const parts = countKeys.map(({key, label}) => {
     const current = assembly.counts[key];
     const before = previous.counts[key];
-    if (current === null || before === null) return `${label}: date insuficiente`;
+    if (current === null || before === null) return copy.t('report.comparisonInsufficient', {label: copy.t(label)});
     const difference = current - before;
-    if (difference === 0) return `${label}: la fel`;
-    return `${label}: ${difference > 0 ? '+' : ''}${difference}`;
+    if (difference === 0) return copy.t('report.comparisonSame', {label: copy.t(label)});
+    return copy.t('report.comparisonDiff', {
+      label: copy.t(label),
+      difference: `${difference > 0 ? '+' : ''}${difference}`,
+    });
   });
-  return `Față de „${previous.title}” (${formatDate(previous.date)}): ${parts.join(' · ')}.`;
+  return copy.t('report.comparisonText', {
+    title: previous.title,
+    date: copy.date(previous.date),
+    parts: parts.join(' · '),
+  });
 }
 
 function Metric({label, value}: {label: string; value: number | null}) {
+  const copy = useCopy();
   return (
     <Card padding={4} variant="muted">
       <VStack gap={0.5} hAlign="start">
@@ -86,7 +82,7 @@ function Metric({label, value}: {label: string; value: number | null}) {
           weight="semibold"
           color={value === null ? 'secondary' : 'primary'}
           hasTabularNumbers>
-          {value === null ? suppressedLabel : value}
+          {value === null ? copy.t('report.suppressed') : value}
         </Text>
         <Text type="label" color="secondary">{label}</Text>
       </VStack>
@@ -95,6 +91,7 @@ function Metric({label, value}: {label: string; value: number | null}) {
 }
 
 export default function ReportPage() {
+  const copy = useCopy();
   const [report, setReport] = useState<ReportPayload | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -104,14 +101,14 @@ export default function ReportPage() {
     fetch('/api/report', {cache: 'no-store'})
       .then(async response => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message ?? 'Raportul nu a putut fi încărcat.');
+        if (!response.ok) throw new Error(copy.t('report.loadError'));
         return data as ReportPayload;
       })
       .then(data => {
         if (active) setReport(data);
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : 'Raportul nu a putut fi încărcat.');
+        if (active) setError(cause instanceof Error ? cause.message : copy.t('report.loadError'));
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -119,110 +116,87 @@ export default function ReportPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [copy]);
 
   return (
     <MemberPage
-      eyebrow="Transparență · Participare"
-      title="Câte membre participă, fără să arătăm pe cineva."
-      description="Numere agregate pe fiecare adunare generală. Valorile sub 3 sunt ascunse, ca nicio persoană să nu poată fi recunoscută dintr-un total.">
-      <Banner
-        status="info"
-        title="Raport de prototip"
-        description="Numerele se calculează din datele existente în Quorum. Metodologia și pragurile vor fi revizuite înainte de beta."
-      />
+      eyebrow={copy.t('report.eyebrow')}
+      title={copy.t('report.title')}
+      description={copy.t('report.description')}>
+      <Banner status="info" title={copy.t('report.bannerTitle')} description={copy.t('report.bannerBody')} />
       {error && <Banner status="error" title={error} />}
 
       {isLoading ? (
-        <Text color="secondary">Se calculează numerele agregate…</Text>
+        <Text color="secondary">{copy.t('report.calculating')}</Text>
       ) : report && report.assemblies.length > 0 ? (
         <Grid columns={{minWidth: 240, max: 3, repeat: 'fit'}} gap={4} width="100%">
-          {report.assemblies.map(assembly => (
-            <VStack key={assembly.id} gap={3} hAlign="start" width="100%">
-              <Card padding={5} width="100%">
-                <VStack gap={2} hAlign="start" width="100%">
-                  <HStack gap={2} wrap="wrap" vAlign="center">
-                    <Badge label={assembly.society.name} variant="neutral" />
-                    <Badge label={statusLabel(assembly.status).label} variant={statusLabel(assembly.status).variant} />
-                    {assembly.isSample && <Badge label="Demonstrativ" variant="warning" />}
-                  </HStack>
-                  <Text size="lg" weight="semibold">{assembly.title}</Text>
-                  <Text type="label" color="secondary">
-                    {formatDate(assembly.date)} · {assembly.agendaItemCount}{' '}
-                    {assembly.agendaItemCount === 1 ? 'punct de agendă' : 'puncte de agendă'}
-                  </Text>
-                </VStack>
-              </Card>
+          {report.assemblies.map(assembly => {
+            const status = statusLabel(copy, assembly.status);
+            return (
+              <VStack key={assembly.id} gap={3} hAlign="start" width="100%">
+                <Card padding={5} width="100%">
+                  <VStack gap={2} hAlign="start" width="100%">
+                    <HStack gap={2} wrap="wrap" vAlign="center">
+                      <Badge label={assembly.society.name} variant="neutral" />
+                      <Badge label={status.label} variant={status.variant} />
+                      {assembly.isSample && <Badge label={copy.t('common.sample')} variant="warning" />}
+                    </HStack>
+                    <Text size="lg" weight="semibold">{assembly.title}</Text>
+                    <Text type="label" color="secondary">
+                      {copy.date(assembly.date, 'report.dateUnconfirmed')} · {assembly.agendaItemCount}{' '}
+                      {copy.t(assembly.agendaItemCount === 1 ? 'report.agendaItemOne' : 'report.agendaItems')}
+                    </Text>
+                  </VStack>
+                </Card>
 
-              <Grid columns={{minWidth: 150, max: 4, repeat: 'fit'}} gap={2} width="100%">
-                {countLabels.map(item => (
-                  <Metric key={item.key} label={item.label} value={assembly.counts[item.key]} />
-                ))}
-              </Grid>
+                <Grid columns={{minWidth: 150, max: 4, repeat: 'fit'}} gap={2} width="100%">
+                  {countKeys.map(item => (
+                    <Metric key={item.key} label={copy.t(item.label)} value={assembly.counts[item.key]} />
+                  ))}
+                </Grid>
 
-              <Text type="label" color="secondary">{comparisonText(assembly)}</Text>
-            </VStack>
-          ))}
+                <Text type="label" color="secondary">{comparisonText(copy, assembly)}</Text>
+              </VStack>
+            );
+          })}
         </Grid>
       ) : (
         <Card padding={6}>
-          <Text color="secondary">
-            Încă nu există adunări publice cu date de participare. Raportul apare după prima adunare.
-          </Text>
+          <Text color="secondary">{copy.t('report.empty')}</Text>
         </Card>
       )}
 
       <Card padding={6}>
         <VStack gap={4} hAlign="start" width="100%" maxWidth={720}>
-          <Text size="lg" weight="semibold">Metodologie</Text>
+          <Text size="lg" weight="semibold">{copy.t('report.methodology')}</Text>
           <VStack gap={1} hAlign="start">
-            <Text weight="medium">Membri informați</Text>
-            <Text as="p" color="secondary">
-              Membri care au deschis cel puțin 2 puncte distincte din agenda publicată a adunării.
-              Nu măsurăm timpul petrecut pe pagină și nu urmărim ce citești în afara acestor puncte.
-            </Text>
+            <Text weight="medium">{copy.t('report.methodInformed')}</Text>
+            <Text as="p" color="secondary">{copy.t('report.methodInformedBody')}</Text>
           </VStack>
           <VStack gap={1} hAlign="start">
-            <Text weight="medium">Intenții înregistrate</Text>
-            <Text as="p" color="secondary">
-              Membri care au salvat cel puțin o intenție privată pe un punct al adunării.
-              Intenția nu este un vot și nu este trimisă societății.
-            </Text>
+            <Text weight="medium">{copy.t('report.methodIntentions')}</Text>
+            <Text as="p" color="secondary">{copy.t('report.methodIntentionsBody')}</Text>
           </VStack>
           <VStack gap={1} hAlign="start">
-            <Text weight="medium">Procuri pregătite</Text>
-            <Text as="p" color="secondary">
-              Formulare de procură pregătite în Quorum pentru adunare. Quorum nu primește și nu păstrează
-              procuri semnate.
-            </Text>
+            <Text weight="medium">{copy.t('report.methodProxies')}</Text>
+            <Text as="p" color="secondary">{copy.t('report.methodProxiesBody')}</Text>
           </VStack>
           <VStack gap={1} hAlign="start">
-            <Text weight="medium">Susțineri de propuneri</Text>
-            <Text as="p" color="secondary">
-              Membri ai societății care au susținut cel puțin o propunere deschisă.
-              Susținerea este un semnal public, nu un vot oficial.
-            </Text>
+            <Text weight="medium">{copy.t('report.methodBackers')}</Text>
+            <Text as="p" color="secondary">{copy.t('report.methodBackersBody')}</Text>
           </VStack>
           <VStack gap={1} hAlign="start">
-            <Text weight="medium">Prag de 3 și comparații</Text>
-            <Text as="p" color="secondary">
-              Orice număr sub 3 apare ca „prea puține date”. Comparația se face doar cu adunarea
-              anterioară a aceleiași societăți, după ce există date suficiente pentru ambele.
-            </Text>
+            <Text weight="medium">{copy.t('report.methodThreshold')}</Text>
+            <Text as="p" color="secondary">{copy.t('report.methodThresholdBody')}</Text>
           </VStack>
           <VStack gap={1} hAlign="start">
-            <Text weight="medium">Fără date individuale</Text>
-            <Text as="p" color="secondary">
-              Raportul nu conține nume, numere de membru, intenții de vot sau date de contact.
-              Nu publicăm tabele încrucișate pe societăți care ar putea identifica o persoană.
-            </Text>
+            <Text weight="medium">{copy.t('report.methodNoIndividuals')}</Text>
+            <Text as="p" color="secondary">{copy.t('report.methodNoIndividualsBody')}</Text>
           </VStack>
         </VStack>
       </Card>
 
-      <Text type="label" color="secondary">
-        Datele se recalculează la fiecare cerere. Raportul public nu conține identificatori de membru.
-      </Text>
+      <Text type="label" color="secondary">{copy.t('report.footer')}</Text>
     </MemberPage>
   );
 }

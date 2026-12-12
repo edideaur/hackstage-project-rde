@@ -9,6 +9,9 @@ import {List, ListItem} from '@astryxdesign/core/List';
 import {Text} from '@astryxdesign/core/Text';
 import {useCallback, useEffect, useState} from 'react';
 import {proposalsPath} from '../../quorum/navigation';
+import {ApiError} from '../../i18n/api-error';
+import type {MessageKey} from '../../i18n/messages/ro';
+import {useCopy} from '../../i18n/provider';
 import {memberPaths, proposalPath} from '../navigation';
 import {useMemberSession} from '../session';
 import {ShareMenu} from '../share';
@@ -33,22 +36,15 @@ type Proposal = {
   createdAt: string;
 };
 
-const statusLabels: Record<string, string> = {
-  open: 'Se strâng susțineri',
-  closed: 'Închisă',
-  rejected: 'Respinsă',
-  draft: 'Ciornă',
+const statusKeys: Record<string, MessageKey> = {
+  open: 'proposals.statusOpen',
+  closed: 'proposals.statusClosed',
+  rejected: 'proposals.statusRejected',
+  draft: 'proposals.statusDraft',
 };
 
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(value));
-}
-
 export default function ProposalDetailPage({id}: {id: string}) {
+  const copy = useCopy();
   const {isSignedIn, member} = useMemberSession();
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -64,16 +60,16 @@ export default function ProposalDetailPage({id}: {id: string}) {
         cache: 'no-store',
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Propunerea nu a putut fi încărcată.');
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
       setProposal(data.proposal as Proposal);
       setNamed(data.proposal.myNamed === true);
       setError('');
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Propunerea nu a putut fi încărcată.');
+      setError(copy.errorText(cause));
     } finally {
       setIsLoading(false);
     }
-  }, [id]);
+  }, [copy, id]);
 
   useEffect(() => {
     void load();
@@ -91,11 +87,11 @@ export default function ProposalDetailPage({id}: {id: string}) {
         body: JSON.stringify({proposalId: id, named: namedValue}),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Susținerea nu a putut fi salvată.');
-      setNotice('Susținerea a fost înregistrată.');
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
+      setNotice(copy.t('proposal.backedNotice'));
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Susținerea nu a putut fi salvată.');
+      setError(copy.errorText(cause));
     } finally {
       setIsBusy(false);
     }
@@ -111,11 +107,11 @@ export default function ProposalDetailPage({id}: {id: string}) {
         credentials: 'same-origin',
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Susținerea nu a putut fi retrasă.');
-      setNotice('Susținerea a fost retrasă.');
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
+      setNotice(copy.t('proposal.withdrawnNotice'));
       await load();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Susținerea nu a putut fi retrasă.');
+      setError(copy.errorText(cause));
     } finally {
       setIsBusy(false);
     }
@@ -128,21 +124,25 @@ export default function ProposalDetailPage({id}: {id: string}) {
 
   if (isLoading) {
     return (
-      <MemberPage eyebrow="Propunere" title="Se încarcă propunerea…" description="">
-        <Text color="secondary" role="status">Se încarcă sursele și susținerile…</Text>
+      <MemberPage eyebrow={copy.t('proposal.loadingEyebrow')} title={copy.t('proposal.loadingTitle')} description="">
+        <Text color="secondary" role="status">{copy.t('proposal.loadingBody')}</Text>
       </MemberPage>
     );
   }
 
   if (!proposal) {
     return (
-      <MemberPage eyebrow="Propunere" title="Propunerea nu a fost găsită" backHref={proposalsPath} backLabel="Toate propunerile">
+      <MemberPage
+        eyebrow={copy.t('proposal.loadingEyebrow')}
+        title={copy.t('proposal.notFoundTitle')}
+        backHref={proposalsPath}
+        backLabel={copy.t('proposal.allProposals')}>
         <EmptyState
           headingLevel={2}
           icon="check"
-          title="Pagina nu există"
-          description={error || 'Linkul poate fi vechi sau greșit.'}
-          actions={<Button label="Vezi propunerile" href={proposalsPath} />}
+          title={copy.t('proposal.notFoundPage')}
+          description={error || copy.t('proposal.notFoundBody')}
+          actions={<Button label={copy.t('proposal.viewProposals')} href={proposalsPath} />}
         />
       </MemberPage>
     );
@@ -153,11 +153,11 @@ export default function ProposalDetailPage({id}: {id: string}) {
 
   return (
     <MemberPage
-      eyebrow={`Propunere · ${proposal.society.name}`}
+      eyebrow={copy.t('proposal.eyebrow', {society: proposal.society.name})}
       title={proposal.title}
       description={proposal.summary}
       backHref={proposalsPath}
-      backLabel="Toate propunerile"
+      backLabel={copy.t('proposal.allProposals')}
       actions={
         <ShareMenu
           kind="proposal"
@@ -167,11 +167,7 @@ export default function ProposalDetailPage({id}: {id: string}) {
         />
       }>
       {proposal.isSample && (
-        <Banner
-          status="info"
-          title="Propunere demonstrativă"
-          description="Textul și sursele sunt reale, dar propunerea nu a fost încă trimisă societății. Pragul real din statutul societății este de confirmat."
-        />
+        <Banner status="info" title={copy.t('proposal.sampleTitle')} description={copy.t('proposal.sampleBody')} />
       )}
       {error && <Banner status="error" title={error} role="alert" />}
       {notice && <Banner status="success" title={notice} role="status" />}
@@ -179,19 +175,24 @@ export default function ProposalDetailPage({id}: {id: string}) {
       <Card padding={6}>
         <VStack gap={5} hAlign="start" width="100%">
           <HStack gap={2} wrap="wrap" vAlign="center">
-            <Badge label={statusLabels[proposal.status] ?? proposal.status} variant={isOpen ? 'info' : 'neutral'} />
+            <Badge
+              label={statusKeys[proposal.status] ? copy.t(statusKeys[proposal.status]) : proposal.status}
+              variant={isOpen ? 'info' : 'neutral'}
+            />
             <Badge label={proposal.society.name} variant="neutral" />
-            {proposal.isSample && <Badge label="Demonstrativ" variant="warning" />}
-            <Text type="label" color="secondary">Propusă de {proposal.proposerName}</Text>
+            {proposal.isSample && <Badge label={copy.t('common.sample')} variant="warning" />}
+            <Text type="label" color="secondary">
+              {copy.t('proposal.proposedBy', {name: proposal.proposerName})}
+            </Text>
           </HStack>
 
           <VStack gap={2} hAlign="start">
-            <Text type="label" color="accent">De ce</Text>
+            <Text type="label" color="accent">{copy.t('proposal.why')}</Text>
             <Text as="p">{proposal.rationale}</Text>
           </VStack>
 
           <VStack gap={2} hAlign="start">
-            <Text type="label" color="accent">Surse</Text>
+            <Text type="label" color="accent">{copy.t('proposal.sources')}</Text>
             {proposal.sources.length > 0 ? (
               <HStack gap={2} wrap="wrap">
                 {proposal.sources.map(source => (
@@ -206,71 +207,75 @@ export default function ProposalDetailPage({id}: {id: string}) {
                 ))}
               </HStack>
             ) : (
-              <Text color="secondary">Sursele vor fi adăugate înainte de publicare.</Text>
+              <Text color="secondary">{copy.t('proposal.noSources')}</Text>
             )}
           </VStack>
 
           <HStack gap={6} wrap="wrap">
             <VStack gap={0} hAlign="start">
               <Text size="2xl" weight="semibold">{proposal.backers}</Text>
-              <Text type="label" color="secondary">susțineri</Text>
+              <Text type="label" color="secondary">{copy.t('proposal.backers')}</Text>
             </VStack>
             <VStack gap={0} hAlign="start">
               <Text size="2xl" weight="semibold">{proposal.threshold ?? '?'}</Text>
-              <Text type="label" color="secondary">{proposal.isSample ? 'prag demonstrativ' : 'prag statutar'}</Text>
+              <Text type="label" color="secondary">
+                {copy.t(proposal.isSample ? 'proposal.sampleThreshold' : 'proposal.statutoryThreshold')}
+              </Text>
             </VStack>
             <VStack gap={0} hAlign="start">
-              <Text size="lg" weight="semibold">{formatDate(proposal.createdAt)}</Text>
-              <Text type="label" color="secondary">publicată</Text>
+              <Text size="lg" weight="semibold">{copy.date(proposal.createdAt)}</Text>
+              <Text type="label" color="secondary">{copy.t('proposal.published')}</Text>
             </VStack>
           </HStack>
           {proposal.thresholdNote && <Text type="label" color="secondary">{proposal.thresholdNote}</Text>}
           <Text as="p" color="secondary">
             {proposal.threshold
-              ? `La ${proposal.threshold} susțineri, propunerea poate fi pregătită pentru depunere. Quorum pregătește documentele, dar nu le depune în locul tău.`
-              : 'Pragul se confirmă din statutul societății. Până atunci, susținerile arată sprijinul pentru idee, nu declanșează o procedură oficială.'}
+              ? copy.t('proposal.thresholdBody', {count: proposal.threshold})
+              : copy.t('proposal.noThresholdBody')}
           </Text>
 
           {isOpen && (
             isSignedIn ? (
               <VStack gap={3} hAlign="start" width="100%">
                 <CheckboxInput
-                  label="Vreau să apar ca susținător"
-                  description="Implicit, susținerea este anonimă. Numele apare public doar dacă bifezi."
+                  label={copy.t('proposal.namedLabel')}
+                  description={copy.t('proposal.namedDescription')}
                   value={named}
                   onChange={next => void changeNamed(next)}
                 />
                 <HStack gap={2} wrap="wrap">
                   {isBacked ? (
                     <Button
-                      label="Retrage susținerea"
+                      label={copy.t('proposal.withdraw')}
                       variant="secondary"
                       isDisabled={isBusy}
                       onClick={() => void withdraw()}
                     />
                   ) : (
                     <Button
-                      label="Susțin propunerea"
+                      label={copy.t('proposal.back')}
                       variant="primary"
                       isDisabled={isBusy}
                       onClick={() => void back(named)}
                     />
                   )}
                   <Text type="label" color="secondary">
-                    {member?.name ? `Susții ca ${member.name}.` : 'Susținerea este legată de contul tău.'}
+                    {member?.name
+                      ? copy.t('proposal.supportingAs', {name: member.name})
+                      : copy.t('proposal.supportingAccount')}
                   </Text>
                 </HStack>
               </VStack>
             ) : (
               <HStack gap={2} wrap="wrap" vAlign="center">
-                <Text color="secondary">Intră în cont ca să susții propunerea.</Text>
-                <Button label="Intră în cont" size="sm" href={memberPaths.join} />
+                <Text color="secondary">{copy.t('proposal.signInToBack')}</Text>
+                <Button label={copy.t('common.signIn')} size="sm" href={memberPaths.join} />
               </HStack>
             )
           )}
 
           <VStack gap={2} hAlign="start" width="100%">
-            <Text type="label" color="accent">Susținători care au ales să apară cu numele</Text>
+            <Text type="label" color="accent">{copy.t('proposal.namedBackers')}</Text>
             {proposal.namedBackers.length > 0 ? (
               <List hasDividers>
                 {proposal.namedBackers.map(name => (
@@ -278,13 +283,11 @@ export default function ProposalDetailPage({id}: {id: string}) {
                 ))}
               </List>
             ) : (
-              <Text color="secondary">Niciun susținător nu a ales să apară cu numele.</Text>
+              <Text color="secondary">{copy.t('proposal.noNamedBackers')}</Text>
             )}
           </VStack>
 
-          <Text type="label" color="secondary">
-            Susținerea este un semnal public, nu un vot oficial în adunarea generală. Quorum nu trimite propunerea societății în locul tău.
-          </Text>
+          <Text type="label" color="secondary">{copy.t('proposal.disclaimer')}</Text>
         </VStack>
       </Card>
     </MemberPage>

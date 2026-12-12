@@ -5,6 +5,8 @@ import {Grid} from '@astryxdesign/core/Grid';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
+import {useCopy} from '../../i18n/provider';
+import type {MessageKey} from '../../i18n/messages/ro';
 import {MembershipStatus} from '../membership-proof';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
@@ -31,14 +33,15 @@ type Society = {
   membershipStatus: string | null;
 };
 
-const rightsLabel: Record<string, string> = {
-  authors: 'Autori',
-  producers: 'Producători',
-  performers: 'Interpreți',
-  mixed: 'Mixt',
+const rightsKeys: Record<string, MessageKey> = {
+  authors: 'societies.rightsAuthors',
+  producers: 'societies.rightsProducers',
+  performers: 'societies.rightsPerformers',
+  mixed: 'societies.rightsMixed',
 };
 
 export default function SocietiesPage() {
+  const copy = useCopy();
   const {isSignedIn} = useMemberSession();
   const [societies, setSocieties] = useState<Society[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -61,20 +64,20 @@ export default function SocietiesPage() {
 
   return (
     <MemberPage
-      eyebrow="Societăți de gestiune colectivă"
-      title="Cine colectează drepturile tale și ce decide fiecare."
-      description="Trei societăți, trei tipuri de drepturi. Aici găsești documentele oficiale, fără să le traducem noi în altă lege.">
+      eyebrow={copy.t('societies.eyebrow')}
+      title={copy.t('societies.title')}
+      description={copy.t('societies.description')}>
       {isLoading ? (
-        <Text color="secondary" role="status">Se încarcă societățile…</Text>
+        <Text color="secondary" role="status">{copy.t('societies.loading')}</Text>
       ) : (
         <Grid columns={{minWidth: 220, max: 3, repeat: 'fit'}} gap={5} align="start" width="100%">
           {societies.map(society => {
             const maxMembers = society.proxyRules.maxMembersPerHolder;
             const links = [
-              {label: 'Site oficial', href: society.links.website},
-              {label: 'Statut', href: society.links.statute},
-              {label: 'Politică de repartizare', href: society.links.policy},
-              {label: 'Raport de transparență', href: society.links.transparency},
+              {label: copy.t('societies.website'), href: society.links.website},
+              {label: copy.t('societies.statute'), href: society.links.statute},
+              {label: copy.t('societies.policy'), href: society.links.policy},
+              {label: copy.t('societies.transparency'), href: society.links.transparency},
             ].filter((link): link is {label: string; href: string} => Boolean(link.href));
 
             return (
@@ -82,27 +85,30 @@ export default function SocietiesPage() {
                 <VStack gap={3} hAlign="start">
                   <HStack gap={2} vAlign="center" hAlign="between" width="100%" wrap="wrap">
                     <Text size="lg" weight="semibold">{society.name}</Text>
-                    <Badge label={rightsLabel[society.rightsType] ?? society.rightsType} variant="neutral" />
+                    <Badge
+                      label={rightsKeys[society.rightsType] ? copy.t(rightsKeys[society.rightsType]) : society.rightsType}
+                      variant="neutral"
+                    />
                   </HStack>
                   <Text color="secondary" type="label">{society.fullName}</Text>
 
                   {isSignedIn && <MembershipStatus societyId={society.id} societyName={society.name} />}
 
                   <VStack gap={1} hAlign="start">
-                    <Text type="label" color="secondary">Ce colectează</Text>
+                    <Text type="label" color="secondary">{copy.t('societies.collects')}</Text>
                     <Text as="p">{society.collects}</Text>
                   </VStack>
                   <VStack gap={1} hAlign="start">
-                    <Text type="label" color="secondary">Pe cine reprezintă</Text>
+                    <Text type="label" color="secondary">{copy.t('societies.represents')}</Text>
                     <Text as="p">{society.represents}</Text>
                   </VStack>
 
                   <VStack gap={1} hAlign="start">
-                    <Text type="label" color="secondary">Procuri</Text>
+                    <Text type="label" color="secondary">{copy.t('societies.proxies')}</Text>
                     <Text as="p">
                       {maxMembers
-                        ? `Un mandatar poate reprezenta cel mult ${maxMembers} membri.`
-                        : 'Regulile de procură se confirmă din statut.'}
+                        ? copy.t('societies.maxMembers', {count: maxMembers})
+                        : copy.t('societies.proxyRules')}
                     </Text>
                     {society.proxyRules.note && (
                       <Text type="label" color="secondary">{society.proxyRules.note}</Text>
@@ -132,21 +138,18 @@ export default function SocietiesPage() {
         <Card padding={6} variant="muted">
           <HStack gap={4} wrap="wrap" hAlign="between" vAlign="center">
             <VStack gap={1} hAlign="start">
-              <Text weight="semibold">Vrei să vezi starea apartenenței tale?</Text>
-              <Text color="secondary">Intră în cont și adaugă societățile din care faci parte.</Text>
+              <Text weight="semibold">{copy.t('societies.membershipQuestion')}</Text>
+              <Text color="secondary">{copy.t('societies.membershipBody')}</Text>
             </VStack>
-            <Button label="Intră în cont" href={memberPaths.join} />
+            <Button label={copy.t('common.signIn')} href={memberPaths.join} />
           </HStack>
         </Card>
       )}
 
       <Card padding={6} variant="muted">
         <VStack gap={2} hAlign="start">
-          <Text type="label" color="accent">De ce contează</Text>
-          <Text as="p">
-            Fiecare societate are propriul statut, propriile reguli de vot și propriul calendar.
-            Înainte să mergi la o adunare, verifică ce documente trebuie să ai la tine și cum poți fi reprezentat.
-          </Text>
+          <Text type="label" color="accent">{copy.t('societies.why')}</Text>
+          <Text as="p">{copy.t('societies.whyBody')}</Text>
         </VStack>
       </Card>
     </MemberPage>

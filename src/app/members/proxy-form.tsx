@@ -7,6 +7,9 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
+import {ApiError} from '../i18n/api-error';
+import type {MessageKey} from '../i18n/messages/ro';
+import {useCopy} from '../i18n/provider';
 import {memberPaths} from './navigation';
 import {useMemberSession} from './session';
 
@@ -29,20 +32,11 @@ type PreparedProxy = {
   preparedAt: string;
 };
 
-const choiceLabels: Record<string, string> = {
-  for: 'Pentru',
-  against: 'Împotrivă',
-  abstain: 'Abținere',
+const choiceKeys: Record<string, MessageKey> = {
+  for: 'assembly.choiceFor',
+  against: 'assembly.choiceAgainst',
+  abstain: 'assembly.choiceAbstain',
 };
-
-function formatDate(value: string | null) {
-  if (!value) return 'Neconfirmat';
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(value));
-}
 
 export function ProxyForm({
   assemblyId,
@@ -57,6 +51,7 @@ export function ProxyForm({
   proxyRules: ProxyRules;
   agenda: AgendaItem[];
 }) {
+  const copy = useCopy();
   const {isSignedIn} = useMemberSession();
   const [holderName, setHolderName] = useState('');
   const [instructions, setInstructions] = useState<Record<string, string>>(
@@ -103,10 +98,10 @@ export function ProxyForm({
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Formularul nu a putut fi pregătit.');
+      if (!response.ok) throw new ApiError(data.message, response.status, data.code);
       setPrepared(data.proxy);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Formularul nu a putut fi pregătit.');
+      setError(copy.errorText(cause));
     } finally {
       setIsSaving(false);
     }
@@ -118,50 +113,46 @@ export function ProxyForm({
         <HStack gap={2} vAlign="center">
           <Icon icon="check" size="lg" />
           <VStack gap={0.5} hAlign="start">
-            <Text size="lg" weight="semibold">Nu poți participa în persoană?</Text>
-            <Text color="secondary">Pregătește o procură pe care o semnezi și o trimiți tu mandatarului.</Text>
+            <Text size="lg" weight="semibold">{copy.t('proxy.title')}</Text>
+            <Text color="secondary">{copy.t('proxy.description')}</Text>
           </VStack>
         </HStack>
 
         <VStack gap={1} hAlign="start">
-          <Text type="label" color="accent">Regulile {society}</Text>
+          <Text type="label" color="accent">{copy.t('proxy.rules', {society})}</Text>
           <Text as="p">
             {maxMembers
-              ? `Un mandatar poate reprezenta cel mult ${maxMembers} membri.`
-              : 'Regulile de procură se confirmă din statutul societății.'}
+              ? copy.t('proxy.maxMembers', {count: maxMembers})
+              : copy.t('proxy.rulesFromStatute')}
           </Text>
           {proxyRules.note && <Text type="label" color="secondary">{proxyRules.note}</Text>}
-          <Text type="label" color="secondary">Termen procuri: {formatDate(proxyDeadline)}</Text>
+          <Text type="label" color="secondary">{copy.t('proxy.deadline', {date: copy.date(proxyDeadline)})}</Text>
           {deadlinePassed && (
-            <Banner
-              status="warning"
-              title="Termenul afișat a trecut"
-              description="Verifică convocatorul oficial înainte să trimiți procura. Societatea poate avea alt termen."
-            />
+            <Banner status="warning" title={copy.t('proxy.deadlinePassedTitle')} description={copy.t('proxy.deadlinePassedBody')} />
           )}
         </VStack>
 
         {!isSignedIn ? (
           <HStack gap={2} wrap="wrap" vAlign="center">
-            <Text color="secondary">Intră în cont ca să pregătești formularul.</Text>
-            <Button label="Intră în cont" size="sm" href={memberPaths.join} />
+            <Text color="secondary">{copy.t('proxy.signIn')}</Text>
+            <Button label={copy.t('common.signIn')} size="sm" href={memberPaths.join} />
           </HStack>
         ) : (
           <>
             {error && <Banner status="error" title={error} role="alert" />}
 
             <TextInput
-              label="Numele mandatarului tău"
+              label={copy.t('proxy.holderLabel')}
               value={holderName}
               onChange={setHolderName}
-              placeholder="Persoana în care ai încredere"
-              description="Quorum nu contactează mandatarul și nu trimite procura în locul tău."
+              placeholder={copy.t('proxy.holderPlaceholder')}
+              description={copy.t('proxy.holderDescription')}
               isRequired
               controlStyle={{minHeight: 'var(--spacing-11)'}}
             />
 
             <VStack gap={3} hAlign="start" width="100%">
-              <Text type="label" color="accent">Instrucțiunile tale pentru fiecare punct</Text>
+              <Text type="label" color="accent">{copy.t('proxy.instructions')}</Text>
               {agenda.map(item => (
                 <Selector
                   key={item.id}
@@ -169,10 +160,10 @@ export function ProxyForm({
                   value={instructions[item.id] ?? 'none'}
                   onChange={value => setInstructions({...instructions, [item.id]: value ?? 'none'})}
                   options={[
-                    {value: 'for', label: 'Pentru'},
-                    {value: 'against', label: 'Împotrivă'},
-                    {value: 'abstain', label: 'Abținere'},
-                    {value: 'none', label: 'Fără instrucțiune'},
+                    {value: 'for', label: copy.t('assembly.choiceFor')},
+                    {value: 'against', label: copy.t('assembly.choiceAgainst')},
+                    {value: 'abstain', label: copy.t('assembly.choiceAbstain')},
+                    {value: 'none', label: copy.t('proxy.none')},
                   ]}
                 />
               ))}
@@ -181,14 +172,20 @@ export function ProxyForm({
             {prepared && (
               <Card padding={4} variant="muted" role="status">
                 <VStack gap={2} hAlign="start">
-                  <Text type="label" color="accent">Previzualizare formular pregătit</Text>
+                  <Text type="label" color="accent">{copy.t('proxy.preview')}</Text>
                   <Text weight="semibold">{society} · {holderName}</Text>
                   <Text type="label" color="secondary">
-                    Pregătit la {formatDate(prepared.preparedAt)}. Quorum a înregistrat doar că ai pregătit formularul.
+                    {copy.t('proxy.preparedAt', {date: copy.date(prepared.preparedAt)})}
                   </Text>
                   {agenda.map(item => (
                     <Text key={item.id} color="secondary">
-                      {item.order}. {item.title} — {choiceLabels[instructions[item.id]] ?? 'fără instrucțiune'}
+                      {copy.t('proxy.itemLine', {
+                        order: item.order,
+                        title: item.title,
+                        choice: choiceKeys[instructions[item.id]]
+                          ? copy.t(choiceKeys[instructions[item.id]])
+                          : copy.t('proxy.noInstruction'),
+                      })}
                     </Text>
                   ))}
                 </VStack>
@@ -197,17 +194,18 @@ export function ProxyForm({
 
             <HStack gap={2} wrap="wrap" vAlign="center">
               <Button
-                label={isSaving ? 'Se pregătește…' : prepared ? 'Actualizează formularul' : 'Pregătește formularul'}
+                label={copy.t(isSaving
+                  ? 'proxy.saving'
+                  : prepared
+                    ? 'proxy.update'
+                    : 'proxy.save')}
                 variant="primary"
                 isDisabled={isSaving || holderName.trim().length < 2}
                 onClick={() => void save()}
               />
             </HStack>
 
-            <Text type="label" color="secondary">
-              Pașii tăi: pregătește formularul, printează-l, semnează-l și trimite-l mandatarului până la termen.
-              Quorum nu primește procura semnată și nu o trimite societății.
-            </Text>
+            <Text type="label" color="secondary">{copy.t('proxy.steps')}</Text>
           </>
         )}
       </VStack>

@@ -8,6 +8,8 @@ import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
 import {privacyPath} from '../../quorum/navigation';
+import {useCopy} from '../../i18n/provider';
+import type {MessageKey} from '../../i18n/messages/ro';
 import {memberPaths} from '../navigation';
 import {ApiError, useMemberSession} from '../session';
 import {MemberPage} from '../ui';
@@ -22,28 +24,12 @@ type Preferences = {
   categories: Record<Category, boolean>;
 };
 
-const categories: Array<{id: Category; label: string; description: string}> = [
-  {
-    id: 'assembly_announced',
-    label: 'Adunare generală anunțată',
-    description: 'Un mesaj când societatea ta anunță o adunare nouă.',
-  },
-  {
-    id: 'proxy_deadline',
-    label: 'Termenul pentru procură',
-    description: 'Memento cu 7, 3 și 1 zi înainte de termen, dacă nu ai pregătit deja o procură.',
-  },
-  {
-    id: 'proposal_deadline',
-    label: 'Termenul pentru propuneri',
-    description: 'Un memento când se apropie termenul de depunere a propunerilor.',
-  },
-  {
-    id: 'summary_published',
-    label: 'Rezumate noi publicate',
-    description: 'Un mesaj când sunt publicate rezumatele verificate ale agendei.',
-  },
-];
+const categoryKeys: Record<Category, {label: MessageKey; description: MessageKey}> = {
+  assembly_announced: {label: 'notifications.catAssembly', description: 'notifications.catAssemblyBody'},
+  proxy_deadline: {label: 'notifications.catProxy', description: 'notifications.catProxyBody'},
+  proposal_deadline: {label: 'notifications.catProposal', description: 'notifications.catProposalBody'},
+  summary_published: {label: 'notifications.catSummary', description: 'notifications.catSummaryBody'},
+};
 
 const emptyCategories: Record<Category, boolean> = {
   assembly_announced: false,
@@ -58,14 +44,15 @@ async function request<T>(init?: RequestInit): Promise<T> {
     credentials: 'same-origin',
     headers: init?.body ? {'Content-Type': 'application/json'} : undefined,
   });
-  const data = await response.json().catch(() => null) as (T & {message?: string}) | null;
+  const data = await response.json().catch(() => null) as (T & {message?: string; code?: string}) | null;
   if (!response.ok) {
-    throw new ApiError(data?.message ?? 'Ceva nu a funcționat. Încearcă din nou.', response.status);
+    throw new ApiError(data?.message ?? 'Something went wrong. Try again.', response.status, data?.code);
   }
   return data as T;
 }
 
 export default function NotificationsPage() {
+  const copy = useCopy();
   const {isSignedIn, isLoading} = useMemberSession();
   const [prefs, setPrefs] = useState<Preferences | null>(null);
   const [email, setEmail] = useState('');
@@ -90,12 +77,12 @@ export default function NotificationsPage() {
         if (active) apply(next);
       })
       .catch(cause => {
-        if (active) setError(cause instanceof Error ? cause.message : 'Nu am putut încărca preferințele.');
+        if (active) setError(copy.errorText(cause));
       });
     return () => {
       active = false;
     };
-  }, [isSignedIn]);
+  }, [copy, isSignedIn]);
 
   async function save() {
     setError('');
@@ -108,7 +95,7 @@ export default function NotificationsPage() {
       }));
       setSaved(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Nu am putut salva preferințele.');
+      setError(copy.errorText(cause));
     } finally {
       setIsBusy(false);
     }
@@ -118,27 +105,27 @@ export default function NotificationsPage() {
 
   return (
     <MemberPage
-      eyebrow="Notificări"
-      title="Primești un email doar când contează."
-      description="Alegi ce categorii vrei să primești. Fără adresă de email nu trimitem nimic, iar orice mesaj are un link de dezabonare dintr-un click."
+      eyebrow={copy.t('notifications.eyebrow')}
+      title={copy.t('notifications.title')}
+      description={copy.t('notifications.description')}
       backHref={memberPaths.home}
-      backLabel="Înapoi acasă">
+      backLabel={copy.t('privacy.backHome')}>
       {!isLoading && !isSignedIn && (
         <Banner
           status="info"
-          title="Intră în cont ca să alegi notificările"
-          description="Preferințele sunt legate de contul tău."
-          endContent={<Button label="Intră în cont" href={memberPaths.join} />}
+          title={copy.t('notifications.signInTitle')}
+          description={copy.t('notifications.signInBody')}
+          endContent={<Button label={copy.t('common.signIn')} href={memberPaths.join} />}
         />
       )}
 
       {error && <Banner status="error" title={error} />}
-      {saved && <Banner status="success" title="Preferințele au fost salvate." />}
+      {saved && <Banner status="success" title={copy.t('notifications.saved')} />}
       {prefs?.suppressed && (
         <Banner
           status="warning"
-          title="Nu mai trimitem la această adresă"
-          description="Adresa a fost respinsă sau marcată drept nedorită de furnizorul de email. Introdu o adresă nouă ca să reactivezi notificările."
+          title={copy.t('notifications.suppressedTitle')}
+          description={copy.t('notifications.suppressedBody')}
         />
       )}
 
@@ -146,51 +133,48 @@ export default function NotificationsPage() {
         <Card padding={6}>
           <VStack gap={5} hAlign="start" width="100%" maxWidth={620}>
             <TextInput
-              label="Adresa de email"
-              description="O folosim doar pentru categoriile bifate mai jos."
+              label={copy.t('notifications.emailLabel')}
+              description={copy.t('notifications.emailDescription')}
               value={email}
               onChange={setEmail}
-              placeholder="nume@exemplu.ro"
+              placeholder={copy.t('notifications.emailPlaceholder')}
               autoComplete="email"
               isOptional
             />
 
             <VStack gap={3} hAlign="start" width="100%">
-              {categories.map(category => (
+              {(Object.keys(categoryKeys) as Category[]).map(category => (
                 <Switch
-                  key={category.id}
-                  label={category.label}
-                  description={category.description}
-                  value={enabled[category.id]}
+                  key={category}
+                  label={copy.t(categoryKeys[category].label)}
+                  description={copy.t(categoryKeys[category].description)}
+                  value={enabled[category]}
                   isDisabled={isBusy}
-                  onChange={value => setEnabled({...enabled, [category.id]: value})}
+                  onChange={value => setEnabled({...enabled, [category]: value})}
                 />
               ))}
             </VStack>
 
             <CheckboxInput
-              label={prefs?.consentText ?? 'Sunt de acord să primesc emailuri despre categoriile bifate.'}
+              label={copy.t('notifications.consentFull')}
               value={consent}
               onChange={setConsent}
             />
 
             <HStack gap={2} wrap="wrap">
               <Button
-                label={isBusy ? 'Se salvează…' : 'Salvează preferințele'}
+                label={copy.t(isBusy ? 'notifications.saving' : 'notifications.save')}
                 variant="primary"
                 isDisabled={isBusy || (hasEmail && !consent)}
                 onClick={() => void save()}
               />
-              <Button label="Nota de confidențialitate" href={privacyPath} />
+              <Button label={copy.t('common.privacyNotice')} href={privacyPath} />
             </HStack>
           </VStack>
         </Card>
       )}
 
-      <Text color="secondary" type="label">
-        Eventualele mesaje esențiale despre securitatea contului sunt separate și nu depind de aceste alegeri.
-        Lăsând adresa goală și salvând, ștergem adresa și oprim toate notificările.
-      </Text>
+      <Text color="secondary" type="label">{copy.t('notifications.footer')}</Text>
     </MemberPage>
   );
 }

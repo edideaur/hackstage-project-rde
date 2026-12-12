@@ -10,6 +10,7 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
 import {useNavigate} from 'react-router';
 import {privacyPath} from '../../quorum/navigation';
+import {useCopy} from '../../i18n/provider';
 import {MembershipStatus} from '../membership-proof';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
@@ -21,16 +22,8 @@ type SocietyOption = {
   collects: string;
 };
 
-function formatDate(value: string | null) {
-  if (!value) return 'neînregistrat';
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(value));
-}
-
 export default function JoinPage() {
+  const copy = useCopy();
   const navigate = useNavigate();
   const {member, memberships, isSignedIn, startSession, signOut, deleteAccount} = useMemberSession();
   const [name, setName] = useState(member?.name ?? '');
@@ -46,6 +39,7 @@ export default function JoinPage() {
   const [confirmation, setConfirmation] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
+  const confirmWord = copy.t('join.confirmWord');
 
   useEffect(() => {
     if (!member) return;
@@ -65,21 +59,21 @@ export default function JoinPage() {
         if (active) setSocieties(data.societies ?? []);
       })
       .catch(() => {
-        if (active) setError('Nu am putut încărca societățile.');
+        if (active) setError(copy.t('join.errorLoadSocieties'));
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [copy]);
 
   async function submit() {
     setError('');
     if (name.trim().length < 2) {
-      setError('Spune-ne cum vrei să apari în cont.');
+      setError(copy.t('join.errorName'));
       return;
     }
     if (!consent) {
-      setError('Bifează acordul pentru a continua.');
+      setError(copy.t('join.errorConsent'));
       return;
     }
     setIsBusy(true);
@@ -87,7 +81,7 @@ export default function JoinPage() {
       await startSession({name, consent, societies: selected, memberNumbers: numbers});
       void navigate(memberPaths.home, {replace: true});
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Nu am putut salva contul.');
+      setError(copy.errorText(cause));
     } finally {
       setIsBusy(false);
     }
@@ -102,7 +96,7 @@ export default function JoinPage() {
   }
 
   async function handleDelete() {
-    if (confirmation.trim().toUpperCase() !== 'ȘTERGE') return;
+    if (confirmation.trim().toUpperCase() !== confirmWord) return;
     setDeleteError('');
     setIsDeleting(true);
     try {
@@ -110,7 +104,7 @@ export default function JoinPage() {
       setIsDeleteOpen(false);
       void navigate(memberPaths.home, {replace: true, state: {accountDeleted: deleted}});
     } catch (cause) {
-      setDeleteError(cause instanceof Error ? cause.message : 'Nu am putut șterge contul.');
+      setDeleteError(copy.errorText(cause));
     } finally {
       setIsDeleting(false);
     }
@@ -118,40 +112,34 @@ export default function JoinPage() {
 
   return (
     <MemberPage
-      eyebrow={isSignedIn ? 'Contul tău' : 'Intră în spațiul artiștilor'}
-      title={isSignedIn && member?.name ? `Salut, ${member.name}.` : 'Un cont. Doar ale tale.'}
-      description={
-        isSignedIn
-          ? 'Aici poți schimba numele și societățile din care faci parte, sau te poți deconecta.'
-          : 'Alegi un nume și societățile din care faci parte. Fără SMS, fără parolă, fără date trimise societății.'
-      }>
-      <Banner
-        status="info"
-        title="Cont local de prototip"
-        description="La hackathon, contul trăiește într-o sesiune privată pe acest server. Autentificarea reală vine în beta; aici nu cerem cod prin SMS. Apartenența o poți verifica încărcând o dovadă."
-      />
+      eyebrow={copy.t(isSignedIn ? 'join.eyebrowMember' : 'join.eyebrowGuest')}
+      title={isSignedIn && member?.name
+        ? copy.t('join.titleMember', {name: member.name})
+        : copy.t('join.titleGuest')}
+      description={copy.t(isSignedIn ? 'join.descriptionMember' : 'join.descriptionGuest')}>
+      <Banner status="info" title={copy.t('join.bannerTitle')} description={copy.t('join.bannerBody')} />
 
       {error && <Banner status="error" title={error} role="alert" />}
 
       <Card padding={6}>
         <VStack gap={5} hAlign="start" width="100%" maxWidth={620}>
           <TextInput
-            label="Numele tău"
+            label={copy.t('join.nameLabel')}
             value={name}
             onChange={setName}
-            placeholder="Cum vrei să apari în cont"
+            placeholder={copy.t('join.namePlaceholder')}
             autoComplete="name"
             isRequired
             controlStyle={{minHeight: 'var(--spacing-11)'}}
           />
 
           {societies.length === 0 ? (
-            <Text color="secondary" role="status">Se încarcă societățile…</Text>
+            <Text color="secondary" role="status">{copy.t('join.loadingSocieties')}</Text>
           ) : (
             <>
               <CheckboxList
-                label="Societățile din care faci parte"
-                description="Poți alege mai multe sau sări peste acest pas."
+                label={copy.t('join.societiesLabel')}
+                description={copy.t('join.societiesDescription')}
                 value={selected}
                 onChange={setSelected}
                 hasDividers>
@@ -167,10 +155,10 @@ export default function JoinPage() {
               {societies.filter(society => selected.includes(society.id)).map(society => (
                 <TextInput
                   key={society.id}
-                  label={`${society.name} · număr de membru`}
+                  label={copy.t('join.memberNumber', {society: society.name})}
                   value={numbers[society.id] ?? ''}
                   onChange={value => setNumbers({...numbers, [society.id]: value})}
-                  placeholder="Opțional"
+                  placeholder={copy.t('join.optional')}
                   isOptional
                   controlStyle={{minHeight: 'var(--spacing-11)'}}
                 />
@@ -181,30 +169,30 @@ export default function JoinPage() {
           {isSignedIn ? (
             <HStack gap={2} wrap="wrap">
               <Button
-                label={isBusy ? 'Se salvează…' : 'Salvează modificările'}
+                label={copy.t(isBusy ? 'join.saving' : 'join.save')}
                 variant="primary"
                 isDisabled={isBusy}
                 onClick={() => void submit()}
               />
-              <Button label="Înapoi acasă" href={memberPaths.home} />
-              <Button label="Deconectare" onClick={() => void signOut()} />
+              <Button label={copy.t('join.backHome')} href={memberPaths.home} />
+              <Button label={copy.t('join.signOut')} onClick={() => void signOut()} />
             </HStack>
           ) : (
             <>
               <CheckboxInput
-                label="Sunt de acord ca Quorum să stocheze numele, apartenențele, intențiile de vot și susținerile mele."
-                description="Bifa este goală până o alegi tu. Poți retrage acordul oricând ștergându-ți contul."
+                label={copy.t('join.consentLabel')}
+                description={copy.t('join.consentDescription')}
                 value={consent}
                 onChange={setConsent}
               />
               <HStack gap={2} wrap="wrap">
                 <Button
-                  label={isBusy ? 'Se creează contul…' : 'Intră în cont'}
+                  label={copy.t(isBusy ? 'join.creating' : 'join.create')}
                   variant="primary"
                   isDisabled={isBusy}
                   onClick={() => void submit()}
                 />
-                <Button label="Citește nota de confidențialitate" href={privacyPath} />
+                <Button label={copy.t('join.readPrivacy')} href={privacyPath} />
               </HStack>
             </>
           )}
@@ -215,10 +203,8 @@ export default function JoinPage() {
         <Card padding={6}>
           <VStack gap={5} hAlign="start" width="100%" maxWidth={620}>
             <VStack gap={1} hAlign="start">
-              <Text weight="semibold">Verifică-ți apartenența</Text>
-              <Text color="secondary">
-                Până nu o verificăm, apartenența rămâne doar declarată. Încarcă o dovadă pentru fiecare societate.
-              </Text>
+              <Text weight="semibold">{copy.t('join.verifyTitle')}</Text>
+              <Text color="secondary">{copy.t('join.verifyBody')}</Text>
             </VStack>
             {memberships.map(item => (
               <VStack key={item.societyId} gap={2} hAlign="start" width="100%">
@@ -233,24 +219,24 @@ export default function JoinPage() {
       {isSignedIn && (
         <Card padding={6}>
           <VStack gap={4} hAlign="start" width="100%" maxWidth={620}>
-            <Text size="lg" weight="semibold">Datele tale</Text>
+            <Text size="lg" weight="semibold">{copy.t('join.myData')}</Text>
             <Text as="p" color="secondary">
-              Acord pentru stocarea intențiilor și susținerilor: {formatDate(member?.consentAt ?? null)}
-              {member?.consentVersion ? ` · versiunea ${member.consentVersion}` : ''}.
+              {copy.t('join.consentLine', {
+                date: copy.date(member?.consentAt ?? null, 'join.consentDateUnrecorded'),
+                version: member?.consentVersion
+                  ? copy.t('join.consentVersion', {version: member.consentVersion})
+                  : '',
+              })}
             </Text>
             <HStack gap={2} wrap="wrap">
-              <Button label="Descarcă datele mele" href="/api/member/export" />
-              <Button label="Citește nota de confidențialitate" href={privacyPath} />
+              <Button label={copy.t('join.download')} href="/api/member/export" />
+              <Button label={copy.t('join.readPrivacy')} href={privacyPath} />
             </HStack>
             <VStack gap={2} hAlign="start">
-              <Text weight="semibold">Șterge contul</Text>
-              <Text as="p" color="secondary">
-                Șterge definitiv numele, apartenențele, intențiile de vot, susținerile,
-                formularele de procură pregătite și sesiunile. Rămân doar numere anonime,
-                fără numele tău.
-              </Text>
+              <Text weight="semibold">{copy.t('join.deleteTitle')}</Text>
+              <Text as="p" color="secondary">{copy.t('join.deleteBody')}</Text>
               <Button
-                label="Șterge contul"
+                label={copy.t('join.delete')}
                 variant="destructive"
                 onClick={() => setIsDeleteOpen(true)}
               />
@@ -258,10 +244,7 @@ export default function JoinPage() {
           </VStack>
         </Card>
       )}
-      <Text color="secondary" type="label">
-        Numele și societățile sunt vizibile doar pentru tine. Susținerile pot apărea public doar ca număr,
-        iar numele tău doar dacă alegi explicit.
-      </Text>
+      <Text color="secondary" type="label">{copy.t('join.privacyLine')}</Text>
 
       {isSignedIn && (
         <Dialog
@@ -272,24 +255,18 @@ export default function JoinPage() {
           <Layout
             header={
               <DialogHeader
-                title="Șterge contul definitiv?"
-                subtitle="Această acțiune nu poate fi anulată."
+                title={copy.t('join.dialogTitle')}
+                subtitle={copy.t('join.dialogSubtitle')}
                 onOpenChange={closeDeleteDialog}
               />
             }
             content={
               <LayoutContent>
                 <VStack gap={4} hAlign="start">
-                  <Text as="p">
-                    Se șterg numele, apartenențele, intențiile de vot, susținerile,
-                    formularele de procură pregătite și toate sesiunile deschise.
-                  </Text>
-                  <Text as="p" color="secondary">
-                    Contoarele anonime rămân, dar nu mai pot fi legate de tine.
-                    Nu păstrăm numele, telefonul sau conținutul acțiunilor tale.
-                  </Text>
+                  <Text as="p">{copy.t('join.dialogBody')}</Text>
+                  <Text as="p" color="secondary">{copy.t('join.dialogBodySecondary')}</Text>
                   <TextInput
-                    label="Scrie ȘTERGE pentru a confirma"
+                    label={copy.t('join.confirmLabel', {word: confirmWord})}
                     value={confirmation}
                     onChange={setConfirmation}
                   />
@@ -301,15 +278,15 @@ export default function JoinPage() {
               <LayoutFooter hasDivider>
                 <HStack gap={2} hAlign="end" width="100%">
                   <Button
-                    label="Anulează"
+                    label={copy.t('join.cancel')}
                     isDisabled={isDeleting}
                     onClick={() => closeDeleteDialog(false)}
                   />
                   <Button
-                    label={isDeleting ? 'Se șterge…' : 'Șterge definitiv'}
+                    label={copy.t(isDeleting ? 'join.deleting' : 'join.deleteFinal')}
                     variant="destructive"
                     isLoading={isDeleting}
-                    isDisabled={isDeleting || confirmation.trim().toUpperCase() !== 'ȘTERGE'}
+                    isDisabled={isDeleting || confirmation.trim().toUpperCase() !== confirmWord}
                     onClick={() => void handleDelete()}
                   />
                 </HStack>

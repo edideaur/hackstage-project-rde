@@ -1,3 +1,4 @@
+import type {MessageKey} from '../i18n/messages/ro';
 import {
   assembliesPath,
   earningsPath,
@@ -71,14 +72,14 @@ export function matchMemberRoute(pathname: string): MemberPage {
 }
 
 export const memberNavigation = [
-  {path: memberPaths.home, label: 'Acasă', icon: 'viewColumns' as const},
-  {path: memberPaths.assemblies, label: 'Adunări generale', icon: 'calendar' as const},
-  {path: memberPaths.proposals, label: 'Propuneri', icon: 'check' as const},
-  {path: memberPaths.societies, label: 'Societăți', icon: 'microphone' as const},
-  {path: memberPaths.earnings, label: 'Drepturi și plăți', icon: 'clock' as const},
-  {path: memberPaths.report, label: 'Participare', icon: 'checkDouble' as const},
-  {path: memberPaths.notifications, label: 'Notificări', icon: 'email' as const},
-];
+  {path: memberPaths.home, labelKey: 'app.titleHome', icon: 'viewColumns' as const},
+  {path: memberPaths.assemblies, labelKey: 'app.titleAssemblies', icon: 'calendar' as const},
+  {path: memberPaths.proposals, labelKey: 'app.titleProposals', icon: 'check' as const},
+  {path: memberPaths.societies, labelKey: 'app.titleSocieties', icon: 'microphone' as const},
+  {path: memberPaths.earnings, labelKey: 'app.titleEarnings', icon: 'clock' as const},
+  {path: memberPaths.report, labelKey: 'app.titleReport', icon: 'checkDouble' as const},
+  {path: memberPaths.notifications, labelKey: 'app.titleNotifications', icon: 'email' as const},
+] satisfies Array<{path: string; labelKey: MessageKey; icon: string}>;
 
 export function isNavigationSelected(current: string, target: string) {
   if (target === memberPaths.home) return current === target;

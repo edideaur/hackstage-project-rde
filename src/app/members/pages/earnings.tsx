@@ -8,6 +8,8 @@ import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
+import {ApiError} from '../../i18n/api-error';
+import {useCopy} from '../../i18n/provider';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
 import {MemberPage, SectionHeading} from '../ui';
@@ -49,29 +51,10 @@ type Earnings = {
   note: string;
 };
 
-function formatViews(value: number) {
-  return new Intl.NumberFormat('ro-RO').format(value);
-}
-
-function formatMoney(value: number, currency: string) {
-  return new Intl.NumberFormat('ro-RO', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat('ro-RO', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(new Date(value));
-}
-
 function UploadRows({uploads, groupLabels}: {uploads: UncountedUpload[]; groupLabels: Map<string, string>}) {
+  const copy = useCopy();
   if (uploads.length === 0) {
-    return <Text color="secondary">Nu apare niciun upload în această parte.</Text>;
+    return <Text color="secondary">{copy.t('earnings.noUploads')}</Text>;
   }
   return (
     <List hasDividers>
@@ -79,8 +62,12 @@ function UploadRows({uploads, groupLabels}: {uploads: UncountedUpload[]; groupLa
         <ListItem
           key={upload.uploadId}
           label={<Text weight="medium">{upload.title}</Text>}
-          description={<Text color="secondary">{upload.channel} · {groupLabels.get(upload.group) ?? 'Altă variantă'}</Text>}
-          endContent={<Text weight="semibold" hasTabularNumbers>{formatViews(upload.views)}</Text>}
+          description={
+            <Text color="secondary">
+              {upload.channel} · {groupLabels.get(upload.group) ?? copy.t('earnings.otherVariant')}
+            </Text>
+          }
+          endContent={<Text weight="semibold" hasTabularNumbers>{copy.number(upload.views)}</Text>}
         />
       ))}
     </List>
@@ -88,6 +75,7 @@ function UploadRows({uploads, groupLabels}: {uploads: UncountedUpload[]; groupLa
 }
 
 function UncountedSection({data}: {data: UncountedViews}) {
+  const copy = useCopy();
   const groups = data.groups.filter(group => group.uploads > 0);
   const groupLabels = new Map(data.groups.map(group => [group.type, group.label]));
   const officialUploads = data.uploads.filter(upload => upload.group === 'official');
@@ -100,12 +88,18 @@ function UncountedSection({data}: {data: UncountedViews}) {
   return (
     <VStack gap={4} width="100%">
       <SectionHeading
-        title="Vizualizări necontorizate"
-        description={`Upload-urile publice ale piesei ${data.song.title} (${data.song.artist}), separate între canalul oficial și copiile de verificat.`}
+        title={copy.t('earnings.uncountedTitle')}
+        description={copy.t('earnings.uncountedDescription', {
+          title: data.song.title,
+          artist: data.song.artist,
+        })}
         action={
           <HStack gap={2} wrap="wrap">
-            {data.illustrative && <Badge label="Ilustrativ" variant="warning" />}
-            <Badge label={data.source === 'youtube' ? 'YouTube' : 'Cache local'} variant="neutral" />
+            {data.illustrative && <Badge label={copy.t('earnings.illustrative')} variant="warning" />}
+            <Badge
+              label={copy.t(data.source === 'youtube' ? 'earnings.sourceYoutube' : 'earnings.sourceCache')}
+              variant="neutral"
+            />
           </HStack>
         }
       />
@@ -113,23 +107,23 @@ function UncountedSection({data}: {data: UncountedViews}) {
       <Grid width="100%" columns={3} gap={4}>
         <Card padding={5}>
           <VStack gap={1} hAlign="start">
-            <Text type="label" color="secondary">Total vizualizări</Text>
-            <Text size="lg" weight="semibold" hasTabularNumbers>{formatViews(data.totalViews)}</Text>
-            <Text type="label" color="secondary">{data.uploads.length} upload-uri găsite</Text>
+            <Text type="label" color="secondary">{copy.t('earnings.totalViews')}</Text>
+            <Text size="lg" weight="semibold" hasTabularNumbers>{copy.number(data.totalViews)}</Text>
+            <Text type="label" color="secondary">{copy.t('earnings.uploadsFound', {count: data.uploads.length})}</Text>
           </VStack>
         </Card>
         <Card padding={5}>
           <VStack gap={1} hAlign="start">
-            <Text type="label" color="secondary">Necontorizate estimate</Text>
-            <Text size="lg" weight="semibold" hasTabularNumbers>{formatViews(data.estimatedUncountedViews)}</Text>
-            <Text type="label" color="secondary">pe copii și versiuni neoficiale</Text>
+            <Text type="label" color="secondary">{copy.t('earnings.estimatedUncounted')}</Text>
+            <Text size="lg" weight="semibold" hasTabularNumbers>{copy.number(data.estimatedUncountedViews)}</Text>
+            <Text type="label" color="secondary">{copy.t('earnings.onCopies')}</Text>
           </VStack>
         </Card>
         <Card padding={5}>
           <VStack gap={1} hAlign="start">
-            <Text type="label" color="secondary">De verificat</Text>
+            <Text type="label" color="secondary">{copy.t('earnings.toReview')}</Text>
             <Text size="lg" weight="semibold" hasTabularNumbers>{copyUploads.length}</Text>
-            <Text type="label" color="secondary">upload-uri în afara canalului oficial</Text>
+            <Text type="label" color="secondary">{copy.t('earnings.outsideOfficial')}</Text>
           </VStack>
         </Card>
       </Grid>
@@ -138,7 +132,7 @@ function UncountedSection({data}: {data: UncountedViews}) {
         {groups.map(group => (
           <Badge
             key={group.type}
-            label={`${group.label}: ${formatViews(group.views)}`}
+            label={`${group.label}: ${copy.number(group.views)}`}
             variant={group.type === 'official' ? 'success' : 'neutral'}
           />
         ))}
@@ -146,36 +140,32 @@ function UncountedSection({data}: {data: UncountedViews}) {
 
       <VStack gap={2} width="100%">
         <HStack gap={2} wrap="wrap" vAlign="center">
-          <Text weight="semibold">Oficial</Text>
-          <Badge label={`${formatViews(officialViews)} vizualizări`} variant="success" />
+          <Text weight="semibold">{copy.t('earnings.official')}</Text>
+          <Badge label={copy.t('earnings.views', {count: copy.number(officialViews)})} variant="success" />
         </HStack>
-        <Text as="p" color="secondary">
-          Upload-uri de pe canalul artistului sau al casei de discuri. Sunt partea care intră de obicei în raportare.
-        </Text>
+        <Text as="p" color="secondary">{copy.t('earnings.officialDescription')}</Text>
         <UploadRows uploads={officialUploads} groupLabels={groupLabels} />
       </VStack>
 
       <VStack gap={2} width="100%">
         <HStack gap={2} wrap="wrap" vAlign="center">
-          <Text weight="semibold">Copii și versiuni de verificat</Text>
-          <Badge label={`${formatViews(copyViews)} vizualizări`} variant="warning" />
+          <Text weight="semibold">{copy.t('earnings.copiesTitle')}</Text>
+          <Badge label={copy.t('earnings.views', {count: copy.number(copyViews)})} variant="warning" />
         </HStack>
-        <Text as="p" color="secondary">
-          Reîncărcări, versiuni lyric, editări accelerate și alte variante care nu apar ca fiind oficiale.
-        </Text>
+        <Text as="p" color="secondary">{copy.t('earnings.copiesDescription')}</Text>
         <UploadRows uploads={copyUploads} groupLabels={groupLabels} />
       </VStack>
 
       <Card padding={5} variant="muted">
         <VStack gap={2} hAlign="start">
-          <Text type="label" color="accent">Cum citim cifrele</Text>
-          <Text as="p">
-            Estimarea pleacă de la upload-urile publice găsite, nu de la un raport al societății. Diferența dintre
-            total și partea oficială arată cât ar putea lipsi din raportare, nu o sumă confirmată.
-          </Text>
+          <Text type="label" color="accent">{copy.t('earnings.howToRead')}</Text>
+          <Text as="p">{copy.t('earnings.howToReadBody')}</Text>
           <Text type="label" color="secondary">
-            Actualizat la {formatDate(data.asOf)} · ISRC {data.isrc}
-            {data.illustrative ? ' · date ilustrative pentru demo, fără raportare YouTube reală' : ''}.
+            {copy.t('earnings.updatedAt', {
+              date: copy.date(data.asOf),
+              isrc: data.isrc,
+              illustrative: data.illustrative ? copy.t('earnings.illustrativeSuffix') : '',
+            })}
           </Text>
         </VStack>
       </Card>
@@ -184,6 +174,7 @@ function UncountedSection({data}: {data: UncountedViews}) {
 }
 
 export default function EarningsPage() {
+  const copy = useCopy();
   const {isSignedIn} = useMemberSession();
   const [earnings, setEarnings] = useState<Earnings | null>(null);
   const [error, setError] = useState('');
@@ -194,14 +185,14 @@ export default function EarningsPage() {
     fetch('/api/earnings', {credentials: 'same-origin', cache: 'no-store'})
       .then(async response => {
         const data = await response.json();
-        if (!response.ok) throw new Error(data.message ?? 'Estimarea nu a putut fi încărcată.');
+        if (!response.ok) throw new ApiError(data.message, response.status, data.code);
         return data as Earnings;
       })
       .then(data => {
         if (active) setEarnings(data);
       })
       .catch((cause: unknown) => {
-        if (active) setError(cause instanceof Error ? cause.message : 'Estimarea nu a putut fi încărcată.');
+        if (active) setError(copy.errorText(cause));
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -209,61 +200,64 @@ export default function EarningsPage() {
     return () => {
       active = false;
     };
-  }, [isSignedIn]);
+  }, [copy, isSignedIn]);
 
   return (
     <MemberPage
-      eyebrow="Drepturi și plăți"
-      title="Cât ai câștigat și nu ți s-a plătit încă."
-      description="Estimările vin din datele de monitorizare și din rapoartele publice. Sunt un punct de plecare pentru discuția cu societatea, nu o sumă confirmată.">
+      eyebrow={copy.t('earnings.eyebrow')}
+      title={copy.t('earnings.title')}
+      description={copy.t('earnings.description')}>
       {!isSignedIn ? (
         <EmptyState
           headingLevel={2}
           icon="clock"
-          title="Intră în cont ca să vezi estimarea"
-          description="Estimarea este legată de membru și de piesele tale. Nu o afișăm public."
-          actions={<Button label="Intră în cont" href={memberPaths.join} />}
+          title={copy.t('earnings.signInTitle')}
+          description={copy.t('earnings.signInBody')}
+          actions={<Button label={copy.t('common.signIn')} href={memberPaths.join} />}
         />
       ) : isLoading ? (
-        <Text color="secondary" role="status">Se încarcă estimarea…</Text>
+        <Text color="secondary" role="status">{copy.t('earnings.loading')}</Text>
       ) : error ? (
         <Banner status="error" title={error} role="alert" />
       ) : earnings ? (
         <>
           <Banner
             status={earnings.isMock ? 'warning' : 'info'}
-            title={earnings.isMock ? 'Date demonstrative' : 'Conectat la motorul de urmărire'}
-            description={earnings.note}
+            title={copy.t(earnings.isMock ? 'earnings.mockTitle' : 'earnings.liveTitle')}
+            description={copy.t(earnings.isMock ? 'earnings.mockNote' : 'earnings.liveNote')}
           />
 
           <Grid columns={{minWidth: 140, max: 3, repeat: 'fit'}} gap={4} width="100%">
             <Card padding={4}>
               <VStack gap={1} hAlign="start">
-                <Text type="label" color="secondary">Total estimat</Text>
-                <Text size="xl" weight="semibold" hasTabularNumbers>{formatMoney(earnings.total, earnings.currency)}</Text>
-                <Text type="label" color="secondary">înainte de regularizare</Text>
+                <Text type="label" color="secondary">{copy.t('earnings.total')}</Text>
+                <Text size="xl" weight="semibold" hasTabularNumbers>{copy.money(earnings.total, earnings.currency)}</Text>
+                <Text type="label" color="secondary">{copy.t('earnings.beforeRegularization')}</Text>
               </VStack>
             </Card>
             <Card padding={4}>
               <VStack gap={1} hAlign="start">
-                <Text type="label" color="secondary">Societăți</Text>
+                <Text type="label" color="secondary">{copy.t('earnings.societies')}</Text>
                 <Text size="xl" weight="semibold" hasTabularNumbers>{new Set(earnings.rows.map(row => row.society)).size}</Text>
-                <Text type="label" color="secondary">cu sume în lucru</Text>
+                <Text type="label" color="secondary">{copy.t('earnings.withAmounts')}</Text>
               </VStack>
             </Card>
             <Card padding={4}>
               <VStack gap={1} hAlign="start">
-                <Text type="label" color="secondary">Ultima actualizare</Text>
-                <Text size="base" weight="semibold">{formatDate(earnings.asOf)}</Text>
-                <Badge label={earnings.isMock ? 'Demonstrativ' : 'Motor conectat'} variant={earnings.isMock ? 'warning' : 'success'} />
+                <Text type="label" color="secondary">{copy.t('earnings.lastUpdate')}</Text>
+                <Text size="base" weight="semibold">{copy.date(earnings.asOf)}</Text>
+                <Badge
+                  label={copy.t(earnings.isMock ? 'common.sample' : 'earnings.connected')}
+                  variant={earnings.isMock ? 'warning' : 'success'}
+                />
               </VStack>
             </Card>
           </Grid>
 
           <VStack gap={3} width="100%">
             <SectionHeading
-              title="Pe societate și piesă"
-              description="Cifrele estimative sunt separate pe sursă, ca să vezi de unde vine diferența."
+              title={copy.t('earnings.perSociety')}
+              description={copy.t('earnings.perSocietyDescription')}
             />
             {earnings.rows.length > 0 ? (
               <List hasDividers>
@@ -271,18 +265,18 @@ export default function EarningsPage() {
                   <ListItem
                     key={`${row.society}-${row.song}`}
                     label={<Text weight="medium">{row.song} · {row.society}</Text>}
-                    description={<Text color="secondary">Estimat din utilizări raportate și monitorizate</Text>}
+                    description={<Text color="secondary">{copy.t('earnings.rowDescription')}</Text>}
                     endContent={
                       <HStack gap={2} vAlign="center">
-                        <Text weight="semibold">{formatMoney(row.amount, earnings.currency)}</Text>
-                        <Badge label="Estimare" variant="neutral" />
+                        <Text weight="semibold">{copy.money(row.amount, earnings.currency)}</Text>
+                        <Badge label={copy.t('earnings.estimate')} variant="neutral" />
                       </HStack>
                     }
                   />
                 ))}
               </List>
             ) : (
-              <Text color="secondary">Nu există sume în lucru pentru piesele tale.</Text>
+              <Text color="secondary">{copy.t('earnings.noRows')}</Text>
             )}
           </VStack>
 
@@ -290,14 +284,9 @@ export default function EarningsPage() {
 
           <Card padding={6} variant="muted">
             <VStack gap={2} hAlign="start">
-              <Text type="label" color="accent">Cum se calculează</Text>
-              <Text as="p">
-                Estimarea combină utilizările monitorizate cu datele raportate și aplică regulile de repartizare
-                publicate de fiecare societate. Nu include sume neidentificate și nu garantează plata.
-              </Text>
-              <Text type="label" color="secondary">
-                Datele de câștig nu sunt copiate în baza de date Quorum; sunt cerute motorului la fiecare vizualizare.
-              </Text>
+              <Text type="label" color="accent">{copy.t('earnings.howCalculated')}</Text>
+              <Text as="p">{copy.t('earnings.howCalculatedBody')}</Text>
+              <Text type="label" color="secondary">{copy.t('earnings.notCopied')}</Text>
             </VStack>
           </Card>
         </>
