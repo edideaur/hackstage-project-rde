@@ -1,0 +1,82 @@
+# Quorum: one app container + Postgres 16 with pgvector (EDI-29).
+#
+#   cp .env.example .env     # fill POSTGRES_PASSWORD, auth and operator values
+#   docker compose up -d --build
+#   curl -fsS http://127.0.0.1:3000/api/health
+#
+# The app port is published on loopback only. Terminate TLS in a reverse proxy
+# (docs/deploy.md) and keep BETTER_AUTH_URL on https outside localhost.
+#
+# Named volumes keep the database and the app's private state (operator SQLite,
+# membership proofs, optional PGlite directory) across `docker compose down`.
+# No secrets are in this file; values come from .env or the shell.
+
+name: quorum
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: quorum:local
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+      # Use a hex password (openssl rand -hex 24) so it needs no URL encoding.
+      DATABASE_URL: postgres://quorum:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/quorum
+      BETTER_AUTH_DB_PATH: /var/lib/quorum/quorum-auth.sqlite
+      PROOF_STORAGE_DIR: /var/lib/quorum/proofs
+      PGLITE_DATA_DIR: /var/lib/quorum/pglite
+    ports:
+      - "127.0.0.1:${QUORUM_PORT:-3000}:3000"
+    volumes:
+      - quorum-state:/var/lib/quorum
+    # The image only writes to the mounted state volume and /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777,noexec,nosuid,size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - bun
+        - -e
+        - fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 30s
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: quorum
+      POSTGRES_DB: quorum
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - quorum-pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres-init.sql:/docker-entrypoint-initdb.d/10-vector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quorum -d quorum"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    stop_grace_period: 30s
+
+volumes:
+  quorum-pgdata:
+  quorum-state:

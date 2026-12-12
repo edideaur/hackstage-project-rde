@@ -5,6 +5,9 @@ dist
 .github
 .env
 .env.*
+.env.example
+deploy/*.env
+deploy/*.env.example
 data/quorum-db
 data/proofs
 backups
@@ -12,5 +15,10 @@ quorum-auth.sqlite*
 *.dump
 *.dump.age
 *.dump.gpg
+*.pem
+*.key
+*.p12
+*.pfx
 coverage
+*.log
 .DS_Store
