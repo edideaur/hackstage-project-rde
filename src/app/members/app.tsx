@@ -14,6 +14,7 @@ import EarningsPage from './pages/earnings';
 import MemberHome from './pages/home';
 import JoinPage from './pages/join';
 import MemberNotFound from './pages/not-found';
+import NotificationsPage from './pages/notifications';
 import PrivacyPage from './pages/privacy';
 import ProposalDetailPage from './pages/proposal';
 import ProposalsPage from './pages/proposals';
@@ -30,6 +31,7 @@ const titles: Record<string, string> = {
   earnings: 'Drepturi și plăți',
   join: 'Intră în cont',
   privacy: 'Confidențialitate',
+  notifications: 'Notificări',
   notFound: 'Pagina nu există',
 };
 
@@ -81,6 +83,9 @@ function MembersShell({pathname}: {pathname: string}) {
       break;
     case 'privacy':
       page = <PrivacyPage />;
+      break;
+    case 'notifications':
+      page = <NotificationsPage />;
       break;
     default:
       page = <MemberNotFound />;

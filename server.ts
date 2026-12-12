@@ -8,12 +8,15 @@ import {createAdminRoutes} from './src/server/admin-api';
 import {askApiRoutes} from './src/server/ask-api';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
+import {emailApiRoutes} from './src/server/email-api';
+import {startEmailWorker} from './src/server/email';
 import {memberApiRoutes} from './src/server/member-api';
 import {publicApiRoutes} from './src/server/public-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
 const database = await ensureDatabase();
+startEmailWorker(database); // no-op unless EMAIL_WORKER=1
 const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};
 const gallery = galleryAssets.map(({file, ...image}) => image);
@@ -148,6 +151,7 @@ const server = Bun.serve({
     ...publicApiRoutes,
     ...askApiRoutes,
     ...earningsApiRoutes,
+    ...emailApiRoutes,
     ...createAdminRoutes(auth),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {

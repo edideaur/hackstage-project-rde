@@ -16,6 +16,7 @@ export const memberPaths = {
   earnings: earningsPath,
   join: joinPath,
   privacy: privacyPath,
+  notifications: `${membersPath}/notifications`,
 } as const;
 
 export function assemblyPath(id: string) {
@@ -36,6 +37,7 @@ export type MemberPage =
   | {page: 'earnings'}
   | {page: 'join'}
   | {page: 'privacy'}
+  | {page: 'notifications'}
   | {page: 'notFound'};
 
 export function matchMemberRoute(pathname: string): MemberPage {
@@ -48,6 +50,7 @@ export function matchMemberRoute(pathname: string): MemberPage {
   if (path === memberPaths.earnings) return {page: 'earnings'};
   if (path === memberPaths.join) return {page: 'join'};
   if (path === memberPaths.privacy) return {page: 'privacy'};
+  if (path === memberPaths.notifications) return {page: 'notifications'};
 
   const assembly = path.match(/^\/members\/assemblies\/([^/]+)$/);
   if (assembly) return {page: 'assembly', id: decodeURIComponent(assembly[1])};
@@ -64,6 +67,7 @@ export const memberNavigation = [
   {path: memberPaths.proposals, label: 'Propuneri', icon: 'check' as const},
   {path: memberPaths.societies, label: 'Societăți', icon: 'microphone' as const},
   {path: memberPaths.earnings, label: 'Drepturi și plăți', icon: 'clock' as const},
+  {path: memberPaths.notifications, label: 'Notificări', icon: 'email' as const},
 ];
 
 export function isNavigationSelected(current: string, target: string) {
