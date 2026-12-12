@@ -1,9 +1,11 @@
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {Divider} from '@astryxdesign/core/Divider';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useState} from 'react';
+import {createPortal} from 'react-dom';
 
 export type BallotChoice = 'for' | 'against' | 'abstain';
 
@@ -15,32 +17,27 @@ const choiceLabels: Record<BallotChoice, string> = {
   abstain: 'Abținere',
 };
 
-const GUIDE_ID = 'ballot-guide';
-
-// Hides the whole app when printing and shows only the guide, as one A4 page.
+// Print-only sheet. The app is hidden on paper; only .ballot-guide is laid out.
 const printCss = `
 @media screen {
-  #${GUIDE_ID} { display: none; }
+  .ballot-guide { display: none; }
 }
 @media print {
   @page { size: A4; margin: 14mm; }
-  body * { visibility: hidden !important; }
-  #${GUIDE_ID}, #${GUIDE_ID} * { visibility: visible !important; }
-  #${GUIDE_ID} {
-    position: absolute; top: 0; left: 0; width: 100%;
-    background: #fff; color: #000;
+  body > *:not(.ballot-guide) { display: none !important; }
+  .ballot-guide {
+    display: flex !important; position: static; flex-direction: column; gap: 3mm;
+    width: auto; background: #fff; color: #000;
     font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.35;
   }
-  #${GUIDE_ID} h1 { font-size: 18pt; margin: 0 0 2mm; }
-  #${GUIDE_ID} h2 { font-size: 11pt; margin: 0; }
-  #${GUIDE_ID} p { margin: 0 0 2mm; }
-  #${GUIDE_ID} table { width: 100%; border-collapse: collapse; }
-  #${GUIDE_ID} th, #${GUIDE_ID} td {
-    border: 1px solid #000; padding: 2mm; text-align: left; vertical-align: top;
-  }
-  #${GUIDE_ID} tr { break-inside: avoid; }
-  #${GUIDE_ID} .notes { height: 18mm; }
-  #${GUIDE_ID} .disclaimer { border: 1px solid #000; padding: 2mm; margin-top: 4mm; font-size: 9pt; }
+  .ballot-guide .guide-item, .ballot-guide .notes { display: flex; flex-direction: column; gap: 1mm; }
+  .ballot-guide * { color: #000 !important; }
+  .ballot-guide h1 { font-size: 18pt; margin: 0 0 2mm; }
+  .ballot-guide h2 { font-size: 12pt; margin: 0; }
+  .ballot-guide p { margin: 0 0 2mm; }
+  .ballot-guide .guide-item { break-inside: avoid; border-top: 1px solid #000; padding-top: 2mm; }
+  .ballot-guide .notes { min-height: 16mm; }
+  .ballot-guide .disclaimer { border: 1px solid #000; padding: 2mm; margin-top: 4mm; font-size: 9pt; }
 }
 `;
 
@@ -81,54 +78,48 @@ export function BallotGuide({
             autoComplete="off"
           />
           <HStack gap={2} wrap="wrap">
-            <Button label="Printează ghidul" icon="print" onClick={() => window.print()} />
+            <Button label="Printează ghidul" variant="primary" onClick={() => window.print()} />
           </HStack>
         </VStack>
       </Card>
 
-      <section id={GUIDE_ID} aria-hidden="true">
-        <h1>Ghidul meu · {society}</h1>
-        <p><strong>{title}</strong></p>
-        <p>Data: {date} · Locul: {place}{isSample ? ' (agendă demonstrativă)' : ''}</p>
-        {name.trim() && <p>Nume: {name.trim()}</p>}
+      {createPortal(
+        <VStack className="ballot-guide" gap={3} hAlign="start" width="100%" aria-hidden="true">
+        <Heading level={1}>Ghidul meu · {society}</Heading>
+        <Text as="p"><strong>{title}</strong></Text>
+        <Text as="p">
+          Data: {date} · Locul: {place}{isSample ? ' (agendă demonstrativă)' : ''}
+        </Text>
+        {name.trim() && <Text as="p">Nume: {name.trim()}</Text>}
         {!hasIntentions && (
-          <p>
-            Nu ai notat încă nicio intenție. Bifează alegerea ta în coloana dedicată, cu pixul,
-            după ce citești fiecare punct.
-          </p>
+          <Text as="p">
+            Nu ai notat încă nicio intenție. Bifează alegerea ta cu pixul, după ce citești fiecare punct.
+          </Text>
         )}
-        <table>
-          <thead>
-            <tr>
-              <th>Nr.</th>
-              <th>Punct pe agendă</th>
-              <th>Alegerea mea</th>
-              <th>Notițe</th>
-            </tr>
-          </thead>
-          <tbody>
-            {agenda.map(item => {
-              const choice = item.choice;
-              return (
-                <tr key={item.order}>
-                  <td>{item.order}</td>
-                  <td>{item.title}</td>
-                  <td>
-                    {choice
-                      ? choiceLabels[choice]
-                      : '☐ Pentru   ☐ Împotrivă   ☐ Abținere'}
-                  </td>
-                  <td className="notes" />
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <p className="disclaimer">
+
+        {agenda.map(item => (
+          <VStack key={item.order} className="guide-item" gap={1} hAlign="start" width="100%">
+            <Heading level={2}>{item.order}. {item.title}</Heading>
+            <Text as="p">
+              {item.choice
+                ? `Alegerea mea: ${choiceLabels[item.choice]}`
+                : '☐ Pentru    ☐ Împotrivă    ☐ Abținere'}
+            </Text>
+            <VStack className="notes" gap={1} hAlign="start" width="100%">
+              <Text type="label">Notițe</Text>
+              <Divider />
+              <Divider />
+            </VStack>
+          </VStack>
+        ))}
+
+        <Text as="p" className="disclaimer">
           Acest ghid nu este un buletin de vot oficial și nu are valoare juridică. Votul se
           exprimă doar prin procedura societății. Intențiile tale rămân private.
-        </p>
-      </section>
+        </Text>
+        </VStack>,
+        document.body,
+      )}
     </>
   );
 }
