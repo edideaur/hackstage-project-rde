@@ -5,7 +5,6 @@ import {Card} from '@astryxdesign/core/Card';
 import {Center} from '@astryxdesign/core/Center';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Grid} from '@astryxdesign/core/Grid';
-import {Icon} from '@astryxdesign/core/Icon';
 import {HStack, Layout, LayoutContent, VStack} from '@astryxdesign/core/Layout';
 import {MobileNav} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
@@ -16,6 +15,7 @@ import {Navigate, useLocation, useNavigate} from 'react-router';
 import {authClient} from '../../../auth-client';
 import {signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
+import {QuorumLogo} from '../quorum/logo';
 import {adminAuditPath, adminFeedbackPath, adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
 import AdminAudit from './audit';
 import AdminFeedback from './feedback';
@@ -122,7 +122,10 @@ export default function AdminApp({pathname}: {pathname: string}) {
         <Center axis="both" padding={6} minHeight="100%">
           <VStack gap={4} width="100%" maxWidth={640}>
             <VStack gap={1} hAlign="start">
-              <Text type="label" color="accent">Administrare Quorum</Text>
+              <HStack gap={2} vAlign="center">
+                <QuorumLogo />
+                <Text type="label" color="accent">Administrare Quorum</Text>
+              </HStack>
               <Heading level={1}>Înrolează autentificarea în doi pași</Heading>
               <Text color="secondary">
                 Administrarea este închisă până când contul de operator are 2FA. Datele de administrare nu sunt
@@ -160,7 +163,7 @@ export default function AdminApp({pathname}: {pathname: string}) {
       heading="Quorum"
       subheading="Administrare"
       headingHref={adminPath}
-      icon={<Icon icon="wrench" size="lg" />}
+      icon={<QuorumLogo />}
     />
   );
 

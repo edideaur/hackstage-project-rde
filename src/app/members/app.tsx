@@ -1,11 +1,11 @@
 import {AppShell} from '@astryxdesign/core/AppShell';
-import {Icon} from '@astryxdesign/core/Icon';
 import {Layout, LayoutContent, LayoutFooter, VStack} from '@astryxdesign/core/Layout';
 import {MobileNav} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {useLayoutEffect, useState} from 'react';
 import {useLocation} from 'react-router';
 import {useRouteViewport} from '../../../gallery-route-viewport';
+import {QuorumLogo} from '../quorum/logo';
 import {labelsPath, privacyPath} from '../quorum/navigation';
 import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths} from './navigation';
 import AssemblyDetailPage from './pages/assembly';
@@ -122,7 +122,7 @@ function MembersShell({pathname}: {pathname: string}) {
       heading="Quorum"
       subheading="Spațiul artiștilor"
       headingHref={memberPaths.home}
-      icon={<Icon icon="microphone" size="lg" />}
+      icon={<QuorumLogo />}
     />
   );
 

@@ -1,4 +1,4 @@
-const VERSION = 'quorum-v2';
+const VERSION = 'quorum-v3';
 const SHELL_CACHE = `${VERSION}-shell`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const ASSET_CACHE = `${VERSION}-assets`;
@@ -9,7 +9,7 @@ const SHELL = [
   '/members/assemblies',
   '/members/assemblies/upfr-aga-2026',
   '/manifest.webmanifest',
-  '/icons/icon.svg',
+  '/icons/icon.svg?v=2',
   '/icons/icon-192.png',
 ];
 

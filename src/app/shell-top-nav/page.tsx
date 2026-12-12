@@ -18,6 +18,7 @@ import {
 import type {MouseEvent, ReactNode} from 'react';
 import {useLocation, useNavigate} from 'react-router';
 import {galleryCategories, galleryPath, signInUrl, workspacePath} from '../../../gallery-navigation';
+import {QuorumLogo} from '../quorum/logo';
 
 const collections = [
   {
@@ -103,7 +104,7 @@ export default function ShellTopNav({
             <TopNavHeading
               heading="Everyday Gallery"
               headingHref={galleryPath('all')}
-              logo={<Icon icon="viewColumns" size="lg" />}
+              logo={<QuorumLogo />}
             />
           }
           centerContent={

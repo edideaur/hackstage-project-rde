@@ -25,6 +25,7 @@ type Society = {
   };
   proxyRules: {
     maxMembersPerHolder?: number | null;
+    hasMemberCap?: boolean;
     note?: string;
     status?: string;
   };
@@ -70,6 +71,7 @@ export default function SocietiesPage() {
         <Grid columns={{minWidth: 220, max: 3, repeat: 'fit'}} gap={5} align="start" width="100%">
           {societies.map(society => {
             const maxMembers = society.proxyRules.maxMembersPerHolder;
+            const hasNoMemberCap = society.proxyRules.hasMemberCap === false;
             const links = [
               {label: 'Site oficial', href: society.links.website},
               {label: 'Statut', href: society.links.statute},
@@ -101,8 +103,10 @@ export default function SocietiesPage() {
                     <Text type="label" color="secondary">Procuri</Text>
                     <Text as="p">
                       {maxMembers
-                        ? `Un mandatar poate reprezenta cel mult ${maxMembers} membri.`
-                        : 'Regulile de procură se confirmă din statut.'}
+                        ? `Un mandatar poate reprezenta cel mult ${maxMembers} ${maxMembers === 1 ? 'membru' : 'membri'}.`
+                        : hasNoMemberCap
+                          ? 'Statutul nu prevede un număr maxim de membri pe mandatar.'
+                          : 'Regulile de procură se confirmă din statut.'}
                     </Text>
                     {society.proxyRules.note && (
                       <Text type="label" color="secondary">{society.proxyRules.note}</Text>

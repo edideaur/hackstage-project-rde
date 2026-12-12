@@ -1,6 +1,6 @@
 const headLinks = [
   {rel: 'manifest', href: '/manifest.webmanifest'},
-  {rel: 'icon', type: 'image/svg+xml', href: '/icons/icon.svg'},
+  {rel: 'icon', type: 'image/svg+xml', href: '/icons/icon.svg?v=2'},
   {rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png'},
 ];
 

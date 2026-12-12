@@ -9,6 +9,7 @@ import {Heading, Text} from '@astryxdesign/core/Text';
 import {TopNav, TopNavHeading, TopNavItem} from '@astryxdesign/core/TopNav';
 import {signInPath} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
+import {QuorumLogo} from './logo';
 import {labelsPath, membersPath} from './navigation';
 
 export default function QuorumLanding() {
@@ -23,7 +24,7 @@ export default function QuorumLanding() {
             <TopNavHeading
               heading="Quorum"
               headingHref="/"
-              logo={<Icon icon="viewColumns" size="lg" />}
+              logo={<QuorumLogo />}
             />
           }
           centerContent={
