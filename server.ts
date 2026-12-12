@@ -10,12 +10,20 @@ import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {memberApiRoutes} from './src/server/member-api';
 import {publicApiRoutes} from './src/server/public-api';
+import {createSecurity, securityWarnings} from './src/server/security';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
 const database = await ensureDatabase();
 const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};
+const security = createSecurity({
+  production: !development,
+  allowedOrigins: [Bun.env.BETTER_AUTH_URL, ...(Bun.env.APP_ORIGIN?.split(',') ?? [])].flatMap(value => value?.trim() ?? []),
+  proxyIpHeader: Bun.env.TRUSTED_PROXY_IP_HEADER?.trim().toLowerCase() || undefined,
+  connectSrc: Bun.env.CSP_CONNECT_SRC?.split(/\s+/).filter(Boolean),
+});
+for (const warning of securityWarnings(Bun.env)) console.warn(warning);
 const gallery = galleryAssets.map(({file, ...image}) => image);
 const assetRoutes = Object.fromEntries(
   galleryAssets.map(({src, file}) => [src, new Response(Bun.file(file))]),
@@ -130,7 +138,7 @@ async function authRequest(request: Bun.BunRequest, server: Bun.Server<unknown>)
   return response;
 }
 
-const server = Bun.serve({
+const server = Bun.serve(security.serveOptions({
   hostname,
   development,
   maxRequestBodySize: 16 * 1024,
@@ -194,6 +202,6 @@ const server = Bun.serve({
 
     return new Response('Not found', {status: 404});
   },
-});
+}, [index]));
 
 console.log(`Quorum is listening on ${server.url}`);
