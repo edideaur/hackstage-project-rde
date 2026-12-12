@@ -17,6 +17,7 @@ import {authClient} from '../../../auth-client';
 import {signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
+import AdminReview from './review';
 
 const documentsPath = `${adminPath}/documents`;
 const proposalsPath = `${adminPath}/proposals`;
@@ -135,14 +136,7 @@ export default function AdminApp({pathname}: {pathname: string}) {
 
   let content;
   if (pathname === adminReviewPath) {
-    content = (
-      <EmptyState
-        headingLevel={1}
-        icon="checkDouble"
-        title="Revizuirea rezumatelor"
-        description="Ecranul de aprobare și editare a rezumatelor cu citate se construiește în pasul următor. Până atunci, rezumatele aprobate sunt cele trei puncte din seed."
-      />
-    );
+    content = <AdminReview />;
   } else if (pathname === documentsPath) {
     content = (
       <EmptyState

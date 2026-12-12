@@ -1,3 +1,4 @@
+import {listReviewItems, reviewAction} from './admin-review-api';
 import {getDatabase} from './db';
 
 const noStore = {'Cache-Control': 'no-store'};
@@ -67,11 +68,24 @@ async function overview(auth: AdminAuth, request: Request) {
   });
 }
 
-export function createAdminRoutes(auth: AdminAuth): {
-  '/api/admin/session': {GET: (request: Request) => Promise<Response>};
-  '/api/admin/overview': {GET: (request: Request) => Promise<Response>};
-} {
+async function reviewList(auth: AdminAuth, request: Request) {
+  const guard = await requireAdmin(auth, request);
+  if (!guard.ok) return guard.response;
+  return listReviewItems();
+}
+
+async function reviewPost(auth: AdminAuth, request: Request) {
+  const guard = await requireAdmin(auth, request);
+  if (!guard.ok) return guard.response;
+  return reviewAction(request, guard.user);
+}
+
+export function createAdminRoutes(auth: AdminAuth) {
   return {
+    '/api/admin/review': {
+      GET: (request: Request) => reviewList(auth, request),
+      POST: (request: Request) => reviewPost(auth, request),
+    },
     '/api/admin/session': {GET: (request: Request) => getAdminSession(auth, request)},
     '/api/admin/overview': {GET: (request: Request) => overview(auth, request)},
   };

@@ -228,3 +228,13 @@ DROP POLICY IF EXISTS backing_delete_self ON backing;
 CREATE POLICY backing_delete_self ON backing
   FOR DELETE
   USING (member_id = current_setting('app.member_id', true));
+
+-- A published (approved) summary must always carry its reviewer and review time.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'agenda_item_approved_has_reviewer') THEN
+    ALTER TABLE agenda_item
+      ADD CONSTRAINT agenda_item_approved_has_reviewer
+      CHECK (status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL));
+  END IF;
+END $$;
