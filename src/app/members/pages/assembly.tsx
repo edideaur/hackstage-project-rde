@@ -42,7 +42,7 @@ type AgendaItem = {
   impact: {performer: string | null; songwriter: string | null; producer: string | null};
   citations: Citation[];
   sourceUrl: string | null;
-  counts: {for: number | null; against: number | null; abstain: number | null; total: number};
+  counts: {for: number | null; against: number | null; abstain: number | null; total: number | null};
   myChoice: 'for' | 'against' | 'abstain' | null;
 };
 
@@ -383,8 +383,8 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                         />
                       )}
                       <Text type="label" color="secondary" role="status">
-                        {total === 0
-                          ? copy.t('assembly.noIntentions')
+                        {total === null
+                          ? copy.t('assembly.countsSuppressed')
                           : `${copy.t('assembly.counts', {
                               for: countLabel(item.counts.for),
                               against: countLabel(item.counts.against),

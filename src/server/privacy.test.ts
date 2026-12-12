@@ -124,7 +124,8 @@ describe('export', () => {
     `, [b.body.member.id]);
 
     const items = await db.query<{id: string; assembly_id: string}>(
-      `SELECT id, assembly_id FROM agenda_item WHERE status = 'approved' ORDER BY order_index LIMIT 1`,
+      `SELECT id, assembly_id FROM agenda_item
+       WHERE status = 'approved' AND assembly_id = 'upfr-aga-2026' ORDER BY order_index LIMIT 1`,
     );
     const item = items[0];
     expect(item).toBeTruthy();

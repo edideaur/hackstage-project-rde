@@ -207,6 +207,7 @@ export const hu: Record<MessageKey, string> = {
   'assembly.noIntentions': 'Még nincs rögzített szándék. A tiéd privát marad.',
   'assembly.counts': 'Névtelen számlálás: {for} mellette · {against} ellene · {abstain} tartózkodás. A 3 alatti értékek rejtettek.',
   'assembly.countsSample': ' Az adatok mintajellegűek.',
+  'assembly.countsSuppressed': 'Névtelen számlálás: a 3 alatti értékek rejtettek, hogy senkit ne lehessen azonosítani egy összesítésből. A szándékod privát marad.',
   'assembly.underThree': '3 alatt',
   'assembly.privateNote': 'Ez privát szándék, nem hivatalos szavazat. A szavazás a szervezet eljárása szerint történik. Csak összesített számok láthatók.',
   'assembly.signInToSave': 'Lépj be a szándékod mentéséhez.',
