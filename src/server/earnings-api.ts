@@ -1,0 +1,80 @@
+import {getDatabase} from './db';
+import {getRequestMember} from './member-api';
+
+const noStore = {'Cache-Control': 'no-store'};
+
+type EarningRow = {
+  society: string;
+  song: string;
+  amount: number;
+  status?: string;
+};
+
+type EngineEarnings = {
+  asOf?: string;
+  currency?: string;
+  total?: number;
+  rows?: EarningRow[];
+};
+
+const mockEarnings: EngineEarnings = {
+  asOf: '2026-12-12',
+  currency: 'RON',
+  total: 2510,
+  rows: [
+    {society: 'UPFR', song: 'Piesa demonstrativă', amount: 1240, status: 'estimate'},
+    {society: 'UCMR-ADA', song: 'Piesa demonstrativă', amount: 860, status: 'estimate'},
+    {society: 'CREDIDAM', song: 'Piesa demonstrativă', amount: 410, status: 'estimate'},
+  ],
+};
+
+function json(data: unknown, status = 200) {
+  return Response.json(data, {status, headers: noStore});
+}
+
+async function earnings(request: Request) {
+  const db = await getDatabase();
+  const member = await getRequestMember(request);
+  if (!member) return json({message: 'Intră în cont ca să vezi estimarea pentru tine.'}, 401);
+
+  const baseUrl = Bun.env.ENGINE_API_URL?.trim();
+  if (!baseUrl) {
+    return json({
+      isMock: true,
+      connected: false,
+      asOf: mockEarnings.asOf,
+      currency: mockEarnings.currency,
+      total: mockEarnings.total,
+      rows: mockEarnings.rows,
+      note: 'Date demonstrative până la conectarea motorului de urmărire. Nu sunt sume confirmate de societate.',
+    });
+  }
+
+  const url = new URL('/api/member-earnings', baseUrl);
+  url.searchParams.set('memberId', member.id);
+  const response = await fetch(url, {
+    headers: {
+      Accept: 'application/json',
+      ...(Bun.env.ENGINE_API_TOKEN ? {Authorization: `Bearer ${Bun.env.ENGINE_API_TOKEN}`} : {}),
+    },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) {
+    return json({message: 'Motorul de urmărire nu a răspuns. Încearcă din nou.'}, 502);
+  }
+
+  const data = await response.json() as EngineEarnings;
+  return json({
+    isMock: false,
+    connected: true,
+    asOf: data.asOf ?? new Date().toISOString().slice(0, 10),
+    currency: data.currency ?? 'RON',
+    total: typeof data.total === 'number' ? data.total : (data.rows ?? []).reduce((sum, row) => sum + row.amount, 0),
+    rows: Array.isArray(data.rows) ? data.rows : [],
+    note: 'Estimare din datele de monitorizare. Nu este o sumă confirmată de societate.',
+  });
+}
+
+export const earningsApiRoutes = {
+  '/api/earnings': {GET: earnings},
+};
