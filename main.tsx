@@ -12,10 +12,11 @@ import {themes, defaultThemeSlug, themeModes} from './astryx-themes.js';
 import GalleryApp from './gallery-app';
 import GalleryLink from './gallery-link';
 import {isWorkspacePath, signInDestination, signInPath} from './gallery-navigation';
+import AdminApp from './src/app/admin/app';
 import LoginCard from './src/app/login-card/page';
 import MembersApp from './src/app/members/app';
 import QuorumLanding from './src/app/quorum/landing';
-import {getQuorumWorkspace, isMemberPath} from './src/app/quorum/navigation';
+import {getQuorumWorkspace, isAdminPath, isMemberPath} from './src/app/quorum/navigation';
 import QuorumWorkspacePage from './src/app/quorum/page';
 
 const themeMode = themeModes[defaultThemeSlug];
@@ -27,8 +28,8 @@ function AppRoutes() {
   const destination = pathname === signInPath ? signInDestination(search) : undefined;
   const isGalleryLogin = destination !== undefined &&
     isWorkspacePath(new URL(destination, location.origin).pathname);
-  const isQuorum = pathname === '/' || isMemberPath(pathname) || quorumWorkspace !== undefined ||
-    (destination !== undefined && !isGalleryLogin);
+  const isQuorum = pathname === '/' || isMemberPath(pathname) || isAdminPath(pathname) ||
+    quorumWorkspace !== undefined || (destination !== undefined && !isGalleryLogin);
   const inWorkspace = isWorkspacePath(pathname);
 
   useLayoutEffect(() => {
@@ -40,6 +41,8 @@ function AppRoutes() {
     page = <LoginCard key={destination} destination={destination} isGalleryLogin={isGalleryLogin} />;
   } else if (pathname === '/') {
     page = <QuorumLanding />;
+  } else if (isAdminPath(pathname)) {
+    page = <AdminApp key="admin" pathname={pathname} />;
   } else if (isMemberPath(pathname)) {
     page = <MembersApp key="members" pathname={pathname} />;
   } else if (quorumWorkspace) {

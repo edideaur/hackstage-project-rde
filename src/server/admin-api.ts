@@ -1,0 +1,78 @@
+import {getDatabase} from './db';
+
+const noStore = {'Cache-Control': 'no-store'};
+
+type AdminUser = {id: string; name: string; email: string};
+type AdminAuth = {
+  api: {
+    getSession: (options: {headers: Headers}) => Promise<{user: AdminUser} | null>;
+  };
+} | null;
+
+function json(data: unknown, status = 200) {
+  return Response.json(data, {status, headers: noStore});
+}
+
+type Guard =
+  | {ok: true; user: AdminUser}
+  | {ok: false; response: Response};
+
+export async function requireAdmin(auth: AdminAuth, request: Request): Promise<Guard> {
+  if (!auth) {
+    return {ok: false, response: json({message: 'Autentificarea de administrare nu este configurată.'}, 503)};
+  }
+  const session = await auth.api.getSession({headers: request.headers});
+  if (!session?.user) {
+    return {ok: false, response: json({message: 'Acces interzis.'}, 403)};
+  }
+  return {ok: true, user: session.user};
+}
+
+async function getAdminSession(auth: AdminAuth, request: Request) {
+  if (!auth) return json({isAdmin: false});
+  const session = await auth.api.getSession({headers: request.headers});
+  if (!session?.user) return json({isAdmin: false});
+  return json({
+    isAdmin: true,
+    user: {
+      id: session.user.id,
+      name: session.user.name,
+      email: session.user.email,
+    },
+  });
+}
+
+async function overview(auth: AdminAuth, request: Request) {
+  const guard = await requireAdmin(auth, request);
+  if (!guard.ok) return guard.response;
+
+  const db = await getDatabase();
+  const [societies, assemblies, summaries, proposals, documents] = await Promise.all([
+    db.query<{total: number}>('SELECT count(*)::int AS total FROM society'),
+    db.query<{total: number}>('SELECT count(*)::int AS total FROM assembly'),
+    db.query<{status: string; total: number}>(`
+      SELECT status, count(*)::int AS total FROM agenda_item GROUP BY status
+    `),
+    db.query<{total: number}>('SELECT count(*)::int AS total FROM proposal'),
+    db.query<{total: number}>('SELECT count(*)::int AS total FROM document'),
+  ]);
+
+  return json({
+    admin: {id: guard.user.id, name: guard.user.name, email: guard.user.email},
+    societies: societies[0]?.total ?? 0,
+    assemblies: assemblies[0]?.total ?? 0,
+    documents: documents[0]?.total ?? 0,
+    proposals: proposals[0]?.total ?? 0,
+    summaries: Object.fromEntries(summaries.map(row => [row.status, row.total])),
+  });
+}
+
+export function createAdminRoutes(auth: AdminAuth): {
+  '/api/admin/session': {GET: (request: Request) => Promise<Response>};
+  '/api/admin/overview': {GET: (request: Request) => Promise<Response>};
+} {
+  return {
+    '/api/admin/session': {GET: (request: Request) => getAdminSession(auth, request)},
+    '/api/admin/overview': {GET: (request: Request) => overview(auth, request)},
+  };
+}

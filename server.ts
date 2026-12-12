@@ -3,7 +3,8 @@ import {authIPHeader, createAuth} from './auth-server';
 import {galleryAssets} from './gallery-data';
 import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, workspacePath} from './gallery-navigation';
 import index from './index.html';
-import {membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
+import {adminPath, membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
+import {createAdminRoutes} from './src/server/admin-api';
 import {ensureDatabase} from './src/server/db';
 import {memberApiRoutes} from './src/server/member-api';
 
@@ -52,11 +53,14 @@ const server = Bun.serve({
     '/': index,
     [membersPath]: index,
     [`${membersPath}/*`]: index,
+    [adminPath]: index,
+    [`${adminPath}/*`]: index,
     [publicGalleryPath]: index,
     [signInPath]: index,
     [workspacePath]: index,
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver})},
     ...memberApiRoutes,
+    ...createAdminRoutes(auth),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
       GET: async request => {

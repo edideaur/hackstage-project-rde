@@ -1,4 +1,4 @@
-import {getQuorumWorkspace, labelsPath} from './src/app/quorum/navigation';
+import {getQuorumWorkspace, isAdminPath, labelsPath} from './src/app/quorum/navigation';
 
 export const galleryCategories = {
   all: 'All',
@@ -30,7 +30,8 @@ export function signInDestination(search: string) {
 
   const url = new URL(next, location.origin);
   return url.origin === location.origin && (
-    isWorkspacePath(url.pathname) || getQuorumWorkspace(url.pathname) === 'labels'
+    isWorkspacePath(url.pathname) || getQuorumWorkspace(url.pathname) === 'labels' ||
+    isAdminPath(url.pathname)
   )
     ? `${url.pathname}${url.search}${url.hash}`
     : labelsPath;
