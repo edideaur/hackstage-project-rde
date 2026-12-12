@@ -11,6 +11,7 @@ import {demoStatus} from './src/server/demo-mode';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {engineDemoApiRoutes} from './src/server/engine-demo-api';
+import {handleServerError} from './src/server/errors';
 import {memberApiRoutes} from './src/server/member-api';
 import {publicApiRoutes} from './src/server/public-api';
 import {reportApiRoutes} from './src/server/report-api';
@@ -99,6 +100,7 @@ const server = Bun.serve({
   hostname,
   development,
   maxRequestBodySize: 16 * 1024,
+  error: error => handleServerError(error),
   routes: {
     '/': index,
     [membersPath]: index,

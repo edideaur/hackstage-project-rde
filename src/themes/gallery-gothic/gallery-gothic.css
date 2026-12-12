@@ -607,6 +607,10 @@
     --color-text-secondary: var(--color-text-yellow);
   }
 
+  .astryx-card[data-variant="transparent"]:where([data-login-card]) {
+    background-color: color-mix(in srgb, var(--color-background-body) 82%, black);
+  }
+
   .astryx-section {
     --astryx-section-padding: var(--spacing-3);
   }

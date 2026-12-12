@@ -130,7 +130,7 @@ export default function LoginCard({destination, isGalleryLogin}: {
             <Icon icon="viewColumns" size="lg" />
             <Text type="body" weight="bold" size="lg">{copy.brand}</Text>
           </VStack>
-          <Card padding={8} width="100%">
+          <Card data-login-card="" variant="transparent" padding={8} width="100%">
             <VStack
               as="form"
               gap={4}

@@ -483,6 +483,11 @@ export const galleryGothicTheme = {
         "--color-text-accent": "var(--color-text-yellow)",
         "--color-text-primary": "var(--color-text-yellow)",
         "--color-text-secondary": "var(--color-text-yellow)"
+      },
+      "variant:transparent": {
+        ":where([data-login-card])": {
+          "backgroundColor": "color-mix(in srgb, var(--color-background-body) 82%, black)"
+        }
       }
     },
     "section": {

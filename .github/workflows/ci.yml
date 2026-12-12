@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bunx tsc --noEmit
+
+      # Tests are offline: each suite creates its own throwaway PGLite database
+      # and a local server on a random port. No secrets or API keys are needed.
+      - name: Test
+        run: bun test
+
+      # Moderate and low advisories are reported but do not fail the build.
+      - name: Dependency audit (report)
+        run: bun audit
+        continue-on-error: true
+
+      # High and critical advisories block the merge.
+      - name: Dependency audit (high and critical)
+        run: bun audit --audit-level=high
+
+      - name: Build
+        run: bun run build

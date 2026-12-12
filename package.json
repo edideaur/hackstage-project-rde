@@ -5,7 +5,8 @@
     "dev": "NODE_ENV=development bun --hot ./server.ts",
     "start": "NODE_ENV=production bun ./server.ts",
     "build": "bun build --production --compile --outfile ./dist/gallery ./server.ts",
-    "typecheck": "bun check",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
     "ingest:upfr": "bun ./scripts/ingest-upfr.ts",
     "demo:precache": "bun ./scripts/precache-demo.ts",
     "engine:demo": "bun ./scripts/engine-demo.ts"

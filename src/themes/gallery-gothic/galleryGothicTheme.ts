@@ -61,6 +61,11 @@ export const galleryGothicTheme = defineTheme({
         },
       },
     },
+    card: {
+      'variant:transparent': {
+        ':where([data-login-card])': {backgroundColor: workspaceSidebar.backgroundColor},
+      },
+    },
     'clickable-card': {
       base: {':hover': {boxShadow: 'var(--shadow-med)'}, ...productImageCorners},
     },

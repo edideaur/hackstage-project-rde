@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {afterEach, beforeEach, describe, expect, test} from 'bun:test';
 import type {Database} from './db';
-import {handleAgendaView} from './member-api';
+import {handleAgendaView, memberApiRoutes} from './member-api';
 import {buildReport, createReportRoutes} from './report-api';
 import {
   addBacking,
@@ -171,6 +171,10 @@ describe('public report payload', () => {
 });
 
 describe('agenda-view endpoint', () => {
+  test('is registered as a POST-only member route', () => {
+    expect(Object.keys(memberApiRoutes['/api/member/agenda-view'])).toEqual(['POST']);
+  });
+
   function post(body: unknown, token?: string) {
     return new Request('http://localhost/api/member/agenda-view', {
       method: 'POST',
