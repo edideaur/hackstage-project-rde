@@ -8,9 +8,10 @@ import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
+import {useLocation} from 'react-router';
 import {assembliesPath, proposalsPath, societiesPath} from '../../quorum/navigation';
 import {memberPaths} from '../navigation';
-import {useMemberSession} from '../session';
+import {useMemberSession, type DeletedAccountSummary} from '../session';
 import {MemberPage, SectionHeading} from '../ui';
 
 type Assembly = {
@@ -60,6 +61,8 @@ function membershipLabel(status: string | null) {
 
 export default function MemberHome() {
   const {member, memberships, isSignedIn} = useMemberSession();
+  const location = useLocation();
+  const accountDeleted = (location.state as {accountDeleted?: DeletedAccountSummary} | null)?.accountDeleted;
   const [assemblies, setAssemblies] = useState<Assembly[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [societies, setSocieties] = useState<Society[]>([]);
@@ -120,6 +123,14 @@ export default function MemberHome() {
         title="Prototip pentru hackathon"
         description="Adunarea, propunerea, susținerile, intențiile de vot și sumele afișate sunt demonstrative până la confirmarea convocatorului oficial. Quorum nu ține voturi și nu primește procuri."
       />
+
+      {accountDeleted && (
+        <Banner
+          status="success"
+          title="Contul a fost șters"
+          description={`Am șters ${accountDeleted.memberships} apartenențe, ${accountDeleted.intentions} intenții de vot, ${accountDeleted.backings} susțineri, ${accountDeleted.proxyForms} formulare de procură pregătite și ${accountDeleted.sessions} sesiuni. Contoarele anonime rămân, fără numele tău.`}
+        />
+      )}
 
       <Grid columns={{minWidth: 220, max: 2, repeat: 'fit'}} gap={5} align="start" width="100%">
         <Card padding={6}>

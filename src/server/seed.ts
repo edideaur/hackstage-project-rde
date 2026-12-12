@@ -388,10 +388,10 @@ export async function seedDatabase(db: Database) {
   for (let index = 1; index <= 12; index += 1) {
     const suffix = String(index).padStart(2, '0');
     await db.query(
-      `INSERT INTO member (id, phone, name, language, consent_at, created_at)
-       VALUES ($1, $2, $3, 'ro', $4, $4)
+      `INSERT INTO member (id, name, language, consent_at, created_at)
+       VALUES ($1, $2, 'ro', $3, $3)
        ON CONFLICT (id) DO NOTHING`,
-      [`demo-member-${suffix}`, `+407000000${suffix}`, `Membru demo ${index}`, now],
+      [`demo-member-${suffix}`, `Membru demo ${index}`, now],
     );
     await db.query(
       `INSERT INTO membership (member_id, society_id, status, created_at)

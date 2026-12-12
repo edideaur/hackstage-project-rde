@@ -1,6 +1,6 @@
 import {AppShell} from '@astryxdesign/core/AppShell';
 import {Icon} from '@astryxdesign/core/Icon';
-import {Layout, LayoutContent, VStack} from '@astryxdesign/core/Layout';
+import {Layout, LayoutContent, LayoutFooter, VStack} from '@astryxdesign/core/Layout';
 import {MobileNav} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
 import {useLayoutEffect, useState} from 'react';
@@ -20,6 +20,7 @@ import ProposalsPage from './pages/proposals';
 import ReportPage from './pages/report';
 import SocietiesPage from './pages/societies';
 import {MemberSessionProvider, useMemberSession} from './session';
+import {MemberFooter} from './ui';
 
 const titles: Record<string, string> = {
   home: 'Acasă',
@@ -173,6 +174,11 @@ function MembersShell({pathname}: {pathname: string}) {
       <Layout
         height="auto"
         contentWidth={1000}
+        footer={
+          <LayoutFooter hasDivider role="contentinfo" label="Informații despre prototip">
+            <MemberFooter />
+          </LayoutFooter>
+        }
         content={
           <LayoutContent padding={6} isScrollable={false}>
             {page}

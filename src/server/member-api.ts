@@ -5,11 +5,17 @@ const sessionCookie = 'quorum_member';
 const sessionMaxAgeSeconds = 30 * 24 * 60 * 60;
 const noStore = {'Cache-Control': 'no-store'};
 
+// Bump this whenever the privacy notice changes in a way that needs fresh consent.
+export const consentVersion = 'privacy-2026-12-12';
+export const deleteConfirmation = 'ȘTERGE';
+
 type MemberRow = {
   id: string;
   phone: string | null;
   name: string | null;
   language: string;
+  consent_at: string | null;
+  consent_version: string | null;
   created_at: string;
 };
 
@@ -26,6 +32,8 @@ type SessionPayload = {
     phone: string | null;
     name: string | null;
     language: string;
+    consentAt: string | null;
+    consentVersion: string | null;
     createdAt: string;
   } | null;
   memberships: Array<{
@@ -94,7 +102,8 @@ async function memberSession(db: Database, request: Request) {
   const token = readCookie(request, sessionCookie);
   if (!token) return null;
   const rows = await db.query<MemberRow & {expires_at: string}>(`
-    SELECT m.id, m.phone, m.name, m.language, m.created_at, s.expires_at
+    SELECT m.id, m.phone, m.name, m.language, m.consent_at, m.consent_version,
+           m.created_at, s.expires_at
     FROM member_session s
     JOIN member m ON m.id = s.member_id
     WHERE s.token_hash = $1 AND s.expires_at > now()
@@ -118,6 +127,8 @@ async function sessionPayload(db: Database, member: MemberRow): Promise<SessionP
       phone: member.phone,
       name: member.name,
       language: member.language,
+      consentAt: member.consent_at,
+      consentVersion: member.consent_version,
       createdAt: member.created_at,
     },
     memberships: memberships.map(row => ({
@@ -207,6 +218,10 @@ async function listSocieties(request: Request) {
 
 async function startSession(request: Request) {
   const db = await getDatabase();
+  return startSessionWithDatabase(db, request);
+}
+
+export async function startSessionWithDatabase(db: Database, request: Request) {
   const existing = await memberSession(db, request);
   const body = await readJson(request);
   if (!body) return fail('Cererea nu este validă.');
@@ -232,8 +247,19 @@ async function startSession(request: Request) {
   let isNew = false;
 
   if (existing) {
-    await db.query('UPDATE member SET name = $2 WHERE id = $1', [existing.id, rawName]);
-    member = {...existing, name: rawName};
+    await db.query(`
+      UPDATE member
+      SET name = $2,
+          consent_at = COALESCE(consent_at, now()),
+          consent_version = COALESCE(consent_version, $3)
+      WHERE id = $1
+    `, [existing.id, rawName, consentVersion]);
+    member = {
+      ...existing,
+      name: rawName,
+      consent_at: existing.consent_at ?? new Date().toISOString(),
+      consent_version: existing.consent_version ?? consentVersion,
+    };
   } else {
     isNew = true;
     member = {
@@ -241,12 +267,14 @@ async function startSession(request: Request) {
       phone: null,
       name: rawName,
       language: 'ro',
+      consent_at: new Date().toISOString(),
+      consent_version: consentVersion,
       created_at: new Date().toISOString(),
     };
     await db.query(`
-      INSERT INTO member (id, phone, name, language, consent_at)
-      VALUES ($1, NULL, $2, 'ro', now())
-    `, [member.id, member.name]);
+      INSERT INTO member (id, phone, name, language, consent_at, consent_version)
+      VALUES ($1, NULL, $2, 'ro', now(), $3)
+    `, [member.id, member.name, consentVersion]);
   }
 
   if (ids.length > 0) {
@@ -542,12 +570,287 @@ async function clearBacking(request: Request) {
   return json({proposalId, myBacking: false, backers: await backingCount(db, proposalId)});
 }
 
+function parseJsonValue<T>(value: unknown, fallback: T): T {
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return fallback;
+    }
+  }
+  return (value as T) ?? fallback;
+}
+
+function isoValue(value: string | Date | null): string | null {
+  if (value === null) return null;
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+// Audit rows must be useful to operators without keeping raw personal data.
+// A salted hash of the member id lets us count events without linking them back.
+function memberAuditRef(memberId: string) {
+  return `member:${createHash('sha256').update(memberId).digest('hex').slice(0, 24)}`;
+}
+
+async function auditMemberEvent(
+  db: Database,
+  action: string,
+  memberId: string,
+  detail: Record<string, unknown>,
+) {
+  await db.query(`
+    INSERT INTO audit_log (id, actor, action, object_type, object_id, detail)
+    VALUES ($1, 'member-self', $2, 'member', $3, $4)
+  `, [randomUUID(), action, memberAuditRef(memberId), JSON.stringify(detail)]);
+}
+
+export type MemberExportPayload = {
+  format: 'quorum-member-export-v1';
+  exportedAt: string;
+  profile: {
+    id: string;
+    name: string | null;
+    phone: string | null;
+    language: string;
+    createdAt: string | null;
+    consentAt: string | null;
+    consentVersion: string | null;
+  };
+  memberships: Array<{
+    societyId: string;
+    societyName: string;
+    memberNumber: string | null;
+    status: string;
+    createdAt: string | null;
+  }>;
+  intentions: Array<{
+    agendaItemId: string;
+    agendaItemTitle: string;
+    agendaItemOrder: number;
+    assemblyId: string;
+    assemblyTitle: string;
+    assemblyDate: string | null;
+    choice: string;
+    updatedAt: string | null;
+  }>;
+  backings: Array<{
+    proposalId: string;
+    proposalTitle: string;
+    societyName: string;
+    named: boolean;
+    createdAt: string | null;
+  }>;
+  proxyForms: Array<{
+    assemblyId: string;
+    assemblyTitle: string;
+    assemblyDate: string | null;
+    holderName: string;
+    instructions: Record<string, string>;
+    preparedAt: string | null;
+  }>;
+};
+
+// Everything here is scoped to one member id. No named backers, no other members'
+// counts and no society documents are read.
+export async function buildMemberExport(db: Database, member: MemberRow): Promise<MemberExportPayload> {
+  const memberships = await db.query<{
+    society_id: string;
+    society_name: string;
+    member_number: string | null;
+    status: string;
+    created_at: string;
+  }>(`
+    SELECT ms.society_id, s.name AS society_name, ms.member_number, ms.status, ms.created_at
+    FROM membership ms
+    JOIN society s ON s.id = ms.society_id
+    WHERE ms.member_id = $1
+    ORDER BY s.sort_order
+  `, [member.id]);
+
+  const intentions = await db.query<{
+    agenda_item_id: string;
+    agenda_item_title: string;
+    order_index: number;
+    assembly_id: string;
+    assembly_title: string;
+    assembly_date: string;
+    choice: string;
+    updated_at: string;
+  }>(`
+    SELECT vi.agenda_item_id, ai.title AS agenda_item_title, ai.order_index,
+           a.id AS assembly_id, a.title AS assembly_title, a.date AS assembly_date,
+           vi.choice, vi.updated_at
+    FROM vote_intention vi
+    JOIN agenda_item ai ON ai.id = vi.agenda_item_id
+    JOIN assembly a ON a.id = ai.assembly_id
+    WHERE vi.member_id = $1
+    ORDER BY a.date, ai.order_index
+  `, [member.id]);
+
+  const backings = await db.query<{
+    proposal_id: string;
+    proposal_title: string;
+    society_name: string;
+    named: boolean;
+    created_at: string;
+  }>(`
+    SELECT b.proposal_id, p.title AS proposal_title, s.name AS society_name,
+           b.named, b.created_at
+    FROM backing b
+    JOIN proposal p ON p.id = b.proposal_id
+    JOIN society s ON s.id = p.society_id
+    WHERE b.member_id = $1
+    ORDER BY b.created_at
+  `, [member.id]);
+
+  const proxyForms = await db.query<{
+    assembly_id: string;
+    assembly_title: string;
+    assembly_date: string;
+    holder_name: string;
+    instructions: unknown;
+    prepared_at: string;
+  }>(`
+    SELECT pf.assembly_id, a.title AS assembly_title, a.date AS assembly_date,
+           pf.holder_name, pf.instructions, pf.prepared_at
+    FROM proxy_form pf
+    JOIN assembly a ON a.id = pf.assembly_id
+    WHERE pf.member_id = $1
+    ORDER BY a.date
+  `, [member.id]);
+
+  return {
+    format: 'quorum-member-export-v1',
+    exportedAt: new Date().toISOString(),
+    profile: {
+      id: member.id,
+      name: member.name,
+      phone: member.phone,
+      language: member.language,
+      createdAt: isoValue(member.created_at),
+      consentAt: isoValue(member.consent_at),
+      consentVersion: member.consent_version,
+    },
+    memberships: memberships.map(row => ({
+      societyId: row.society_id,
+      societyName: row.society_name,
+      memberNumber: row.member_number,
+      status: row.status,
+      createdAt: isoValue(row.created_at),
+    })),
+    intentions: intentions.map(row => ({
+      agendaItemId: row.agenda_item_id,
+      agendaItemTitle: row.agenda_item_title,
+      agendaItemOrder: row.order_index,
+      assemblyId: row.assembly_id,
+      assemblyTitle: row.assembly_title,
+      assemblyDate: isoValue(row.assembly_date),
+      choice: row.choice,
+      updatedAt: isoValue(row.updated_at),
+    })),
+    backings: backings.map(row => ({
+      proposalId: row.proposal_id,
+      proposalTitle: row.proposal_title,
+      societyName: row.society_name,
+      named: row.named,
+      createdAt: isoValue(row.created_at),
+    })),
+    proxyForms: proxyForms.map(row => ({
+      assemblyId: row.assembly_id,
+      assemblyTitle: row.assembly_title,
+      assemblyDate: isoValue(row.assembly_date),
+      holderName: row.holder_name,
+      instructions: parseJsonValue<Record<string, string>>(row.instructions, {}),
+      preparedAt: isoValue(row.prepared_at),
+    })),
+  };
+}
+
+export type DeletedAccountSummary = {
+  member: number;
+  memberships: number;
+  intentions: number;
+  backings: number;
+  proxyForms: number;
+  sessions: number;
+  questions: number;
+};
+
+// One statement keeps the cascade atomic: deleting the member row removes
+// memberships, intentions, backings, proxy forms, sessions and question logs
+// through ON DELETE CASCADE, and nulls proposal.proposer_id. Counts are read
+// from the same pre-delete snapshot.
+export async function deleteMemberAccount(db: Database, memberId: string): Promise<DeletedAccountSummary> {
+  const rows = await db.query<{
+    member: number;
+    memberships: number;
+    intentions: number;
+    backings: number;
+    proxy_forms: number;
+    sessions: number;
+    questions: number;
+  }>(`
+    WITH counts AS (
+      SELECT
+        (SELECT count(*)::int FROM membership WHERE member_id = $1) AS memberships,
+        (SELECT count(*)::int FROM vote_intention WHERE member_id = $1) AS intentions,
+        (SELECT count(*)::int FROM backing WHERE member_id = $1) AS backings,
+        (SELECT count(*)::int FROM proxy_form WHERE member_id = $1) AS proxy_forms,
+        (SELECT count(*)::int FROM member_session WHERE member_id = $1) AS sessions,
+        (SELECT count(*)::int FROM question_log WHERE member_id = $1) AS questions
+    ), removed AS (
+      DELETE FROM member WHERE id = $1 RETURNING id
+    )
+    SELECT counts.*, (SELECT count(*)::int FROM removed) AS member FROM counts
+  `, [memberId]);
+
+  const row = rows[0];
+  return {
+    member: row?.member ?? 0,
+    memberships: row?.memberships ?? 0,
+    intentions: row?.intentions ?? 0,
+    backings: row?.backings ?? 0,
+    proxyForms: row?.proxy_forms ?? 0,
+    sessions: row?.sessions ?? 0,
+    questions: row?.questions ?? 0,
+  };
+}
+
+async function exportAccount(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const payload = await buildMemberExport(db, member);
+  await auditMemberEvent(db, 'member.data.export', member.id, {
+    memberships: payload.memberships.length,
+    intentions: payload.intentions.length,
+    backings: payload.backings.length,
+    proxyForms: payload.proxyForms.length,
+  });
+
+  const filename = `quorum-datele-mele-${new Date().toISOString().slice(0, 10)}.json`;
+  return json(payload, 200, {'Content-Disposition': `attachment; filename="${filename}"`});
+}
+
 async function deleteAccount(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
   if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
-  await db.query('DELETE FROM member WHERE id = $1', [member.id]);
-  return json({ok: true}, 200, {'Set-Cookie': sessionCookieHeader('', 0)});
+
+  const body = await readJson(request);
+  const confirm = typeof body?.confirm === 'string' ? body.confirm.trim().toUpperCase() : '';
+  if (confirm !== deleteConfirmation) {
+    return fail(`Scrie ${deleteConfirmation} pentru a confirma ștergerea.`);
+  }
+
+  const deleted = await deleteMemberAccount(db, member.id);
+  await auditMemberEvent(db, 'member.account.delete', member.id, {...deleted});
+  return json(
+    {ok: true, deleted},
+    200,
+    {'Set-Cookie': sessionCookieHeader('', 0)},
+  );
 }
 
 export const memberApiRoutes = {
@@ -559,5 +862,6 @@ export const memberApiRoutes = {
   '/api/member/agenda-view': {POST: (request: Request) => handleAgendaView(request)},
   '/api/member/proxy': {GET: getProxy, PUT: saveProxy},
   '/api/member/backing': {PUT: setBacking, DELETE: clearBacking},
+  '/api/member/export': {GET: exportAccount},
   '/api/member/account': {DELETE: deleteAccount},
 };
