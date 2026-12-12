@@ -207,6 +207,7 @@ export const en: Record<MessageKey, string> = {
   'assembly.noIntentions': 'No intentions recorded yet. Yours stays private.',
   'assembly.counts': 'Anonymous count: {for} for · {against} against · {abstain} abstain. Values under 3 are hidden.',
   'assembly.countsSample': ' The figures are sample data.',
+  'assembly.countsSuppressed': 'Anonymous count: values below 3 are hidden so no one can be identified from a total. Your intention stays private.',
   'assembly.underThree': 'under 3',
   'assembly.privateNote': 'This is a private intention, not an official vote. Voting happens through the society’s procedure. Only aggregate numbers are visible.',
   'assembly.signInToSave': 'Sign in to save your intention.',

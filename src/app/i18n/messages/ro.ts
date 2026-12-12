@@ -206,6 +206,7 @@ export const ro = {
   'assembly.noIntentions': 'Nicio intenție înregistrată încă. A ta rămâne privată.',
   'assembly.counts': 'Numărătoare anonimă: {for} pentru · {against} împotrivă · {abstain} abținere. Valorile sub 3 sunt ascunse.',
   'assembly.countsSample': ' Cifrele sunt demonstrative.',
+  'assembly.countsSuppressed': 'Numărătoare anonimă: valorile sub 3 sunt ascunse, ca nicio persoană să nu poată fi recunoscută dintr-un total. Intenția ta rămâne privată.',
   'assembly.underThree': 'sub 3',
   'assembly.privateNote': 'Aceasta este o intenție privată, nu un vot oficial. Votul se exprimă prin procedura societății. Doar numerele agregate sunt vizibile.',
   'assembly.signInToSave': 'Intră în cont ca să îți salvezi intenția.',

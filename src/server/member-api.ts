@@ -479,10 +479,14 @@ async function saveMemberships(request: Request) {
   return json(await sessionPayload(db, member));
 }
 
-const minimumCount = 3;
+export const minimumIntentionCount = 3;
 
-function visibleCount(total: number) {
-  return total >= minimumCount ? total : null;
+// Small-count suppression applies to the total too: a raw total of 1 or 2
+// would tell a reader that one or two other members acted, which the per-choice
+// suppression exists to hide. Keep zero indistinguishable from one or two, as
+// the reporting methodology promises.
+export function visibleIntentionCount(total: number) {
+  return total >= minimumIntentionCount ? total : null;
 }
 
 async function intentionCounts(db: Database, agendaItemId: string) {
@@ -498,10 +502,10 @@ async function intentionCounts(db: Database, agendaItemId: string) {
     }
   }
   return {
-    for: visibleCount(counts.for),
-    against: visibleCount(counts.against),
-    abstain: visibleCount(counts.abstain),
-    total: counts.for + counts.against + counts.abstain,
+    for: visibleIntentionCount(counts.for),
+    against: visibleIntentionCount(counts.against),
+    abstain: visibleIntentionCount(counts.abstain),
+    total: visibleIntentionCount(counts.for + counts.against + counts.abstain),
   };
 }
 
