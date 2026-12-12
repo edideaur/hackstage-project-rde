@@ -452,3 +452,40 @@ CREATE TABLE IF NOT EXISTS proposal_report (
   resolved_by text,
   UNIQUE (proposal_id, reporter_id)
 );
+
+-- EDI-43: AI cost accounting. One row per model call, with token counts and the
+-- price-derived cost. Deliberately no prompt, completion or question text: the
+-- table exists to enforce caps, not to keep what members asked. `member_id`
+-- holds a salted hash of the member id (never the raw id).
+CREATE TABLE IF NOT EXISTS ai_usage (
+  id text PRIMARY KEY,
+  at timestamptz NOT NULL DEFAULT now(),
+  feature text NOT NULL CHECK (feature IN ('summary', 'check', 'ask')),
+  model text NOT NULL,
+  input_tokens integer NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
+  output_tokens integer NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
+  cost_usd numeric(12, 6) NOT NULL DEFAULT 0 CHECK (cost_usd >= 0),
+  member_id text
+);
+
+CREATE INDEX IF NOT EXISTS ai_usage_at_idx ON ai_usage(at DESC);
+CREATE INDEX IF NOT EXISTS ai_usage_feature_idx ON ai_usage(feature, at DESC);
+CREATE INDEX IF NOT EXISTS ai_usage_member_idx ON ai_usage(member_id, at DESC);
+
+-- EDI-67: the member's consent link to the tracking engine. It stores no
+-- earnings data and no usable token: only the hash of the short-lived scoped
+-- token, so a database read cannot be replayed against the engine.
+CREATE TABLE IF NOT EXISTS engine_link (
+  member_id text PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
+  token_hash text NOT NULL,
+  connected_at timestamptz NOT NULL DEFAULT now(),
+  token_expires_at timestamptz,
+  revoked_at timestamptz
+);
+
+ALTER TABLE engine_link ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS engine_link_self ON engine_link;
+CREATE POLICY engine_link_self ON engine_link
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+

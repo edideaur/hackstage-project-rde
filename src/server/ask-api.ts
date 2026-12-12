@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {checkAiBudget, recordAiUsage} from './ai-cost';
 import {
   demoOfflineAnswer,
   demoQuestions,
@@ -114,11 +115,21 @@ function extractAnswer(question: string, chunks: Chunk[]) {
   };
 }
 
-async function askModel(question: string, chunks: Chunk[]) {
+class AiUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiUnavailableError';
+  }
+}
+
+async function askModel(question: string, chunks: Chunk[], memberId: string) {
   if (isDemoMode()) return null;
   const url = Bun.env.LLM_API_URL?.trim();
   const key = Bun.env.LLM_API_KEY?.trim();
   if (!url || !key) return null;
+
+  const budget = await checkAiBudget({feature: 'ask', memberId});
+  if (!budget.available) throw new AiUnavailableError(budget.reason ?? 'Asistentul AI este temporar indisponibil.');
 
   const model = Bun.env.LLM_MODEL?.trim() || 'muse-ember-1.1-free';
   const context = chunks.map((chunk, index) => [
@@ -152,7 +163,17 @@ async function askModel(question: string, chunks: Chunk[]) {
   });
 
   if (!response.ok) throw new Error('model');
-  const data = await response.json() as {choices?: Array<{message?: {content?: string}}>};
+  const data = await response.json() as {
+    choices?: Array<{message?: {content?: string}}>;
+    usage?: {prompt_tokens?: number; completion_tokens?: number};
+  };
+  await recordAiUsage({
+    feature: 'ask',
+    model,
+    inputTokens: Number(data.usage?.prompt_tokens ?? 0),
+    outputTokens: Number(data.usage?.completion_tokens ?? 0),
+    memberId,
+  });
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new Error('model');
   const parsed = JSON.parse(content) as {answer?: unknown; citations?: unknown};
@@ -270,10 +291,16 @@ async function ask(request: Request) {
   }
 
   let result: {answer: string; citations: Citation[]} | null = null;
+  let aiLimited = false;
+  let aiNote: string | undefined;
   try {
-    result = await askModel(question, chunks);
-  } catch {
+    result = await askModel(question, chunks, member.id);
+  } catch (error) {
     result = null;
+    if (error instanceof AiUnavailableError) {
+      aiLimited = true;
+      aiNote = error.message;
+    }
   }
   if (!result) result = extractAnswer(question, chunks);
 
@@ -291,13 +318,22 @@ async function ask(request: Request) {
   if (!result) {
     return json({
       answered: false,
-      answer: 'Documentele disponibile nu răspund la această întrebare. Poți încerca despre:',
+      answer: aiLimited
+        ? `${aiNote ?? 'Asistentul AI este temporar indisponibil.'} Documentele disponibile nu răspund la această întrebare. Poți încerca despre:`
+        : 'Documentele disponibile nu răspund la această întrebare. Poți încerca despre:',
       citations: [],
       suggestions,
+      aiLimited,
     });
   }
 
-  return json({answered: true, ...result, suggestions: []});
+  return json({
+    answered: true,
+    ...result,
+    suggestions: [],
+    aiLimited,
+    ...(aiLimited ? {note: aiNote} : {}),
+  });
 }
 
 export const askApiRoutes = {

@@ -1,6 +1,11 @@
 import {getDatabase} from './db';
 import {getRequestMember} from './member-api';
 import {loadUncountedViews} from './engine-demo-api';
+import {
+  connectEngineLink,
+  disconnectEngineLink,
+  memberEarnings,
+} from './engine-pilot';
 import {DEMO_SONG} from '../engine/youtube-groups';
 
 const noStore = {'Cache-Control': 'no-store'};
@@ -88,6 +93,47 @@ async function earnings(request: Request) {
   });
 }
 
+// EDI-67 pilot endpoints. The member session is exchanged for a short-lived,
+// member-scoped engine token server-side; the app stores only its hash and
+// never persists an earnings row.
+async function engineSession(request: Request) {
+  const member = await getRequestMember(request);
+  if (!member) return json({message: 'Intră în cont ca să conectezi motorul de urmărire.'}, 401);
+
+  const result = await connectEngineLink(member.id);
+  if (!result.ok) return json({message: result.message}, result.status);
+  return json({
+    connected: true,
+    mode: result.mode,
+    scopes: result.scopes,
+    expiresAt: result.expiresAt,
+  });
+}
+
+async function memberEarningsView(request: Request) {
+  const member = await getRequestMember(request);
+  if (!member) return json({message: 'Intră în cont ca să vezi estimarea pentru tine.'}, 401);
+
+  const snapshot = await memberEarnings(member.id);
+  const uncounted = await uncountedForDemo();
+  return json({...snapshot, uncounted});
+}
+
+async function disconnectEngine(request: Request) {
+  const member = await getRequestMember(request);
+  if (!member) return json({message: 'Intră în cont ca să deconectezi motorul de urmărire.'}, 401);
+
+  const revoked = await disconnectEngineLink(member.id);
+  return json({
+    connected: false,
+    revoked,
+    note: 'Motorul de urmărire a fost deconectat. Nu mai cerem estimări pentru contul tău.',
+  });
+}
+
 export const earningsApiRoutes = {
   '/api/earnings': {GET: earnings},
+  '/api/engine/session': {POST: engineSession},
+  '/api/member-earnings': {GET: memberEarningsView},
+  '/api/member/engine-link': {DELETE: disconnectEngine},
 };
