@@ -1,4 +1,5 @@
-import {describe, expect, test} from 'bun:test';
+import {afterAll, beforeAll, describe, expect, test} from 'bun:test';
+import {sessionCookieHeader} from './member-api';
 import {
   buildSecurityHeaders,
   checkCsrf,
@@ -7,6 +8,7 @@ import {
   securityWarnings,
   SlidingWindowLimiter,
 } from './security';
+import {startTestServer, type TestServer} from './test-helpers';
 
 function clock(start = 1_000_000) {
   let time = start;
@@ -195,6 +197,45 @@ describe('createSecurity.handle', () => {
     expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
   });
 
+  test('exempts the signed email webhook from the Origin rule but keeps headers', async () => {
+    const {security} = setup();
+    let called = false;
+    const response = await security.handle(post('/api/email/webhook', {origin: 'https://provider.example'}), '1.1.1.1', () => {
+      called = true;
+      return ok();
+    });
+    expect(called).toBe(true);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-Frame-Options')).toBe('DENY');
+  });
+
+  test('rate limits proof uploads and unsubscribe attempts', async () => {
+    const {security} = setup();
+    const proof = () => security.handle(post('/api/member/membership-proof', {cookie: 'quorum_member=p'}), '1.1.1.1', ok);
+    for (let i = 0; i < 10; i++) expect((await proof()).status).toBe(200);
+    expect((await proof()).status).toBe(429);
+
+    const unsubscribe = () => security.handle(
+      new Request('https://quorum.test/api/email/unsubscribe?token=x', {headers: {Host: 'quorum.test'}}),
+      '6.6.6.6',
+      () => new Response('invalid', {status: 400}),
+    );
+    for (let i = 0; i < 60; i++) expect((await unsubscribe()).status).toBe(400);
+    const blocked = await unsubscribe();
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get('Retry-After'))).toBeGreaterThan(0);
+  });
+
+  test('can be switched off for local development without losing headers or CSRF', async () => {
+    const security = createSecurity({production: false, rateLimits: false});
+    for (let i = 0; i < 40; i++) {
+      expect((await security.handle(post('/api/ask', {cookie: 'quorum_member=x'}), '1.1.1.1', ok)).status).toBe(200);
+    }
+    const blocked = await security.handle(post('/api/member/backing', {method: 'PUT', origin: 'https://evil.example'}), '1.1.1.1', ok);
+    expect(blocked.status).toBe(403);
+    expect(blocked.headers.get('X-Content-Type-Options')).toBe('nosniff');
+  });
+
   test('rate limits /api/ask per member session and recovers', async () => {
     const {security, time} = setup();
     const ask = (cookie: string) => security.handle(post('/api/ask', {cookie}), '1.1.1.1', ok);
@@ -278,5 +319,91 @@ describe('securityWarnings', () => {
     const warnings = securityWarnings({NODE_ENV: 'production', BETTER_AUTH_SECRET: 'super-secret-value-super-secret-value'});
     expect(warnings.length).toBeGreaterThan(0);
     expect(warnings.join(' ')).not.toContain('super-secret');
+  });
+
+  test('warns when production rate limits are switched off', () => {
+    const warnings = securityWarnings({NODE_ENV: 'production', BETTER_AUTH_URL: 'https://quorum.example', SECURITY_RATE_LIMITS: 'off'});
+    expect(warnings.join(' ')).toContain('SECURITY_RATE_LIMITS');
+  });
+});
+
+describe('member session cookie flags', () => {
+  test('is HttpOnly and SameSite=Lax, without Secure on plain HTTP localhost', () => {
+    const previous = Bun.env.BETTER_AUTH_URL;
+    delete Bun.env.BETTER_AUTH_URL;
+    try {
+      const cookie = sessionCookieHeader('token');
+      expect(cookie).toContain('HttpOnly');
+      expect(cookie).toContain('SameSite=Lax');
+      expect(cookie).toContain('Path=/');
+      expect(cookie).not.toContain('Secure');
+    } finally {
+      if (previous === undefined) delete Bun.env.BETTER_AUTH_URL;
+      else Bun.env.BETTER_AUTH_URL = previous;
+    }
+  });
+
+  test('adds Secure when the public URL is https', () => {
+    const previous = Bun.env.BETTER_AUTH_URL;
+    Bun.env.BETTER_AUTH_URL = 'https://quorum.example';
+    try {
+      const cookie = sessionCookieHeader('token');
+      expect(cookie).toContain('Secure');
+      expect(cookie).toContain('HttpOnly');
+      expect(cookie).toContain('SameSite=Lax');
+    } finally {
+      if (previous === undefined) delete Bun.env.BETTER_AUTH_URL;
+      else Bun.env.BETTER_AUTH_URL = previous;
+    }
+  });
+});
+
+describe('real server through security.serveOptions', () => {
+  let server: TestServer;
+  const client = () => server.client.fresh();
+
+  beforeAll(async () => {
+    // Keep rate limits on for the 429 check below.
+    server = await startTestServer({env: {SECURITY_RATE_LIMITS: ''}});
+  }, 60_000);
+  afterAll(async () => {
+    await server.stop();
+  });
+
+  test('headers are present on the shell, deep member links, API, 404, static and auth responses', async () => {
+    const paths = ['/', '/members', '/members/assemblies/upfr-aga-2026', '/api/health', '/missing-page', '/manifest.webmanifest', '/api/auth/get-session'];
+    for (const path of paths) {
+      const response = await client().get(path);
+      expect(response.headers.get('content-security-policy')).toContain("default-src 'self'");
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff');
+      expect(response.headers.get('x-frame-options')).toBe('DENY');
+      expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin');
+      expect(response.headers.get('cross-origin-opener-policy')).toBe('same-origin');
+      // Development never sends HSTS, so localhost keeps working.
+      expect(response.headers.get('strict-transport-security')).toBeNull();
+    }
+    expect((await client().get('/missing-page')).status).toBe(404);
+  });
+
+  test('blocks a cross-origin write and allows the same-origin one', async () => {
+    const endpoint = '/api/member/session';
+    const payload = {name: 'Origin Test', consent: true};
+    const blocked = await client().post(endpoint, {json: payload, headers: {Origin: 'https://evil.example'}});
+    expect(blocked.status).toBe(403);
+
+    const allowed = await client().post(endpoint, {json: payload});
+    expect(allowed.status).toBe(200);
+    const cookie = allowed.headers.getSetCookie().join(';');
+    expect(cookie).toContain('HttpOnly');
+    expect(cookie).toContain('SameSite=Lax');
+    expect(cookie).not.toContain('Secure'); // development over http
+  });
+
+  test('returns 429 with Retry-After when a limit is exceeded', async () => {
+    const hit = () => client().get('/api/email/unsubscribe?token=invalid');
+    for (let i = 0; i < 60; i++) expect((await hit()).status).toBe(400);
+    const blocked = await hit();
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 });

@@ -35,6 +35,8 @@ const security = createSecurity({
   allowedOrigins: [Bun.env.BETTER_AUTH_URL, ...(Bun.env.APP_ORIGIN?.split(',') ?? [])].flatMap(value => value?.trim() ?? []),
   proxyIpHeader: Bun.env.TRUSTED_PROXY_IP_HEADER?.trim().toLowerCase() || undefined,
   connectSrc: Bun.env.CSP_CONNECT_SRC?.split(/\s+/).filter(Boolean),
+  // Local development and the test harness opt out; production keeps them on.
+  rateLimits: Bun.env.SECURITY_RATE_LIMITS !== 'off',
 });
 for (const warning of securityWarnings(Bun.env)) console.warn(warning);
 const gallery = galleryAssets.map(({file, ...image}) => image);

@@ -205,6 +205,13 @@ export type RateRule = {
 
 const writes = ['POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
+/**
+ * Paths that authenticate the caller by a shared secret or signature instead of
+ * a cookie (so a browser cannot ride a member session across origins). They skip
+ * the Origin/Sec-Fetch-Site check but keep rate limits and response headers.
+ */
+export const csrfExemptPaths = ['/api/email/webhook'] as const;
+
 // Keep this table in sync with docs/security.md.
 export const rateRules: readonly RateRule[] = [
   {name: 'member-session', methods: ['POST'], path: '/api/member/session', scope: 'ip', limit: 30, windowMs: 10 * minute},
@@ -214,6 +221,9 @@ export const rateRules: readonly RateRule[] = [
   {name: 'backing-ip', methods: ['PUT', 'DELETE'], path: '/api/member/backing', scope: 'ip', limit: 300, windowMs: minute},
   {name: 'intention-session', methods: ['PUT', 'DELETE'], path: '/api/member/intention', scope: 'session', limit: 60, windowMs: minute},
   {name: 'intention-ip', methods: ['PUT', 'DELETE'], path: '/api/member/intention', scope: 'ip', limit: 300, windowMs: minute},
+  {name: 'proof-session', methods: ['POST'], path: '/api/member/membership-proof', scope: 'session', limit: 10, windowMs: 10 * minute},
+  {name: 'proof-ip', methods: ['POST'], path: '/api/member/membership-proof', scope: 'ip', limit: 40, windowMs: 10 * minute},
+  {name: 'email-unsubscribe', methods: ['GET', 'POST'], path: '/api/email/unsubscribe', scope: 'ip', limit: 60, windowMs: 10 * minute},
   {name: 'admin-sign-in', methods: ['POST'], path: '/api/auth/sign-in/', scope: 'ip', limit: 20, windowMs: 15 * minute},
   {name: 'admin-two-factor', methods: ['POST'], path: '/api/auth/two-factor/', scope: 'ip', limit: 20, windowMs: 15 * minute},
   {name: 'api-writes', methods: writes, path: '/api/', scope: 'ip', limit: 600, windowMs: minute},
@@ -257,9 +267,13 @@ export type SecurityOptions = {
   production: boolean;
   /** Origins (https://app.example) that may send state-changing requests, besides the request's own host. */
   allowedOrigins?: string[];
+  /** Paths exempt from the CSRF check, in addition to `csrfExemptPaths`. */
+  csrfExempt?: readonly string[];
   /** Header set by a trusted reverse proxy that carries the real client IP. Leave unset when not behind one. */
   proxyIpHeader?: string;
   connectSrc?: string[];
+  /** Set false for local development and the test harness; CSRF and headers stay on. */
+  rateLimits?: boolean;
   now?: () => number;
 };
 
@@ -286,6 +300,8 @@ export function createSecurity(options: SecurityOptions) {
   const limiter = new SlidingWindowLimiter(now);
   const ipLockout = new FailureLockout(lockoutPolicy.perIp, now);
   const accountLockout = new FailureLockout(lockoutPolicy.perAccount, now);
+  const rateLimits = options.rateLimits !== false;
+  const csrfExempt = new Set<string>([...csrfExemptPaths, ...(options.csrfExempt ?? [])]);
 
   function clientIp(request: Request, connectionIp: string | undefined) {
     const forwarded = options.proxyIpHeader ? request.headers.get(options.proxyIpHeader) : null;
@@ -305,23 +321,27 @@ export function createSecurity(options: SecurityOptions) {
   async function handle(request: Request, connectionIp: string | undefined, next: () => Response | Promise<Response>) {
     const {pathname} = new URL(request.url);
     const ip = clientIp(request, connectionIp);
+    // Only the hash is kept in memory; raw addresses are never stored or logged.
+    const ipKey = `ip:${hash(ip)}`;
 
-    const csrf = checkCsrf(request, allowedOrigins);
-    if (!csrf.ok) {
-      return withHeaders(
-        Response.json({message: 'Cererea a fost respinsă: provine dintr-o altă origine.'}, {
-          status: 403,
-          headers: {'Cache-Control': 'no-store'},
-        }),
-        headers,
-      );
+    if (!csrfExempt.has(pathname)) {
+      const csrf = checkCsrf(request, allowedOrigins);
+      if (!csrf.ok) {
+        return withHeaders(
+          Response.json({message: 'Cererea a fost respinsă: provine dintr-o altă origine.'}, {
+            status: 403,
+            headers: {'Cache-Control': 'no-store'},
+          }),
+          headers,
+        );
+      }
     }
 
-    if (pathname.startsWith('/api/')) {
+    if (rateLimits && pathname.startsWith('/api/')) {
       const session = readCookie(request, 'quorum_member');
       for (const rule of rateRules) {
         if (!rule.methods.includes(request.method) || !matches(rule, pathname)) continue;
-        const subject = rule.scope === 'session' && session ? `session:${hash(session)}` : `ip:${ip}`;
+        const subject = rule.scope === 'session' && session ? `session:${hash(session)}` : ipKey;
         const decision = limiter.check(`${rule.name}:${subject}`, rule.limit, rule.windowMs);
         if (!decision.allowed) {
           return withHeaders(
@@ -332,11 +352,12 @@ export function createSecurity(options: SecurityOptions) {
       }
     }
 
-    const isLockoutRoute = request.method === 'POST' && lockoutPaths.some(path => pathname.startsWith(path));
+    const isLockoutRoute = rateLimits && request.method === 'POST' &&
+      lockoutPaths.some(path => pathname.startsWith(path));
     let account: string | null = null;
     if (isLockoutRoute) {
       account = pathname.startsWith(signInEmailPath) ? await accountKey(request) : null;
-      const locked = Math.max(ipLockout.lockedFor(`ip:${ip}`), account ? accountLockout.lockedFor(account) : 0);
+      const locked = Math.max(ipLockout.lockedFor(ipKey), account ? accountLockout.lockedFor(account) : 0);
       if (locked > 0) {
         return withHeaders(
           tooMany('Prea multe încercări de autentificare eșuate. Încearcă din nou peste {s} secunde.', locked, {}),
@@ -349,10 +370,10 @@ export function createSecurity(options: SecurityOptions) {
 
     if (isLockoutRoute) {
       if (response.status >= 400 && response.status < 500 && response.status !== 429) {
-        ipLockout.fail(`ip:${ip}`);
+        ipLockout.fail(ipKey);
         if (account) accountLockout.fail(account);
       } else if (response.ok) {
-        ipLockout.reset(`ip:${ip}`);
+        ipLockout.reset(ipKey);
         if (account) accountLockout.reset(account);
       }
     }
@@ -419,6 +440,9 @@ export function securityWarnings(env: Record<string, string | undefined>) {
     }
     if (!env.APP_ORIGIN && !env.BETTER_AUTH_URL) {
       warnings.push('Set APP_ORIGIN (or BETTER_AUTH_URL) so the CSRF guard knows the public origin behind a proxy.');
+    }
+    if (env.SECURITY_RATE_LIMITS === 'off') {
+      warnings.push('SECURITY_RATE_LIMITS=off disables rate limits and sign-in lockout in production.');
     }
   }
   return warnings;

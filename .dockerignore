@@ -1,0 +1,16 @@
+# Never bake runtime data, secrets or local artifacts into an image (EDI-60).
+node_modules
+dist
+.git
+.github
+.env
+.env.*
+data/quorum-db
+data/proofs
+backups
+quorum-auth.sqlite*
+*.dump
+*.dump.age
+*.dump.gpg
+coverage
+.DS_Store

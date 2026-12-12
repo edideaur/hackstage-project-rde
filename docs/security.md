@@ -10,7 +10,7 @@ All of it lives in `src/server/security.ts` and is wired into `server.ts` throug
 | --- | --- |
 | Security headers | `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Cross-Origin-Opener-Policy: same-origin` on every response. `Strict-Transport-Security` (1 year, includeSubDomains) when `NODE_ENV` is not `development`. A handler that sets one of these itself wins. |
 | CSP | Production: `default-src 'self'`; scripts from `'self'` only; `style-src 'self' 'unsafe-inline'` (Astryx/StyleX inject style rules at runtime); `connect-src 'self'` plus the Sentry host; `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`. Development additionally allows inline scripts and websockets for hot reload. Add origins with `CSP_CONNECT_SRC` (space separated). |
-| CSRF | Every `POST`, `PUT`, `PATCH`, `DELETE` is rejected with 403 when `Origin` is present and is neither the request's own host nor in the allow list, or when `Sec-Fetch-Site` is `cross-site`/`same-site` without an allowed `Origin`. Requests with neither header (curl, server-to-server) pass: they are not browser requests, so cookies cannot be ridden. Allow list: origin of `BETTER_AUTH_URL` plus `APP_ORIGIN` (comma separated). Behind a proxy that rewrites `Host`, set one of them to the public origin. |
+| CSRF | Every `POST`, `PUT`, `PATCH`, `DELETE` is rejected with 403 when `Origin` is present and is neither the request's own host nor in the allow list, or when `Sec-Fetch-Site` is `cross-site`/`same-site` without an allowed `Origin`. Requests with neither header (curl, server-to-server) pass: they are not browser requests, so cookies cannot be ridden. Allow list: origin of `BETTER_AUTH_URL` plus `APP_ORIGIN` (comma separated). Behind a proxy that rewrites `Host`, set one of them to the public origin. **Exemption:** `/api/email/webhook` skips the Origin check because the provider cannot send one; it authenticates with the `EMAIL_WEBHOOK_SECRET` shared secret (`x-webhook-secret`, Bearer token or `?secret=`) in `src/server/email-api.ts`. No route is exempt from rate limits or response headers. |
 | Cookies | Member session `quorum_member`: `HttpOnly; SameSite=Lax; Path=/`, plus `Secure` whenever `NODE_ENV=production` or `BETTER_AUTH_URL` is https. Admin session `quorum.session_token` (Better Auth): `HttpOnly; SameSite=Lax`, `Secure` when `BETTER_AUTH_URL` is https (required outside localhost). Session tokens are stored hashed (member) in Postgres. |
 | Rate limits | In-memory sliding window per process, see the table below. Responses are 429 with `Retry-After` and a Romanian message. |
 | Sign-in lockout | 5 failed sign-ins (any 4xx on `/api/auth/sign-in/*` or `/api/auth/two-factor/*`) from one IP in 15 minutes lock that IP for 15 minutes. 10 failures against one email (from any IPs) lock that account's sign-in for 15 minutes. A success resets the counters. Locked attempts return 429 even with the right password. Trade-off: an attacker who knows the admin email can keep the admin out of sign-in; use the break-glass step in the incident section. Better Auth's own limiter (10 sign-ins per minute) stays on underneath. |
@@ -28,10 +28,15 @@ Keep this table in sync with `rateRules` in `src/server/security.ts`. "session" 
 | `/api/member/backing` | PUT, DELETE | IP | 300 / min |
 | `/api/member/intention` | PUT, DELETE | session | 60 / min |
 | `/api/member/intention` | PUT, DELETE | IP | 300 / min |
+| `/api/member/membership-proof` (upload) | POST | session | 10 / 10 min |
+| `/api/member/membership-proof` (upload) | POST | IP | 40 / 10 min |
+| `/api/email/unsubscribe` (link abuse) | GET, POST | IP | 60 / 10 min |
 | `/api/auth/sign-in/*` (admin) | POST | IP | 20 / 15 min, plus lockout above |
 | `/api/auth/two-factor/*` (admin) | POST | IP | 20 / 15 min, plus lockout above |
 | any `/api/*` write | POST, PUT, PATCH, DELETE | IP | 600 / min |
 | any `/api/*` | all | IP | 1200 / min |
+
+Counters are keyed by the hashed `quorum_member` token (when present) or the hashed client IP; raw addresses and tokens are never kept. Local development and the test harness set `SECURITY_RATE_LIMITS=off` (`src/server/test-helpers.ts`) so a test run does not trip a limit; the unit and integration tests then enable it explicitly. Never leave it off in production — the server warns at startup if you do.
 
 `/api/ask` additionally keeps its own 20 questions per member per hour (`ask-api.ts`). The IP limits are deliberately high because a whole assembly room may share one NAT address.
 
@@ -39,12 +44,16 @@ Limits are per process. If the app is ever scaled to more than one instance, mov
 
 Behind a reverse proxy every request arrives from the proxy's address. Set `TRUSTED_PROXY_IP_HEADER` to a header your edge always overwrites (for example `fly-client-ip` or `cf-connecting-ip`); never to a header a client can set. Without it the limiter uses the socket address. Better Auth's own limiter is fed by `auth-server.ts`, which also uses the socket address.
 
+### Admin 2FA (EDI-62)
+
+This issue does not implement two-factor authentication; EDI-62 adds it. The routes it exposes (`/api/auth/two-factor/*`) already pass through this wrapper: same-origin POSTs pass CSRF, the routes are rate-limited (20 / 15 min per IP) and every 4xx counts toward the sign-in lockout. Enabling 2FA therefore needs no change in `security.ts`; after that merge, verify a sign-in reaches the TOTP challenge and a wrong code returns 4xx rather than 403/429.
+
 ## Secrets
 
 - Production secrets live in the host's secret store (Fly secrets, Render/Railway env groups, Vault, ...), never in the repo, `.env` files committed to git, or the image. `.gitignore` already excludes `.env*`.
 - Secrets in use: `BETTER_AUTH_SECRET` (>= 32 random chars), `GALLERY_LOGIN_PASSWORD_HASH`, `DATABASE_URL`, `LLM_API_KEY`, `ENGINE_API_TOKEN`, `SENTRY_DSN`, plus any VAPID/email keys added by the notification work.
 - The image must not contain `.env`, `data/quorum-db`, `quorum-auth.sqlite*` or the demo credentials. Build with a `.dockerignore` that excludes them and scan the image (below).
-- Logs: the code does not log request bodies, cookies, headers, tokens or env values (audited for EDI-60: the only `console` output in the server is startup/config warnings that name variables, never print them). Sentry is initialised with `userInfo`, `cookies`, `httpHeaders`, `httpBodies`, query params and stack variables all disabled (`sentry/data-collection.ts`); keep it that way. Do not enable request logging in the host's proxy for `Authorization`/`Cookie` headers or bodies.
+- Logs: the server does not log request bodies, cookies, headers, tokens, passwords or environment values. Audited for EDI-60: sign-in auditing stores the attempted email and a hashed IP in the database (not in logs); `handleServerError` logs one JSON line with a `requestId` and stack; the email worker logs counts, never addresses; push logs a member id and status, never the subscription. Sentry is initialised with `userInfo`, `cookies`, `httpHeaders`, `httpBodies`, query params and stack variables all disabled (`sentry/data-collection.ts`); keep it that way. Do not enable request logging in the host's proxy for `Authorization`/`Cookie` headers or bodies.
 
 ### Rotating `BETTER_AUTH_SECRET`
 
@@ -59,19 +68,23 @@ To rotate admin credentials too: generate a new hash with `bun -e "console.log(a
 
 ## Dependency and container scanning
 
-CI (owned elsewhere) should run these on every pull request and nightly on `main`; any failure blocks merge:
+`.github/workflows/ci.yml` runs two jobs on every pull request and push to `main`:
+
+- `check`: install, typecheck, `bun test`, build, plus `bun audit` (report) and `bun audit --audit-level=high` (blocking).
+- `security`: `bun audit --audit-level=high`, then Trivy (`aquasecurity/trivy-action`) scanning the repository for committed secrets and misconfiguration at `HIGH,CRITICAL`; the workflow fails on a finding. There is no `Dockerfile` yet, so the image build and `trivy image` steps are conditional on `hashFiles('Dockerfile')` and start running as soon as one is added — CI does not reference a file that does not exist.
+
+Run the same checks locally before a release:
 
 ```sh
 bun install --frozen-lockfile
-bun audit --audit-level=high              # fails on high/critical advisories
+bun audit --audit-level=high                    # fail on high/critical advisories
 bun audit --production --audit-level=moderate   # runtime dependencies only, stricter
-# Container image (once a Dockerfile exists)
-docker build -t quorum:ci .
-trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed quorum:ci
-trivy fs --scanners secret,vuln --exit-code 1 --severity HIGH,CRITICAL .
+trivy fs --scanners secret,misconfig --severity HIGH,CRITICAL --exit-code 1 .
+# once a Dockerfile exists
+docker build -t quorum:ci . && trivy image --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed quorum:ci
 ```
 
-Alternatives that give the same coverage: `grype quorum:ci --fail-on high`, `gitleaks detect` for committed secrets. Enable Dependabot or Renovate security updates for npm and the base image.
+Alternatives that give the same coverage: `grype quorum:ci --fail-on high`, `gitleaks detect` for committed secrets. Enable Dependabot or Renovate security updates for npm and the base image. Nightly runs on `main` are the operator's job until a scheduled workflow is added.
 
 ### Patch SLA
 
@@ -89,57 +102,59 @@ Accepted risks (no fix available) need an entry with owner, reason and review da
 Requirements: daily, encrypted, in the EU, with a tested restore.
 
 - Database: managed Postgres in an EU region (for example Frankfurt `eu-central-1`, Paris, Amsterdam) with point-in-time recovery on, 14 days retention. The app runs against it through `DATABASE_URL`. PGlite (`data/quorum-db`) is for development only and must not hold member data in production.
-- Daily logical backup in addition to the provider's snapshots (protects against provider-account loss), encrypted client-side and stored in an EU bucket in a different account than the database:
+- Daily logical backup in addition to the provider's snapshots (protects against provider-account loss), encrypted client-side and stored in an EU bucket in a different account than the database. `scripts/backup.ts` does this without ever writing plaintext to disk:
 
 ```sh
-pg_dump --format=custom --no-owner "$DATABASE_URL" \
-  | age -r "$BACKUP_AGE_PUBLIC_KEY" \
-  > "quorum-$(date -u +%Y%m%dT%H%M%SZ).dump.age"
+DATABASE_URL="$DATABASE_URL" \
+BACKUP_AGE_RECIPIENT="$BACKUP_AGE_PUBLIC_KEY" \
+bun run backup --out /var/backups/quorum --retain-days 30
+# -> /var/backups/quorum/quorum-20261212T020000Z.dump.age (mode 0600)
+
+# GPG instead of age
+DATABASE_URL="$DATABASE_URL" BACKUP_GPG_RECIPIENT=ops@example.org bun run backup
+
 # upload to the EU bucket with server-side encryption and a 30-day lifecycle rule
+aws s3 cp --sse AES256 /var/backups/quorum/quorum-*.dump.age s3://quorum-backups-eu/
 ```
 
-  The `age` private key is kept offline by two named people and in the vault; it is never on the app host. The auth store (`BETTER_AUTH_DB_PATH`, SQLite) holds only the operator account and sessions and can be recreated from `GALLERY_LOGIN_*`; still include it in the daily job if it holds more than the operator.
+  The script streams `pg_dump --format=custom` into `age`/`gpg`, refuses a non-Postgres or empty `DATABASE_URL`, deletes a partial file on failure and prunes old backups. It never prints the connection string (redacted from errors) or the key. Schedule it with cron/systemd at 02:00 UTC and alert if no file appeared in 26 hours or the newest file is under 1 KB. The `age` private key is kept offline by two named people and in the vault; it is never on the app host. The auth store (`BETTER_AUTH_DB_PATH`, SQLite) holds only the operator account and sessions and can be recreated from `GALLERY_LOGIN_*`; still include it in the daily job if it holds more than the operator.
 - Monitoring: the job alerts when no new backup appeared in 26 hours or the file is suspiciously small.
 
 ### Restore drill (quarterly, and before launch)
 
 1. Create a scratch Postgres in the same EU region. Never restore over production for a drill.
-2. Fetch the latest backup and decrypt: `age -d -i key.txt quorum-<stamp>.dump.age > restore.dump`.
-3. Restore: `pg_restore --no-owner --dbname "$SCRATCH_DATABASE_URL" restore.dump`.
-4. Start the app against it: `DATABASE_URL="$SCRATCH_DATABASE_URL" PORT=3999 NODE_ENV=development bun ./server.ts`, then check `GET /api/health`, `GET /api/societies`, and sign in as a test member.
-5. Compare row counts of `member`, `proposal`, `backing`, `assembly` with production.
-6. Record the date, backup age (RPO), time taken (RTO), who ran it and any problem in the drill log. Targets: RPO 24 h (1 h with PITR), RTO 4 h. Destroy the scratch database and decrypted dump afterwards.
+2. Run the drill script, which decrypts, restores, prints row counts and measures elapsed time:
 
-## Incident response note
+```sh
+BACKUP_FILE=/var/backups/quorum/quorum-<stamp>.dump.age \
+BACKUP_AGE_IDENTITY=/secure/age-key.txt \
+SCRATCH_DATABASE_URL=postgres://.../quorum_restore_20261212 \
+bun run backup:restore-drill
+```
 
-Template: copy it into the incident ticket and fill it in as you go.
+   The script refuses a scratch URL equal to `DATABASE_URL`, refuses a database name that does not contain `scratch`, `restore`, `drill` or `test` (override with `--force` only for a disposable database), and removes the decrypted temp file in `finally`. A plain `.dump` or `.gpg` file works too.
+3. Start the app against it: `DATABASE_URL="$SCRATCH_DATABASE_URL" PORT=3999 NODE_ENV=development bun ./server.ts`, then check `GET /api/health`, `GET /api/societies`, and sign in as a test member.
+4. Compare the printed counts of `member`, `proposal`, `backing`, `assembly` with production.
+5. Record the date, backup age (RPO), time taken (RTO), who ran it and any problem in the drill log. Targets: RPO 24 h (1 h with PITR), RTO 4 h. Destroy the scratch database and decrypted dump afterwards.
 
-**Who is called (in order)**
+## Incident response
 
-1. On-call engineer: `<name, phone>`; backup: `<name, phone>`.
-2. Product owner / data controller contact: `<name, phone>`. Decides on member communication.
-3. Legal / DPO: `<name, email>`. Required for any personal-data exposure.
+The one-page runbook is [`docs/incident-response.md`](./incident-response.md): who is called, severity levels, containment, evidence preservation, the 72-hour GDPR/ANSPDCP note and the member notification template. Keep the contact table filled in before real member data arrives.
 
-**First hour**
+## Verifying the headers and limits
 
-- Contain: rotate the affected secret (see above), sign out all admins (rotate `BETTER_AUTH_SECRET`), delete member sessions if member tokens may be exposed (`DELETE FROM member_session;`), block the abusive IP at the edge, or take the site to maintenance.
-- Break-glass for a locked admin account: restart the process (the lockout is in memory and clears on restart) after confirming the attempts were not an attack in progress.
-- Preserve evidence: copy host logs and the database backup before changing anything.
-- Write the timeline: when it started, when detected, who knew what.
+After every deploy, spot-check the public paths (all should carry CSP, `nosniff`, `DENY`, referrer policy and, outside development, HSTS):
 
-**Personal data**
-
-If member personal data (names, society memberships, uploaded membership proof, intentions) may have been exposed, the controller must notify the Romanian data protection authority (ANSPDCP) within 72 hours of becoming aware (GDPR Art. 33), and affected members without undue delay when the risk is high (Art. 34). Voting intentions are private by design; state clearly whether they were reachable.
-
-**How members are told**
-
-- Channels, in order: in-app banner on `/members`, then email and push notification to affected members (EDI-49 / EDI-50), then a note on the public page.
-- Message in Romanian, plain language, no blame: what happened, what data was involved, what we did, what members should do (usually nothing; for session exposure, that they were signed out), a contact address, and when the next update comes.
-- Template: "Pe `<data>` am descoperit că `<ce s-a întâmplat>`. Au fost afectate: `<date>`. Am făcut deja: `<măsuri>`. Ce ai de făcut: `<pași sau „nimic”>`. Întrebări: `<email>`. Revenim cu o actualizare până pe `<data>`."
-
-**After**
-
-Blameless review within 5 working days, with owners and dates for follow-ups; update this document if the process failed anywhere.
+```sh
+for path in / /members /members/assemblies/upfr-aga-2026 /api/health /manifest.webmanifest /api/auth/get-session /no-such-page; do
+  curl -sI "https://<host>$path" | grep -Ei '^(HTTP/|content-security-policy|x-content-type-options|x-frame-options|referrer-policy|strict-transport-security)'
+done
+# a blocked cross-origin write
+curl -s -o /dev/null -w '%{http_code}\n' -X POST 'https://<host>/api/member/session' \
+  -H 'Origin: https://evil.example' -H 'Content-Type: application/json' -d '{"name":"Test","consent":true}'
+# a rate-limited API after the limit (429 + Retry-After)
+curl -s -D - -o /dev/null 'https://<host>/api/email/unsubscribe?token=invalid' | head -20
+```
 
 ## Checklist before real member data
 
