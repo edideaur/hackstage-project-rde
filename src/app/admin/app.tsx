@@ -18,6 +18,7 @@ import {signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {adminAuditPath, adminPath, adminReviewPath, membersPath} from '../quorum/navigation';
 import AdminAudit from './audit';
+import AdminProposals from './proposals';
 import AdminReview from './review';
 
 const documentsPath = `${adminPath}/documents`;
@@ -151,14 +152,7 @@ export default function AdminApp({pathname}: {pathname: string}) {
       />
     );
   } else if (pathname === proposalsPath) {
-    content = (
-      <EmptyState
-        headingLevel={1}
-        icon="check"
-        title="Propuneri"
-        description="Moderarea propunerilor membrilor va apărea aici."
-      />
-    );
+    content = <AdminProposals />;
   } else {
     content = <AdminOverview />;
   }

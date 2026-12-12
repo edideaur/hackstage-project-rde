@@ -11,6 +11,7 @@ import {demoStatus} from './src/server/demo-mode';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {memberApiRoutes} from './src/server/member-api';
+import {proposerApiRoutes} from './src/server/proposer-api';
 import {publicApiRoutes} from './src/server/public-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
@@ -49,7 +50,7 @@ async function shareMeta(pathname: string, baseUrl: URL) {
     const rows = await database.query<{title: string; summary: string; society: string}>(`
       SELECT p.title, p.summary, s.name AS society
       FROM proposal p JOIN society s ON s.id = p.society_id
-      WHERE p.id = $1 LIMIT 1
+      WHERE p.id = $1 AND p.status IN ('open', 'closed') LIMIT 1
     `, [decodeURIComponent(proposal[1])]);
     const row = rows[0];
     if (!row) return null;
@@ -177,6 +178,7 @@ const server = Bun.serve({
     ...publicRoutes,
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver, demo: demoStatus()})},
     ...memberApiRoutes,
+    ...proposerApiRoutes,
     ...publicApiRoutes,
     ...askApiRoutes,
     ...earningsApiRoutes,

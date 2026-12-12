@@ -12,6 +12,7 @@ import {proposalsPath} from '../../quorum/navigation';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
 import {MemberPage} from '../ui';
+import {ReportProposal, RequestedAction} from './proposal-moderation';
 
 type Proposal = {
   id: string;
@@ -27,6 +28,7 @@ type Proposal = {
   backers: number;
   namedBackers: string[];
   proposerName: string;
+  requestedAction?: string | null;
   myBacking: boolean | null;
   myNamed: boolean | null;
   createdAt: string;
@@ -220,6 +222,8 @@ export default function ProposalDetailPage({id}: {id: string}) {
             )}
           </VStack>
 
+          <RequestedAction text={proposal.requestedAction} />
+
           <HStack gap={6} wrap="wrap">
             <VStack gap={0} hAlign="start">
               <Text size="2xl" weight="semibold">{proposal.backers}</Text>
@@ -291,6 +295,8 @@ export default function ProposalDetailPage({id}: {id: string}) {
               <Text color="secondary">Niciun susținător nu a ales să apară cu numele.</Text>
             )}
           </VStack>
+
+          <ReportProposal proposalId={proposal.id} />
 
           <Text type="label" color="secondary">
             Susținerea este un semnal public, nu un vot oficial în adunarea generală. Quorum nu trimite propunerea societății în locul tău.

@@ -250,3 +250,66 @@ BEGIN
       CHECK (status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL));
   END IF;
 END $$;
+
+-- EDI-55: proposer role and proposal moderation. Idempotent, append-only.
+-- Proposals move draft -> pending_review -> open | rejected. Only `open` (and
+-- historical `closed`) proposals are public.
+DO $$
+DECLARE
+  existing record;
+BEGIN
+  FOR existing IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'proposal'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%status%'
+      AND pg_get_constraintdef(oid) NOT LIKE '%pending_review%'
+  LOOP
+    EXECUTE format('ALTER TABLE proposal DROP CONSTRAINT %I', existing.conname);
+  END LOOP;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'proposal_status_values') THEN
+    ALTER TABLE proposal
+      ADD CONSTRAINT proposal_status_values
+      CHECK (status IN ('draft', 'pending_review', 'open', 'closed', 'rejected'));
+  END IF;
+END $$;
+
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS requested_action text;
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS rejection_reason text;
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS reviewed_by text;
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS reviewed_at timestamptz;
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS submitted_at timestamptz;
+-- The proposer's name is shown publicly only when they opt in; otherwise "Membru verificat".
+ALTER TABLE proposal ADD COLUMN IF NOT EXISTS proposer_public boolean NOT NULL DEFAULT false;
+
+CREATE INDEX IF NOT EXISTS proposal_proposer_idx ON proposal(proposer_id, status);
+
+CREATE TABLE IF NOT EXISTS proposer_grant (
+  member_id text PRIMARY KEY REFERENCES member(id) ON DELETE CASCADE,
+  granted_by text NOT NULL,
+  granted_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS proposal_edit (
+  id text PRIMARY KEY,
+  proposal_id text NOT NULL REFERENCES proposal(id) ON DELETE CASCADE,
+  editor text NOT NULL,
+  editor_role text NOT NULL CHECK (editor_role IN ('admin', 'proposer')),
+  note text,
+  before_state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  after_state jsonb NOT NULL DEFAULT '{}'::jsonb,
+  at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS proposal_edit_proposal_idx ON proposal_edit(proposal_id, at);
+
+CREATE TABLE IF NOT EXISTS proposal_report (
+  id text PRIMARY KEY,
+  proposal_id text NOT NULL REFERENCES proposal(id) ON DELETE CASCADE,
+  reporter_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  reason text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz,
+  resolved_by text,
+  UNIQUE (proposal_id, reporter_id)
+);

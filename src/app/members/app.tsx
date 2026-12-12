@@ -16,6 +16,7 @@ import JoinPage from './pages/join';
 import MemberNotFound from './pages/not-found';
 import PrivacyPage from './pages/privacy';
 import ProposalDetailPage from './pages/proposal';
+import ProposalNewPage from './pages/proposal-new';
 import ProposalsPage from './pages/proposals';
 import SocietiesPage from './pages/societies';
 import {MemberSessionProvider, useMemberSession} from './session';
@@ -27,6 +28,7 @@ const titles: Record<string, string> = {
   assembly: 'Agendă',
   proposals: 'Propuneri',
   proposal: 'Propunere',
+  proposalNew: 'Propune',
   earnings: 'Drepturi și plăți',
   join: 'Intră în cont',
   privacy: 'Confidențialitate',
@@ -72,6 +74,9 @@ function MembersShell({pathname}: {pathname: string}) {
       break;
     case 'proposal':
       page = <ProposalDetailPage id={route.id} />;
+      break;
+    case 'proposalNew':
+      page = <ProposalNewPage />;
       break;
     case 'earnings':
       page = <EarningsPage />;

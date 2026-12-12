@@ -1,3 +1,4 @@
+import {createAdminProposalRoutes} from './admin-proposals-api';
 import {auditCsv, parseAuditFilters, queryAuditExport, queryAuditPage} from './audit-api';
 import {hashIp, logAudit, requestIp, type IpServer} from './audit';
 import {listReviewItems, reviewAction} from './admin-review-api';
@@ -181,5 +182,6 @@ export function createAdminRoutes(auth: AdminAuth) {
     '/api/admin/audit.csv': {
       GET: (request: Request, server?: IpServer | null) => auditCsvDownload(auth, request, server),
     },
+    ...createAdminProposalRoutes((request, server) => requireAdmin(auth, request, server)),
   };
 }
