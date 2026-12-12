@@ -5,6 +5,7 @@ import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, w
 import index from './index.html';
 import {adminPath, membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
 import {createAdminRoutes} from './src/server/admin-api';
+import {askApiRoutes} from './src/server/ask-api';
 import {ensureDatabase} from './src/server/db';
 import {memberApiRoutes} from './src/server/member-api';
 import {publicApiRoutes} from './src/server/public-api';
@@ -144,6 +145,7 @@ const server = Bun.serve({
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver})},
     ...memberApiRoutes,
     ...publicApiRoutes,
+    ...askApiRoutes,
     ...createAdminRoutes(auth),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {

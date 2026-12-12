@@ -9,6 +9,7 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
 import {assembliesPath} from '../../quorum/navigation';
+import {AskDocuments} from '../ask-documents';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
 import {MemberPage, MetaRow} from '../ui';
@@ -326,6 +327,8 @@ export default function AssemblyDetailPage({id}: {id: string}) {
           );
         })}
       </VStack>
+
+      <AskDocuments />
     </MemberPage>
   );
 }
