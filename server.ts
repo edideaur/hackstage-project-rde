@@ -4,9 +4,11 @@ import {galleryAssets} from './gallery-data';
 import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, workspacePath} from './gallery-navigation';
 import index from './index.html';
 import {membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
+import {ensureDatabase} from './src/server/db';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
+const database = await ensureDatabase();
 const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};
 const gallery = galleryAssets.map(({file, ...image}) => image);
@@ -52,7 +54,7 @@ const server = Bun.serve({
     [publicGalleryPath]: index,
     [signInPath]: index,
     [workspacePath]: index,
-    '/api/health': {GET: () => Response.json({status: 'ok'})},
+    '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver})},
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
       GET: async request => {

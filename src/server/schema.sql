@@ -1,0 +1,236 @@
+-- Quorum members' app schema.
+-- Runs on Postgres 16 + pgvector (production) and on PGlite for the local demo.
+-- Every personal table carries row-level security policies keyed on app.member_id.
+
+CREATE TABLE IF NOT EXISTS society (
+  id text PRIMARY KEY,
+  name text NOT NULL UNIQUE,
+  full_name text NOT NULL,
+  country text NOT NULL DEFAULT 'RO',
+  rights_type text NOT NULL CHECK (rights_type IN ('authors', 'producers', 'performers', 'mixed')),
+  collects text NOT NULL,
+  represents text NOT NULL,
+  website_url text,
+  statute_url text,
+  policy_url text,
+  transparency_url text,
+  proxy_rules jsonb NOT NULL DEFAULT '{}'::jsonb,
+  sort_order integer NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS member (
+  id text PRIMARY KEY,
+  phone text NOT NULL UNIQUE,
+  name text,
+  language text NOT NULL DEFAULT 'ro' CHECK (language IN ('ro', 'en')),
+  consent_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS membership (
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  society_id text NOT NULL REFERENCES society(id) ON DELETE CASCADE,
+  member_number text,
+  status text NOT NULL DEFAULT 'claimed' CHECK (status IN ('claimed', 'pending', 'verified', 'rejected')),
+  proof_file text,
+  verified_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (member_id, society_id)
+);
+
+CREATE TABLE IF NOT EXISTS document (
+  id text PRIMARY KEY,
+  society_id text NOT NULL REFERENCES society(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  type text NOT NULL CHECK (type IN ('statute', 'distribution_policy', 'transparency_report', 'agenda', 'other')),
+  source_url text NOT NULL,
+  file_path text,
+  published_at date,
+  sha256 text,
+  retrieved_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS chunk (
+  id text PRIMARY KEY,
+  document_id text NOT NULL REFERENCES document(id) ON DELETE CASCADE,
+  page integer NOT NULL CHECK (page > 0),
+  section text,
+  text text NOT NULL,
+  embedding double precision[]
+);
+
+CREATE INDEX IF NOT EXISTS chunk_document_idx ON chunk(document_id, page);
+
+CREATE TABLE IF NOT EXISTS assembly (
+  id text PRIMARY KEY,
+  society_id text NOT NULL REFERENCES society(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  date timestamptz NOT NULL,
+  place text NOT NULL,
+  proxy_deadline timestamptz,
+  proposal_deadline timestamptz,
+  status text NOT NULL DEFAULT 'upcoming' CHECK (status IN ('upcoming', 'today', 'past', 'cancelled')),
+  is_sample boolean NOT NULL DEFAULT false,
+  source_url text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS assembly_date_idx ON assembly(date);
+
+CREATE TABLE IF NOT EXISTS agenda_item (
+  id text PRIMARY KEY,
+  assembly_id text NOT NULL REFERENCES assembly(id) ON DELETE CASCADE,
+  order_index integer NOT NULL,
+  title text NOT NULL,
+  source_document_id text REFERENCES document(id) ON DELETE SET NULL,
+  summary_short text NOT NULL,
+  summary_long text NOT NULL,
+  impact_performer text,
+  impact_songwriter text,
+  impact_producer text,
+  citations jsonb NOT NULL DEFAULT '[]'::jsonb,
+  status text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'needs_review', 'approved')),
+  reviewed_by text,
+  reviewed_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (assembly_id, order_index)
+);
+
+CREATE INDEX IF NOT EXISTS agenda_item_assembly_idx ON agenda_item(assembly_id, order_index);
+
+CREATE TABLE IF NOT EXISTS vote_intention (
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  agenda_item_id text NOT NULL REFERENCES agenda_item(id) ON DELETE CASCADE,
+  choice text NOT NULL CHECK (choice IN ('for', 'against', 'abstain')),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (member_id, agenda_item_id)
+);
+
+CREATE OR REPLACE VIEW agenda_intention_count AS
+  SELECT agenda_item_id, choice, count(*)::integer AS total
+  FROM vote_intention
+  GROUP BY agenda_item_id, choice;
+
+CREATE TABLE IF NOT EXISTS proposal (
+  id text PRIMARY KEY,
+  society_id text NOT NULL REFERENCES society(id) ON DELETE CASCADE,
+  title text NOT NULL,
+  summary text NOT NULL,
+  rationale text NOT NULL,
+  sources jsonb NOT NULL DEFAULT '[]'::jsonb,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('draft', 'open', 'closed', 'rejected')),
+  proposer_id text REFERENCES member(id) ON DELETE SET NULL,
+  threshold integer,
+  threshold_note text,
+  is_sample boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS proposal_status_idx ON proposal(status, created_at);
+
+CREATE TABLE IF NOT EXISTS backing (
+  proposal_id text NOT NULL REFERENCES proposal(id) ON DELETE CASCADE,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  named boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (proposal_id, member_id)
+);
+
+CREATE OR REPLACE VIEW proposal_backing_count AS
+  SELECT proposal_id, count(*)::integer AS total
+  FROM backing
+  GROUP BY proposal_id;
+
+CREATE TABLE IF NOT EXISTS proxy_form (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  assembly_id text NOT NULL REFERENCES assembly(id) ON DELETE CASCADE,
+  holder_name text NOT NULL,
+  instructions jsonb NOT NULL DEFAULT '{}'::jsonb,
+  prepared_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+  id text PRIMARY KEY,
+  actor text NOT NULL,
+  action text NOT NULL,
+  object_type text NOT NULL,
+  object_id text NOT NULL,
+  detail jsonb NOT NULL DEFAULT '{}'::jsonb,
+  at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS member_session (
+  token_hash text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS member_session_member_idx ON member_session(member_id, expires_at);
+
+CREATE TABLE IF NOT EXISTS otp_code (
+  id text PRIMARY KEY,
+  phone text NOT NULL,
+  code_hash text NOT NULL,
+  expires_at timestamptz NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS otp_code_phone_idx ON otp_code(phone, expires_at);
+
+CREATE TABLE IF NOT EXISTS question_log (
+  id text PRIMARY KEY,
+  member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
+  asked_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Row-level security. The server connects as the owner for admin and aggregate reads;
+-- a production deployment should also use a non-owner request role so these policies bite.
+ALTER TABLE member ENABLE ROW LEVEL SECURITY;
+ALTER TABLE membership ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vote_intention ENABLE ROW LEVEL SECURITY;
+ALTER TABLE proxy_form ENABLE ROW LEVEL SECURITY;
+ALTER TABLE backing ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS member_self ON member;
+CREATE POLICY member_self ON member
+  USING (id = current_setting('app.member_id', true))
+  WITH CHECK (id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS membership_self ON membership;
+CREATE POLICY membership_self ON membership
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS vote_intention_self ON vote_intention;
+CREATE POLICY vote_intention_self ON vote_intention
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS proxy_form_self ON proxy_form;
+CREATE POLICY proxy_form_self ON proxy_form
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS backing_self_or_named ON backing;
+CREATE POLICY backing_self_or_named ON backing
+  FOR SELECT
+  USING (member_id = current_setting('app.member_id', true) OR named);
+
+DROP POLICY IF EXISTS backing_write_self ON backing;
+CREATE POLICY backing_write_self ON backing
+  FOR INSERT
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS backing_update_self ON backing;
+CREATE POLICY backing_update_self ON backing
+  FOR UPDATE
+  USING (member_id = current_setting('app.member_id', true))
+  WITH CHECK (member_id = current_setting('app.member_id', true));
+
+DROP POLICY IF EXISTS backing_delete_self ON backing;
+CREATE POLICY backing_delete_self ON backing
+  FOR DELETE
+  USING (member_id = current_setting('app.member_id', true));
