@@ -407,13 +407,32 @@ async function setBacking(request: Request) {
   );
   if (proposal.length === 0) return fail('Propunerea nu este deschisă pentru susținere.', 404);
 
-  await db.query(`
-    INSERT INTO backing (proposal_id, member_id, named)
-    VALUES ($1, $2, false)
-    ON CONFLICT (proposal_id, member_id) DO NOTHING
-  `, [proposalId, member.id]);
+  // Idempotent: backing twice never adds a second row. `named` is false unless
+  // the member explicitly opts in, and can be changed later without re-backing.
+  if (typeof body.named === 'boolean') {
+    await db.query(`
+      INSERT INTO backing (proposal_id, member_id, named)
+      VALUES ($1, $2, $3)
+      ON CONFLICT (proposal_id, member_id) DO UPDATE SET named = EXCLUDED.named
+    `, [proposalId, member.id, body.named]);
+  } else {
+    await db.query(`
+      INSERT INTO backing (proposal_id, member_id, named)
+      VALUES ($1, $2, false)
+      ON CONFLICT (proposal_id, member_id) DO NOTHING
+    `, [proposalId, member.id]);
+  }
 
-  return json({proposalId, myBacking: true, backers: await backingCount(db, proposalId)});
+  const mine = await db.query<{named: boolean}>(
+    'SELECT named FROM backing WHERE proposal_id = $1 AND member_id = $2',
+    [proposalId, member.id],
+  );
+  return json({
+    proposalId,
+    myBacking: true,
+    myNamed: mine[0]?.named ?? false,
+    backers: await backingCount(db, proposalId),
+  });
 }
 
 async function clearBacking(request: Request) {
