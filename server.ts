@@ -5,6 +5,7 @@ import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, w
 import index from './index.html';
 import {membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
 import {ensureDatabase} from './src/server/db';
+import {memberApiRoutes} from './src/server/member-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
@@ -55,6 +56,7 @@ const server = Bun.serve({
     [signInPath]: index,
     [workspacePath]: index,
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver})},
+    ...memberApiRoutes,
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {
       GET: async request => {
