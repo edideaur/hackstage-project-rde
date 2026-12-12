@@ -120,7 +120,7 @@ export default function MemberHome() {
         description="Datele despre adunări sunt demonstrative până la confirmarea convocatorului oficial. Quorum nu ține voturi și nu primește procuri."
       />
 
-      <Grid columns={{minWidth: 280, max: 2, repeat: 'fit'}} gap={5} align="start">
+      <Grid columns={{minWidth: 220, max: 2, repeat: 'fit'}} gap={5} align="start" width="100%">
         <Card padding={6}>
           <VStack gap={3} hAlign="start">
             <HStack gap={2} vAlign="center" wrap="wrap">
