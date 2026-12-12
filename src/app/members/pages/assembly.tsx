@@ -5,6 +5,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Icon} from '@astryxdesign/core/Icon';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
+import {RadioList, RadioListItem} from '@astryxdesign/core/RadioList';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {useEffect, useRef, useState} from 'react';
@@ -18,6 +19,12 @@ import {ShareMenu} from '../share';
 import {MemberPage, MetaRow} from '../ui';
 
 type Perspective = 'performer' | 'songwriter' | 'producer';
+
+const choiceLabels = {
+  for: 'Pentru',
+  against: 'Împotrivă',
+  abstain: 'Abținere',
+} as const;
 
 type Citation = {page: number; quote: string; section?: string};
 
@@ -180,7 +187,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
   if (isLoading) {
     return (
       <MemberPage eyebrow="Adunare generală" title="Se încarcă agenda…" description="">
-        <Text color="secondary">Se încarcă punctele și citatele din documentul public…</Text>
+        <Text color="secondary" role="status">Se încarcă punctele și citatele din documentul public…</Text>
       </MemberPage>
     );
   }
@@ -228,7 +235,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
           description="Rezumatele și răspunsurile acestei demonstrații sunt pre-generate din documentul public și funcționează fără internet. Verifică întotdeauna sursa."
         />
       )}
-      {error && <Banner status="error" title={error} />}
+      {error && <Banner status="error" title={error} role="alert" />}
 
       <Card padding={5} variant="muted">
         <MetaRow items={[
@@ -342,24 +349,27 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                 </HStack>
 
                 <VStack gap={2} hAlign="start" width="100%">
-                  <Text type="label" color="secondary">Cum intenționezi să votezi?</Text>
                   {isSignedIn ? (
                     <>
-                      <HStack gap={2} wrap="wrap">
-                        {([
-                          ['for', 'Pentru'],
-                          ['against', 'Împotrivă'],
-                          ['abstain', 'Abținere'],
-                        ] as const).map(([value, label]) => (
-                          <Button
-                            key={value}
-                            label={label}
-                            variant={item.myChoice === value ? 'primary' : 'secondary'}
-                            isDisabled={saving === item.id}
-                            onClick={() => void choose(item.id, value)}
-                          />
-                        ))}
-                      </HStack>
+                      <RadioList
+                        label="Cum intenționezi să votezi?"
+                        value={item.myChoice ?? ''}
+                        onChange={value => {
+                          if (value === 'for' || value === 'against' || value === 'abstain') {
+                            void choose(item.id, value);
+                          }
+                        }}
+                        orientation="horizontal"
+                        isDisabled={saving === item.id}>
+                        <RadioListItem value="for" label="Pentru" />
+                        <RadioListItem value="against" label="Împotrivă" />
+                        <RadioListItem value="abstain" label="Abținere" />
+                      </RadioList>
+                      <Text type="label" color="secondary" role="status">
+                        {item.myChoice
+                          ? `Alegerea ta: ${choiceLabels[item.myChoice]}. O poți schimba sau șterge oricând.`
+                          : 'Nu ai notat încă o alegere. Intenția rămâne privată.'}
+                      </Text>
                       {item.myChoice && (
                         <Button
                           label="Șterge intenția"
@@ -368,7 +378,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                           onClick={() => void clear(item.id)}
                         />
                       )}
-                      <Text type="label" color="secondary">
+                      <Text type="label" color="secondary" role="status">
                         {total === 0
                           ? 'Nicio intenție înregistrată încă. A ta rămâne privată.'
                           : `Numărătoare anonimă: ${countLabel(item.counts.for)} pentru · ${countLabel(item.counts.against)} împotrivă · ${countLabel(item.counts.abstain)} abținere. Valorile sub 3 sunt ascunse.${assembly.isSample ? ' Cifrele sunt demonstrative.' : ''}`}

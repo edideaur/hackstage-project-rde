@@ -72,7 +72,7 @@ export default function SocietiesPage() {
       title="Cine colectează drepturile tale și ce decide fiecare."
       description="Trei societăți, trei tipuri de drepturi. Aici găsești documentele oficiale, fără să le traducem noi în altă lege.">
       {isLoading ? (
-        <Text color="secondary">Se încarcă societățile…</Text>
+        <Text color="secondary" role="status">Se încarcă societățile…</Text>
       ) : (
         <Grid columns={{minWidth: 220, max: 3, repeat: 'fit'}} gap={5} align="start" width="100%">
           {societies.map(society => {

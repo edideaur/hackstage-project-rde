@@ -132,9 +132,15 @@ function MembersShell({pathname}: {pathname: string}) {
           label={member?.name ? `Contul lui ${member.name}` : 'Contul meu'}
           icon="check"
           href={memberPaths.join}
+          isSelected={route.page === 'join'}
         />
       ) : (
-        <SideNavItem label="Intră în cont" icon="check" href={memberPaths.join} />
+        <SideNavItem
+          label="Intră în cont"
+          icon="check"
+          href={memberPaths.join}
+          isSelected={route.page === 'join'}
+        />
       )}
       {isSignedIn && (
         <SideNavItem
@@ -144,7 +150,12 @@ function MembersShell({pathname}: {pathname: string}) {
           onClick={() => void handleSignOut()}
         />
       )}
-      <SideNavItem label="Confidențialitate" icon="info" href={privacyPath} />
+      <SideNavItem
+        label="Confidențialitate"
+        icon="info"
+        href={privacyPath}
+        isSelected={route.page === 'privacy'}
+      />
       <SideNavItem label="Studio pentru labeluri" icon="upload" href={labelsPath} />
       <SideNavItem label="Acasă Quorum" icon="viewColumns" href="/" />
     </SideNavSection>

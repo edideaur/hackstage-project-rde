@@ -17,27 +17,31 @@ const choiceLabels: Record<BallotChoice, string> = {
   abstain: 'Abținere',
 };
 
-// Print-only sheet. The app is hidden on paper; only .ballot-guide is laid out.
+// Print-only sheet. The app is hidden on paper; only [data-ballot-guide] is laid out.
+// Astryx has no print stylesheet surface, so the sheet keeps a small print-only
+// rule set. Data attributes name the hooks because Astryx purity rules disallow
+// raw className hooks on components.
 const printCss = `
 @media screen {
-  .ballot-guide { display: none; }
+  [data-ballot-guide] { display: none; }
 }
 @media print {
   @page { size: A4; margin: 14mm; }
-  body > *:not(.ballot-guide) { display: none !important; }
-  .ballot-guide {
+  body > *:not([data-ballot-guide]) { display: none !important; }
+  [data-ballot-guide] {
     display: flex !important; position: static; flex-direction: column; gap: 3mm;
     width: auto; background: #fff; color: #000;
     font-family: system-ui, sans-serif; font-size: 11pt; line-height: 1.35;
   }
-  .ballot-guide .guide-item, .ballot-guide .notes { display: flex; flex-direction: column; gap: 1mm; }
-  .ballot-guide * { color: #000 !important; }
-  .ballot-guide h1 { font-size: 18pt; margin: 0 0 2mm; }
-  .ballot-guide h2 { font-size: 12pt; margin: 0; }
-  .ballot-guide p { margin: 0 0 2mm; }
-  .ballot-guide .guide-item { break-inside: avoid; border-top: 1px solid #000; padding-top: 2mm; }
-  .ballot-guide .notes { min-height: 16mm; }
-  .ballot-guide .disclaimer { border: 1px solid #000; padding: 2mm; margin-top: 4mm; font-size: 9pt; }
+  [data-ballot-guide] [data-guide-item],
+  [data-ballot-guide] [data-guide-notes] { display: flex; flex-direction: column; gap: 1mm; }
+  [data-ballot-guide] * { color: #000 !important; }
+  [data-ballot-guide] h1 { font-size: 18pt; margin: 0 0 2mm; }
+  [data-ballot-guide] h2 { font-size: 12pt; margin: 0; }
+  [data-ballot-guide] p { margin: 0 0 2mm; }
+  [data-ballot-guide] [data-guide-item] { break-inside: avoid; border-top: 1px solid #000; padding-top: 2mm; }
+  [data-ballot-guide] [data-guide-notes] { min-height: 16mm; }
+  [data-ballot-guide] [data-guide-disclaimer] { border: 1px solid #000; padding: 2mm; margin-top: 4mm; font-size: 9pt; }
 }
 `;
 
@@ -76,6 +80,7 @@ export function BallotGuide({
             value={name}
             onChange={setName}
             autoComplete="off"
+            controlStyle={{minHeight: 'var(--spacing-11)'}}
           />
           <HStack gap={2} wrap="wrap">
             <Button label="Printează ghidul" variant="primary" onClick={() => window.print()} />
@@ -84,7 +89,7 @@ export function BallotGuide({
       </Card>
 
       {createPortal(
-        <VStack className="ballot-guide" gap={3} hAlign="start" width="100%" aria-hidden="true">
+        <VStack data-ballot-guide="" gap={3} hAlign="start" width="100%" aria-hidden="true">
         <Heading level={1}>Ghidul meu · {society}</Heading>
         <Text as="p"><strong>{title}</strong></Text>
         <Text as="p">
@@ -98,14 +103,14 @@ export function BallotGuide({
         )}
 
         {agenda.map(item => (
-          <VStack key={item.order} className="guide-item" gap={1} hAlign="start" width="100%">
+          <VStack key={item.order} data-guide-item="" gap={1} hAlign="start" width="100%">
             <Heading level={2}>{item.order}. {item.title}</Heading>
             <Text as="p">
               {item.choice
                 ? `Alegerea mea: ${choiceLabels[item.choice]}`
                 : '☐ Pentru    ☐ Împotrivă    ☐ Abținere'}
             </Text>
-            <VStack className="notes" gap={1} hAlign="start" width="100%">
+            <VStack data-guide-notes="" gap={1} hAlign="start" width="100%">
               <Text type="label">Notițe</Text>
               <Divider />
               <Divider />
@@ -113,7 +118,7 @@ export function BallotGuide({
           </VStack>
         ))}
 
-        <Text as="p" className="disclaimer">
+        <Text as="p" data-guide-disclaimer="">
           Acest ghid nu este un buletin de vot oficial și nu are valoare juridică. Votul se
           exprimă doar prin procedura societății. Intențiile tale rămân private.
         </Text>

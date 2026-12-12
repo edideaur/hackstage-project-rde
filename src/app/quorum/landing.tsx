@@ -51,7 +51,7 @@ export default function QuorumLanding() {
               <Button label="Intră în spațiul artiștilor" size="lg" href={membersPath} />
             </HStack>
           </VStack>
-          <Grid columns={{minWidth: 280, max: 2, repeat: 'fit'}} gap={4}>
+          <Grid columns={{minWidth: 240, max: 2, repeat: 'fit'}} gap={4} width="100%">
             <Card padding={6}>
               <VStack gap={2} hAlign="start">
                 <Icon icon="upload" size="lg" />

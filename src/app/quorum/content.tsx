@@ -44,7 +44,7 @@ function SummaryList({title, rows}: {title: string; rows: SummaryRow[]}) {
 
 function WorkspaceOverview({isStudio}: {isStudio: boolean}) {
   return (
-    <Grid columns={{minWidth: 280, max: 2, repeat: 'fit'}} gap={5} align="start">
+    <Grid columns={{minWidth: 240, max: 2, repeat: 'fit'}} gap={5} align="start" width="100%">
       <Card padding={6}>
         <VStack gap={3} hAlign="start">
           <Icon icon={isStudio ? 'upload' : 'calendar'} size="lg" />

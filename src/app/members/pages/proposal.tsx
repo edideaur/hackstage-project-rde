@@ -129,7 +129,7 @@ export default function ProposalDetailPage({id}: {id: string}) {
   if (isLoading) {
     return (
       <MemberPage eyebrow="Propunere" title="Se încarcă propunerea…" description="">
-        <Text color="secondary">Se încarcă sursele și susținerile…</Text>
+        <Text color="secondary" role="status">Se încarcă sursele și susținerile…</Text>
       </MemberPage>
     );
   }
@@ -173,8 +173,8 @@ export default function ProposalDetailPage({id}: {id: string}) {
           description="Textul și sursele sunt reale, dar propunerea nu a fost încă trimisă societății. Pragul real din statutul societății este de confirmat."
         />
       )}
-      {error && <Banner status="error" title={error} />}
-      {notice && <Banner status="success" title={notice} />}
+      {error && <Banner status="error" title={error} role="alert" />}
+      {notice && <Banner status="success" title={notice} role="status" />}
 
       <Card padding={6}>
         <VStack gap={5} hAlign="start" width="100%">

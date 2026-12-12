@@ -225,9 +225,9 @@ export default function EarningsPage() {
           actions={<Button label="Intră în cont" href={memberPaths.join} />}
         />
       ) : isLoading ? (
-        <Text color="secondary">Se încarcă estimarea…</Text>
+        <Text color="secondary" role="status">Se încarcă estimarea…</Text>
       ) : error ? (
-        <Banner status="error" title={error} />
+        <Banner status="error" title={error} role="alert" />
       ) : earnings ? (
         <>
           <Banner
@@ -254,7 +254,7 @@ export default function EarningsPage() {
             <Card padding={4}>
               <VStack gap={1} hAlign="start">
                 <Text type="label" color="secondary">Ultima actualizare</Text>
-                <Text size="lg" weight="semibold">{formatDate(earnings.asOf)}</Text>
+                <Text size="base" weight="semibold">{formatDate(earnings.asOf)}</Text>
                 <Badge label={earnings.isMock ? 'Demonstrativ' : 'Motor conectat'} variant={earnings.isMock ? 'warning' : 'success'} />
               </VStack>
             </Card>

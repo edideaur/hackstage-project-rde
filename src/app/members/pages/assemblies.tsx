@@ -91,7 +91,7 @@ export default function AssembliesPage() {
       )}
 
       {isLoading ? (
-        <Text color="secondary">Se încarcă adunările…</Text>
+        <Text color="secondary" role="status">Se încarcă adunările…</Text>
       ) : visible.length === 0 ? (
         <EmptyState
           headingLevel={2}

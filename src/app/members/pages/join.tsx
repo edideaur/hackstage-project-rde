@@ -130,7 +130,7 @@ export default function JoinPage() {
         description="La hackathon, contul trăiește într-o sesiune privată pe acest server. Verificarea apartenenței și autentificarea reală vin în beta; aici nu cerem cod prin SMS."
       />
 
-      {error && <Banner status="error" title={error} />}
+      {error && <Banner status="error" title={error} role="alert" />}
 
       <Card padding={6}>
         <VStack gap={5} hAlign="start" width="100%" maxWidth={620}>
@@ -141,10 +141,11 @@ export default function JoinPage() {
             placeholder="Cum vrei să apari în cont"
             autoComplete="name"
             isRequired
+            controlStyle={{minHeight: 'var(--spacing-11)'}}
           />
 
           {societies.length === 0 ? (
-            <Text color="secondary">Se încarcă societățile…</Text>
+            <Text color="secondary" role="status">Se încarcă societățile…</Text>
           ) : (
             <>
               <CheckboxList
@@ -170,6 +171,7 @@ export default function JoinPage() {
                   onChange={value => setNumbers({...numbers, [society.id]: value})}
                   placeholder="Opțional"
                   isOptional
+                  controlStyle={{minHeight: 'var(--spacing-11)'}}
                 />
               ))}
             </>
