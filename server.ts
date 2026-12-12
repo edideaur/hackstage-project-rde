@@ -9,6 +9,7 @@ import {askApiRoutes} from './src/server/ask-api';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {memberApiRoutes} from './src/server/member-api';
+import {proxyPdfRoutes} from './src/server/proxy-pdf-api';
 import {publicApiRoutes} from './src/server/public-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
@@ -145,6 +146,7 @@ const server = Bun.serve({
     ...publicRoutes,
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver})},
     ...memberApiRoutes,
+    ...proxyPdfRoutes,
     ...publicApiRoutes,
     ...askApiRoutes,
     ...earningsApiRoutes,

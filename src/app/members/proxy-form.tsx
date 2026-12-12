@@ -8,6 +8,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
 import {memberPaths} from './navigation';
+import {ProxyPdfDownload} from './proxy-pdf-download';
 import {useMemberSession} from './session';
 
 type ProxyRules = {
@@ -202,6 +203,14 @@ export function ProxyForm({
                 onClick={() => void save()}
               />
             </HStack>
+
+            <ProxyPdfDownload
+              assemblyId={assemblyId}
+              society={society}
+              holderName={holderName}
+              instructions={instructions}
+              proxyDeadline={proxyDeadline}
+            />
 
             <Text type="label" color="secondary">
               Pașii tăi: pregătește formularul, printează-l, semnează-l și trimite-l mandatarului până la termen.
