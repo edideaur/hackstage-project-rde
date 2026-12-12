@@ -16,6 +16,9 @@ type ReviewCitation = {
   quote: string;
   section: string | null;
   isVerified: boolean;
+  reason: string | null;
+  reasonText: string;
+  foundOnPage: number | null;
   excerpt: string | null;
 };
 
@@ -30,6 +33,7 @@ type ReviewItem = {
   impact: {performer: string | null; songwriter: string | null; producer: string | null};
   citations: ReviewCitation[];
   allCitationsVerified: boolean;
+  neutralityFlags: Array<{field: string; text: string; reason: string; source: 'phrase_list' | 'model'}>;
   reviewedBy: string | null;
   reviewedAt: string | null;
 };
@@ -219,11 +223,24 @@ export default function AdminReview() {
                 <HStack gap={2} vAlign="center" wrap="wrap">
                   <Badge label={statusLabel[selected.status]} variant={statusVariant[selected.status]} />
                   <Badge
-                    label={selected.allCitationsVerified ? 'Citate verificate' : 'Citate neverificate'}
+                    label={selected.allCitationsVerified ? 'Citate verificate' : 'Verificare eșuată'}
                     variant={selected.allCitationsVerified ? 'success' : 'error'}
+                  />
+                  <Badge
+                    label={selected.neutralityFlags.length === 0 ? 'Neutralitate verificată' : 'Limbaj tendențios'}
+                    variant={selected.neutralityFlags.length === 0 ? 'success' : 'error'}
                   />
                 </HStack>
                 <Heading level={2}>{selected.title}</Heading>
+                {selected.neutralityFlags.length > 0 && (
+                  <Banner
+                    status="warning"
+                    title="Formulări de recomandare sau judecată"
+                    description={selected.neutralityFlags
+                      .map(flag => `${flag.field}: „${flag.text}” (${flag.reason})`)
+                      .join(' · ') + '. Reformulează descriptiv ca să poți aproba.'}
+                  />
+                )}
                 {selected.status === 'approved' && (
                   <Text type="label" color="secondary">
                     Aprobat de {selected.reviewedBy} · {formatDateTime(selected.reviewedAt)}
@@ -251,12 +268,13 @@ export default function AdminReview() {
                       <VStack gap={2} hAlign="start">
                         <HStack gap={2} vAlign="center" wrap="wrap">
                           <Badge
-                            label={citation.isVerified ? 'Verificat cuvânt cu cuvânt' : 'Nu apare în document'}
+                            label={citation.isVerified ? 'Verificat cuvânt cu cuvânt' : 'Verificare eșuată'}
                             variant={citation.isVerified ? 'success' : 'error'}
                           />
                           <Text type="label" color="secondary">pagina {citation.page}</Text>
                         </HStack>
                         <Text as="p">„{citation.quote}”</Text>
+                        <Text type="label" color="secondary">{citation.reasonText}</Text>
                         <Text type="label" color="secondary">Din document, pagina {citation.page}:</Text>
                         <Text as="p" color="secondary">
                           {citation.excerpt ?? 'Pagina nu a fost găsită în documentul indexat.'}
@@ -277,7 +295,7 @@ export default function AdminReview() {
                     <Button
                       label="Aprobă și publică"
                       variant="primary"
-                      isDisabled={isBusy || isDirty || !selected.allCitationsVerified}
+                      isDisabled={isBusy || isDirty || !selected.allCitationsVerified || selected.neutralityFlags.length > 0}
                       onClick={() => void run('approve')}
                     />
                   )}

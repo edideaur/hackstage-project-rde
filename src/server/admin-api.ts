@@ -94,7 +94,12 @@ async function generatePost(auth: AdminAuth, request: Request) {
   if (!id) return json({message: 'Alege un punct de agendă.'}, 400);
   const result = await generateDraftForItem(await getDatabase(), id, guard.user.email);
   const status = result.status === 'failed' ? 422 : 200;
-  return json(result.status === 'generated' ? {status: result.status, itemId: id} : result, status);
+  return json(
+    result.status === 'generated'
+      ? {status: result.status, itemId: id, checksPassed: result.report.passed}
+      : result,
+    status,
+  );
 }
 
 export function createAdminRoutes(auth: AdminAuth) {
