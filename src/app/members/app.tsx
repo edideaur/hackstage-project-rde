@@ -1,0 +1,140 @@
+import {AppShell} from '@astryxdesign/core/AppShell';
+import {Icon} from '@astryxdesign/core/Icon';
+import {Layout, LayoutContent, VStack} from '@astryxdesign/core/Layout';
+import {MobileNav} from '@astryxdesign/core/MobileNav';
+import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
+import {useLayoutEffect, useState} from 'react';
+import {useLocation} from 'react-router';
+import {useRouteViewport} from '../../../gallery-route-viewport';
+import {labelsPath, privacyPath} from '../quorum/navigation';
+import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths} from './navigation';
+import AssemblyDetailPage from './pages/assembly';
+import AssembliesPage from './pages/assemblies';
+import EarningsPage from './pages/earnings';
+import MemberHome from './pages/home';
+import JoinPage from './pages/join';
+import MemberNotFound from './pages/not-found';
+import PrivacyPage from './pages/privacy';
+import ProposalDetailPage from './pages/proposal';
+import ProposalsPage from './pages/proposals';
+import SocietiesPage from './pages/societies';
+
+const titles: Record<string, string> = {
+  home: 'Acasă',
+  societies: 'Societăți',
+  assemblies: 'Adunări generale',
+  assembly: 'Agendă',
+  proposals: 'Propuneri',
+  proposal: 'Propunere',
+  earnings: 'Drepturi și plăți',
+  join: 'Intră în cont',
+  privacy: 'Confidențialitate',
+  notFound: 'Pagina nu există',
+};
+
+export default function MembersApp({pathname}: {pathname: string}) {
+  const {key} = useLocation();
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const route = matchMemberRoute(pathname);
+  useRouteViewport(`${titles[route.page]} · Quorum`);
+
+  useLayoutEffect(() => {
+    setIsDrawerOpen(false);
+  }, [key]);
+
+  let page;
+  switch (route.page) {
+    case 'home':
+      page = <MemberHome />;
+      break;
+    case 'societies':
+      page = <SocietiesPage />;
+      break;
+    case 'assemblies':
+      page = <AssembliesPage />;
+      break;
+    case 'assembly':
+      page = <AssemblyDetailPage id={route.id} />;
+      break;
+    case 'proposals':
+      page = <ProposalsPage />;
+      break;
+    case 'proposal':
+      page = <ProposalDetailPage id={route.id} />;
+      break;
+    case 'earnings':
+      page = <EarningsPage />;
+      break;
+    case 'join':
+      page = <JoinPage />;
+      break;
+    case 'privacy':
+      page = <PrivacyPage />;
+      break;
+    default:
+      page = <MemberNotFound />;
+  }
+
+  const heading = (
+    <SideNavHeading
+      heading="Quorum"
+      subheading="Spațiul artiștilor"
+      headingHref={memberPaths.home}
+      icon={<Icon icon="microphone" size="lg" />}
+    />
+  );
+
+  const navigation = (
+    <SideNavSection title="Participare și drepturi">
+      {memberNavigation.map(item => (
+        <SideNavItem
+          key={item.path}
+          label={item.label}
+          icon={item.icon}
+          isSelected={isNavigationSelected(pathname, item.path)}
+          href={item.path}
+        />
+      ))}
+    </SideNavSection>
+  );
+
+  const footer = (
+    <SideNavSection title="Cont și informații" isHeaderHidden>
+      <SideNavItem label="Intră în cont" icon="check" href={memberPaths.join} />
+      <SideNavItem label="Confidențialitate" icon="info" href={privacyPath} />
+      <SideNavItem label="Studio pentru labeluri" icon="upload" href={labelsPath} />
+      <SideNavItem label="Acasă Quorum" icon="viewColumns" href="/" />
+    </SideNavSection>
+  );
+
+  return (
+    <AppShell
+      contentPadding={0}
+      mobileNav={{
+        isOpen: isDrawerOpen,
+        onOpenChange: setIsDrawerOpen,
+        content: (
+          <MobileNav label="Spațiul artiștilor" side="start" header={heading}>
+            <VStack minHeight="100%" vAlign="between">
+              {navigation}
+              {footer}
+            </VStack>
+          </MobileNav>
+        ),
+      }}
+      sideNav={
+        <SideNav aria-label="Spațiul artiștilor" header={heading} footer={footer} collapsible>
+          {navigation}
+        </SideNav>
+      }>
+      <Layout
+        contentWidth={1000}
+        content={
+          <LayoutContent padding={6} isScrollable={false}>
+            {page}
+          </LayoutContent>
+        }
+      />
+    </AppShell>
+  );
+}

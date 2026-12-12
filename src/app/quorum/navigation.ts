@@ -6,7 +6,21 @@ export const copiesPath = `${labelsPath}/copies`;
 export const recoveriesPath = `${labelsPath}/recoveries`;
 export const assembliesPath = `${membersPath}/assemblies`;
 export const proposalsPath = `${membersPath}/proposals`;
-export const royaltiesPath = `${membersPath}/royalties`;
+export const societiesPath = `${membersPath}/societies`;
+export const earningsPath = `${membersPath}/earnings`;
+export const royaltiesPath = earningsPath;
+export const joinPath = `${membersPath}/join`;
+export const privacyPath = `${membersPath}/privacy`;
+export const adminPath = '/admin';
+export const adminReviewPath = `${adminPath}/review`;
+
+export function isMemberPath(pathname: string) {
+  return pathname === membersPath || pathname.startsWith(`${membersPath}/`);
+}
+
+export function isAdminPath(pathname: string) {
+  return pathname === adminPath || pathname.startsWith(`${adminPath}/`);
+}
 
 export const quorumWorkspaces = {
   labels: {
@@ -27,7 +41,8 @@ export const quorumWorkspaces = {
       {path: membersPath, label: 'Acasă', icon: 'viewColumns'},
       {path: assembliesPath, label: 'Adunări generale', icon: 'calendar'},
       {path: proposalsPath, label: 'Propuneri', icon: 'check'},
-      {path: royaltiesPath, label: 'Drepturi și plăți', icon: 'clock'},
+      {path: societiesPath, label: 'Societăți', icon: 'microphone'},
+      {path: earningsPath, label: 'Drepturi și plăți', icon: 'clock'},
     ],
   },
 } as const;
@@ -36,7 +51,7 @@ export type QuorumWorkspace = keyof typeof quorumWorkspaces;
 
 export function getQuorumWorkspace(pathname: string): QuorumWorkspace | undefined {
   if (quorumWorkspaces.labels.pages.some(page => page.path === pathname)) return 'labels';
-  if (quorumWorkspaces.members.pages.some(page => page.path === pathname)) return 'members';
+  if (isMemberPath(pathname)) return 'members';
 }
 
 export const upfrPolicy =

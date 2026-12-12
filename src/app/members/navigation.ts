@@ -1,0 +1,72 @@
+import {
+  assembliesPath,
+  earningsPath,
+  joinPath,
+  membersPath,
+  privacyPath,
+  proposalsPath,
+  societiesPath,
+} from '../quorum/navigation';
+
+export const memberPaths = {
+  home: membersPath,
+  societies: societiesPath,
+  assemblies: assembliesPath,
+  proposals: proposalsPath,
+  earnings: earningsPath,
+  join: joinPath,
+  privacy: privacyPath,
+} as const;
+
+export function assemblyPath(id: string) {
+  return `${assembliesPath}/${id}`;
+}
+
+export function proposalPath(id: string) {
+  return `${proposalsPath}/${id}`;
+}
+
+export type MemberPage =
+  | {page: 'home'}
+  | {page: 'societies'}
+  | {page: 'assemblies'}
+  | {page: 'assembly'; id: string}
+  | {page: 'proposals'}
+  | {page: 'proposal'; id: string}
+  | {page: 'earnings'}
+  | {page: 'join'}
+  | {page: 'privacy'}
+  | {page: 'notFound'};
+
+export function matchMemberRoute(pathname: string): MemberPage {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+
+  if (path === memberPaths.home) return {page: 'home'};
+  if (path === memberPaths.societies) return {page: 'societies'};
+  if (path === memberPaths.assemblies) return {page: 'assemblies'};
+  if (path === memberPaths.proposals) return {page: 'proposals'};
+  if (path === memberPaths.earnings) return {page: 'earnings'};
+  if (path === memberPaths.join) return {page: 'join'};
+  if (path === memberPaths.privacy) return {page: 'privacy'};
+
+  const assembly = path.match(/^\/members\/assemblies\/([^/]+)$/);
+  if (assembly) return {page: 'assembly', id: decodeURIComponent(assembly[1])};
+
+  const proposal = path.match(/^\/members\/proposals\/([^/]+)$/);
+  if (proposal) return {page: 'proposal', id: decodeURIComponent(proposal[1])};
+
+  return {page: 'notFound'};
+}
+
+export const memberNavigation = [
+  {path: memberPaths.home, label: 'Acasă', icon: 'viewColumns' as const},
+  {path: memberPaths.assemblies, label: 'Adunări generale', icon: 'calendar' as const},
+  {path: memberPaths.proposals, label: 'Propuneri', icon: 'check' as const},
+  {path: memberPaths.societies, label: 'Societăți', icon: 'microphone' as const},
+  {path: memberPaths.earnings, label: 'Drepturi și plăți', icon: 'clock' as const},
+];
+
+export function isNavigationSelected(current: string, target: string) {
+  if (target === memberPaths.home) return current === target;
+  return current === target || current.startsWith(`${target}/`);
+}

@@ -13,8 +13,9 @@ import GalleryApp from './gallery-app';
 import GalleryLink from './gallery-link';
 import {isWorkspacePath, signInDestination, signInPath} from './gallery-navigation';
 import LoginCard from './src/app/login-card/page';
+import MembersApp from './src/app/members/app';
 import QuorumLanding from './src/app/quorum/landing';
-import {getQuorumWorkspace} from './src/app/quorum/navigation';
+import {getQuorumWorkspace, isMemberPath} from './src/app/quorum/navigation';
 import QuorumWorkspacePage from './src/app/quorum/page';
 
 const themeMode = themeModes[defaultThemeSlug];
@@ -26,7 +27,7 @@ function AppRoutes() {
   const destination = pathname === signInPath ? signInDestination(search) : undefined;
   const isGalleryLogin = destination !== undefined &&
     isWorkspacePath(new URL(destination, location.origin).pathname);
-  const isQuorum = pathname === '/' || quorumWorkspace !== undefined ||
+  const isQuorum = pathname === '/' || isMemberPath(pathname) || quorumWorkspace !== undefined ||
     (destination !== undefined && !isGalleryLogin);
   const inWorkspace = isWorkspacePath(pathname);
 
@@ -39,6 +40,8 @@ function AppRoutes() {
     page = <LoginCard key={destination} destination={destination} isGalleryLogin={isGalleryLogin} />;
   } else if (pathname === '/') {
     page = <QuorumLanding />;
+  } else if (isMemberPath(pathname)) {
+    page = <MembersApp key="members" pathname={pathname} />;
   } else if (quorumWorkspace) {
     page = <QuorumWorkspacePage key={quorumWorkspace} workspace={quorumWorkspace} />;
   } else {

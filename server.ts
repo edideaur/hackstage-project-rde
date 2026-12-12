@@ -3,7 +3,7 @@ import {authIPHeader, createAuth} from './auth-server';
 import {galleryAssets} from './gallery-data';
 import {productDetailPath, productDetailPrefix, publicGalleryPath, signInPath, workspacePath} from './gallery-navigation';
 import index from './index.html';
-import {quorumWorkspaces} from './src/app/quorum/navigation';
+import {membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
@@ -47,6 +47,8 @@ const server = Bun.serve({
   maxRequestBodySize: 16 * 1024,
   routes: {
     '/': index,
+    [membersPath]: index,
+    [`${membersPath}/*`]: index,
     [publicGalleryPath]: index,
     [signInPath]: index,
     [workspacePath]: index,
