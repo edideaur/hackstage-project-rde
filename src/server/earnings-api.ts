@@ -18,7 +18,6 @@ type EngineEarnings = {
 };
 
 const mockEarnings: EngineEarnings = {
-  asOf: '2026-12-12',
   currency: 'RON',
   total: 2510,
   rows: [
@@ -42,7 +41,7 @@ async function earnings(request: Request) {
     return json({
       isMock: true,
       connected: false,
-      asOf: mockEarnings.asOf,
+      asOf: new Date().toISOString().slice(0, 10),
       currency: mockEarnings.currency,
       total: mockEarnings.total,
       rows: mockEarnings.rows,

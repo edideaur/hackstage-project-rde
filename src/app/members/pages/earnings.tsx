@@ -112,7 +112,7 @@ export default function EarningsPage() {
               <VStack gap={1} hAlign="start">
                 <Text type="label" color="secondary">Ultima actualizare</Text>
                 <Text size="lg" weight="semibold">{formatDate(earnings.asOf)}</Text>
-                <Badge label={earnings.isMock ? 'Mock' : 'Motor conectat'} variant={earnings.isMock ? 'warning' : 'success'} />
+                <Badge label={earnings.isMock ? 'Demonstrativ' : 'Motor conectat'} variant={earnings.isMock ? 'warning' : 'success'} />
               </VStack>
             </Card>
           </Grid>

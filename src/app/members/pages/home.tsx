@@ -31,6 +31,7 @@ type Proposal = {
   summary: string;
   status: string;
   backers: number;
+  isSample: boolean;
 };
 
 type Society = {
@@ -100,7 +101,7 @@ export default function MemberHome() {
     <MemberPage
       eyebrow={isSignedIn && member?.name ? `Salut, ${member.name}` : 'Quorum · Spațiul artiștilor'}
       title="Deciziile care îți afectează drepturile, pe înțelesul tău."
-      description="Vezi ce se votează, ce înseamnă pentru tine și cum poți participa. Fără cont nu citești nimic mai puțin."
+      description="Vezi ce se votează, ce înseamnă pentru tine și cum poți participa. Poți citi totul și fără cont."
       actions={
         isSignedIn ? (
           <>
@@ -117,7 +118,7 @@ export default function MemberHome() {
       <Banner
         status="info"
         title="Prototip pentru hackathon"
-        description="Datele despre adunări sunt demonstrative până la confirmarea convocatorului oficial. Quorum nu ține voturi și nu primește procuri."
+        description="Adunarea, propunerea, susținerile, intențiile de vot și sumele afișate sunt demonstrative până la confirmarea convocatorului oficial. Quorum nu ține voturi și nu primește procuri."
       />
 
       <Grid columns={{minWidth: 220, max: 2, repeat: 'fit'}} gap={5} align="start" width="100%">
@@ -163,6 +164,7 @@ export default function MemberHome() {
             <HStack gap={2} vAlign="center" wrap="wrap">
               <Icon icon="check" size="lg" />
               <Badge label="Se strâng susțineri" variant="neutral" />
+              {openProposal?.isSample && <Badge label="Demonstrativ" variant="warning" />}
             </HStack>
             {isLoading ? (
               <Text color="secondary">Se încarcă propunerea…</Text>
@@ -226,7 +228,7 @@ export default function MemberHome() {
             <Text type="label" color="accent">Drepturi și plăți</Text>
             <Text size="lg" weight="semibold">Cât ai câștigat și nu ți s-a plătit încă?</Text>
             <Text as="p" color="secondary">
-              O estimare construită din datele de monitorizare, cu formula la vedere. Nu este o sumă confirmată de societate.
+              O estimare construită din datele de monitorizare, cu formula la vedere. Nu este o sumă confirmată de societate. În prototip, cifrele sunt demonstrative.
             </Text>
           </VStack>
           <Button label="Vezi estimarea" href={memberPaths.earnings} />

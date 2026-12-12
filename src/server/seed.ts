@@ -80,17 +80,17 @@ const agenda = [
     id: 'upfr-yt-single-source',
     order: 1,
     title: 'YouTube devine singura sursă digitală luată în calcul',
-    short: 'Politica limitează sursele digitale folosite la repartizare exclusiv la YouTube.',
+    short: 'Politica prevede că, pentru repartizare, singura sursă digitală luată în calcul este YouTube.',
     long:
-      'Documentul spune că, atunci când repartizarea folosește indicatori din mediul digital, sursele luate în calcul se limitează la YouTube. ' +
-      'Asta înseamnă că utilizările de pe alte platforme nu intră în calcul prin această politică, chiar dacă publicul le ascultă acolo. ' +
-      'Pentru membri, punctul contează pentru că stabilește ce date ajung în formula de repartiție și ce date rămân în afara ei.',
+      'Politica prevede că, atunci când repartizarea folosește informații din mediul digital, singura sursă luată în calcul este YouTube. ' +
+      'Utilizările de pe alte platforme nu intră în calcul prin această politică. ' +
+      'Indicatorul digital este un punctaj construit din veniturile nete și din numărul de vizualizări ale fonogramei pe YouTube.',
     performer:
-      'Dacă piesa ta se ascultă mult pe platforme care nu sunt YouTube, acele ascultări nu sunt luate în calcul aici. Merită să întrebi cum sunt acoperite.',
+      'Politica numără doar utilizările de pe YouTube. Ascultările de pe alte platforme nu intră în acest calcul.',
     songwriter:
-      'Ca autor, depinzi de datele producătorului pentru partea conexă. Dacă producătorul raportează doar YouTube, o parte din utilizări poate lipsi din bază.',
+      'Politica UPFR privește drepturile conexe ale producătorilor de fonograme, nu drepturile de autor. Pentru drepturile de autor se aplică regulile societății de autori din care faci parte.',
     producer:
-      'Raportarea ta digitală trebuie să fie pe YouTube. Alte platforme nu sunt o sursă acceptată în această politică.',
+      'Din mediul digital, UPFR ia în calcul doar raportările din YouTube. Alte platforme nu sunt o sursă digitală acceptată de politică.',
     citations: [{
       page: 11,
       quote: 'Sursele digitale luate în considerare în cadrul procesului de repartiție se limitează exclusiv la YouTube.',
@@ -101,17 +101,18 @@ const agenda = [
     id: 'upfr-yt-reporting',
     order: 2,
     title: 'Producătorii raportează trimestrial venituri și vizualizări',
-    short: 'Raportul YouTube se depune în 45 de zile de la încheierea trimestrului, cu declarație pe propria răspundere.',
+    short: 'Fiecare producător raportează trimestrial veniturile nete și vizualizările din YouTube, în 45 de zile de la încheierea trimestrului.',
     long:
-      'Politica cere fiecărui producător să raporteze trimestrial, în format tabelar, veniturile nete și vizualizările din YouTube. ' +
-      'Raportul trebuie să conțină titlul, interpretul, codul ISRC, venitul net în RON și numărul de vizualizări. ' +
-      'Termenul este de 45 de zile de la încheierea trimestrului, iar raportul este însoțit de o declarație pe propria răspundere și poate fi auditat.',
+      'Politica prevede că fiecare producător raportează trimestrial, în format tabelar, veniturile nete și vizualizările din YouTube. ' +
+      'Raportul conține cel puțin titlul, interpretul sau artistul, codul ISRC, venitul net în RON și numărul de vizualizări. ' +
+      'Termenul este de 45 de zile de la încheierea trimestrului. ' +
+      'Raportul este însoțit de o declarație pe propria răspundere și este supus auditului.',
     performer:
-      'Dacă interpretul nu apare corect în raport, identificarea piesei poate eșua. Verifică numele și codul ISRC cu producătorul.',
+      'Numele interpretului sau al artistului este una dintre informațiile cerute în raport, alături de titlu și de codul ISRC.',
     songwriter:
-      'Veniturile nete raportate influențează baza din care se calculează drepturile conexe. Întreabă ce ajunge în raport pentru piesele tale.',
+      'Raportul YouTube este întocmit de producătorul fonogramei, pentru drepturile conexe. Nu este un raport de drepturi de autor.',
     producer:
-      'Ai un termen de 45 de zile după fiecare trimestru. Un raport incomplet sau lipsa declarației poate scoate fonogramele din calcul.',
+      'Ai 45 de zile de la încheierea fiecărui trimestru ca să trimiți raportul, cu declarația pe propria răspundere. Rapoartele fără informațiile cerute nu sunt luate în considerare la repartiție, iar raportul poate fi auditat.',
     citations: [{
       page: 12,
       quote: 'Termenul de comunicare al acestor rapoarte este de 45 de zile de la încheierea trimestrului.',
@@ -120,24 +121,27 @@ const agenda = [
       page: 12,
       quote: 'Rapoartele sunt supuse auditului.',
       section: '3.5.15',
+    }, {
+      page: 13,
+      quote: 'nu vor fi luate în considerare în realizarea distribuției',
+      section: '4.1.1 ii',
     }],
   },
   {
     id: 'upfr-private-copy-share',
     order: 3,
     title: '57,13% din copia privată urmează influența YouTube',
-    short: 'Peste jumătate din suma pentru copie privată se împarte după punctajul YouTube, nu doar după radio și TV.',
+    short: 'Din suma colectată pentru copia privată (fonograme), 57,13% se repartizează după ascultările de pe YouTube. Restul se repartizează după radio și TV.',
     long:
-      'Pentru sursa copie privată, politica împarte sumele în trei părți: radio, TV și YouTube. ' +
-      'Partea de 57,13% se repartizează conform influenței ascultării fonogramelor din YouTube. ' +
-      'Restul se împarte după durata din playlisturile radio și TV, ponderată cu audiența măsurată. ' +
-      'Pentru un artist ale cărui piese se ascultă mult online și puțin la radio, ponderea poate schimba semnificativ suma primită.',
+      'Pentru copia privată a fonogramelor, politica împarte suma în trei părți: 20,04% după durata difuzărilor la radio, 22,83% după durata difuzărilor la TV și 57,13% după influența ascultărilor de pe YouTube. ' +
+      'Părțile pentru radio și TV sunt ponderate cu audiența măsurată. ' +
+      'YouTube are astfel cea mai mare pondere dintre cele trei surse.',
     performer:
-      'Dacă publicul tău este online, ponderea YouTube poate conta mai mult decât difuzările radio. Verifică dacă piesa este raportată corect.',
+      'La copia privată, ponderea YouTube (57,13%) este mai mare decât cea a radioului (20,04%) și a TV (22,83%). Ascultările de pe alte platforme nu intră în calcul.',
     songwriter:
-      'Partea de copie privată se împarte după criterii diferite de radio și TV. Merită să înțelegi care parte te afectează.',
+      'Procentele privesc remunerația pentru fonograme repartizată de UPFR, adică drepturile conexe ale producătorilor. Ele nu descriu drepturile de autor.',
     producer:
-      'Cea mai mare parte a copiei private depinde de raportarea YouTube. Datele trimise trimestrial contează direct.',
+      'Partea YouTube din copia privată se calculează din rapoartele trimestriale transmise de producători. Părțile pentru radio și TV se calculează din playlisturi.',
     citations: [{
       page: 13,
       quote: '57,13% se repartizează conform influenței ascultării fonogramelor din sursa YouTube.',
@@ -185,6 +189,13 @@ const chunks = [
       'c) 57,13% se repartizează conform influenței ascultării fonogramelor din sursa YouTube.',
   },
   {
+    id: 'chunk-upfr-13-common-provisions',
+    page: 13,
+    section: '4.1.1 Dispoziții comune',
+    text:
+      'ii) Rapoartele din sursa YouTube, care nu vor conține informații despre artist, titlu, cod ISRC, venituri și vizualizări conform indicațiilor de la punctul 3.5, nu vor fi luate în considerare în realizarea distribuției.',
+  },
+  {
     id: 'chunk-upfr-7-principles',
     page: 7,
     section: '3.1 Principii de repartizare',
@@ -200,6 +211,24 @@ const chunks = [
       '3.6.1. Sumele nerevendicate rezultate în urma repartiției vor fi păstrate o perioadă de maxim 3 ani de la data notificării, în conturi analitice distincte UPFR, urmând a fi distribuite pe măsura revendicării lor ori, după trecerea acestei perioade, potrivit Statutului UPFR.',
   },
 ];
+
+export const sampleAssemblyTitle = 'Adunarea Generală a Membrilor UPFR (demonstrativă)';
+export const sampleAssemblyPlace = 'Loc demonstrativ (București) · de confirmat din convocatorul oficial';
+// Placeholder threshold for the demo proposal only; the real one comes from the UPFR statute.
+export const sampleProposalThreshold = 20;
+export const sampleProposalThresholdNote =
+  'Prag demonstrativ ales pentru exemplu. Pragul real din statutul UPFR este de confirmat.';
+
+export function sampleAssemblyDates(from = new Date()) {
+  const day = 86_400_000;
+  const date = new Date(from.getTime() + 90 * day);
+  date.setUTCHours(7, 0, 0, 0);
+  return {
+    date: date.toISOString(),
+    proxyDeadline: new Date(date.getTime() - 7 * day).toISOString(),
+    proposalDeadline: new Date(date.getTime() - 28 * day).toISOString(),
+  };
+}
 
 export async function seedDatabase(db: Database) {
   const now = new Date().toISOString();
@@ -251,15 +280,29 @@ export async function seedDatabase(db: Database) {
     }
   }
 
+  // Sample dates are computed from the moment of the first seed, so the demo
+  // assembly is always upcoming. Existing databases keep their dates until the
+  // proxy deadline has passed (see the guarded refresh below).
+  const sample = sampleAssemblyDates();
   await db.query(
     `INSERT INTO assembly (
       id, society_id, title, date, place, proxy_deadline, proposal_deadline, status, is_sample, source_url
     ) VALUES (
-      'upfr-aga-2026', 'upfr', 'Adunarea Generală a Membrilor UPFR',
-      '2027-03-20T10:00:00+02:00', 'București · locația urmează să fie confirmată',
-      '2027-03-13T23:59:59+02:00', '2027-02-20T23:59:59+02:00', 'upcoming', true, $1
+      'upfr-aga-2026', 'upfr', $2, $3, $4, $5, $6, 'upcoming', true, $1
     ) ON CONFLICT (id) DO NOTHING`,
-    [upfrPolicyUrl],
+    [upfrPolicyUrl, sampleAssemblyTitle, sample.date, sampleAssemblyPlace, sample.proxyDeadline, sample.proposalDeadline],
+  );
+  // Label databases seeded before the title said "demonstrativă".
+  await db.query(
+    `UPDATE assembly SET title = $1, place = $2
+     WHERE id = 'upfr-aga-2026' AND is_sample AND title = 'Adunarea Generală a Membrilor UPFR'`,
+    [sampleAssemblyTitle, sampleAssemblyPlace],
+  );
+  // Never let the demo assembly slide into the past on a long-lived database.
+  await db.query(
+    `UPDATE assembly SET date = $2, proxy_deadline = $3, proposal_deadline = $4, status = 'upcoming'
+     WHERE id = $1 AND is_sample AND (proxy_deadline IS NULL OR proxy_deadline < now())`,
+    ['upfr-aga-2026', sample.date, sample.proxyDeadline, sample.proposalDeadline],
   );
 
   for (const item of agenda) {
@@ -269,7 +312,11 @@ export async function seedDatabase(db: Database) {
         summary_short, summary_long, impact_performer, impact_songwriter, impact_producer,
         citations, status, reviewed_by, reviewed_at
       ) VALUES ($1, 'upfr-aga-2026', $2, $3, 'upfr-policy-2026', $4, $5, $6, $7, $8, $9, 'approved', 'Echipa Quorum', $10)
-      ON CONFLICT (id) DO NOTHING`,
+      ON CONFLICT (id) DO UPDATE SET
+        title = EXCLUDED.title, summary_short = EXCLUDED.summary_short, summary_long = EXCLUDED.summary_long,
+        impact_performer = EXCLUDED.impact_performer, impact_songwriter = EXCLUDED.impact_songwriter,
+        impact_producer = EXCLUDED.impact_producer, citations = EXCLUDED.citations
+      WHERE agenda_item.status = 'approved' AND agenda_item.reviewed_by = 'Echipa Quorum'`,
       [
         item.id,
         item.order,
@@ -286,6 +333,13 @@ export async function seedDatabase(db: Database) {
   }
 
   await db.query(
+    `INSERT INTO member (id, name, language, consent_at, created_at)
+     VALUES ('demo-proposer', 'Echipa Quorum (demonstrativ)', 'ro', $1, $1)
+     ON CONFLICT (id) DO NOTHING`,
+    [now],
+  );
+
+  await db.query(
     `INSERT INTO proposal (
       id, society_id, title, summary, rationale, sources, status, proposer_id,
       threshold, threshold_note, is_sample
@@ -294,9 +348,23 @@ export async function seedDatabase(db: Database) {
       'Adoptă monitorizarea independentă pe YouTube',
       'Cerem o verificare independentă a utilizărilor YouTube care nu apar în rapoartele trimestriale.',
       'Politica UPFR folosește veniturile nete și vizualizările YouTube raportate de producători. Dacă o parte din utilizări lipsește din raport, suma împărțită nu reflectă ascultările reale. O verificare independentă ar face diferența vizibilă înainte de împărțire.',
-      $1, 'open', NULL, NULL, 'Pragul statutory este de confirmat din statutul UPFR.', true
+      $1, 'open', 'demo-proposer', $2, $3, true
     ) ON CONFLICT (id) DO NOTHING`,
-    [JSON.stringify([{label: 'Politica Generală de Repartiție 2026', url: upfrPolicyUrl}])],
+    [
+      JSON.stringify([{label: 'Politica Generală de Repartiție 2026', url: upfrPolicyUrl}]),
+      sampleProposalThreshold,
+      sampleProposalThresholdNote,
+    ],
+  );
+  // Databases seeded earlier had no threshold and no named proposer.
+  await db.query(
+    `UPDATE proposal SET threshold = $1, threshold_note = $2
+     WHERE id = 'youtube-monitoring' AND is_sample AND threshold IS NULL`,
+    [sampleProposalThreshold, sampleProposalThresholdNote],
+  );
+  await db.query(
+    `UPDATE proposal SET proposer_id = 'demo-proposer'
+     WHERE id = 'youtube-monitoring' AND is_sample AND proposer_id IS NULL`,
   );
 
   // Demo backers so the live counter has a believable starting point. These are

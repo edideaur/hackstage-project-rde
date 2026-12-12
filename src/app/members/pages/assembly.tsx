@@ -326,7 +326,7 @@ export default function AssemblyDetailPage({id}: {id: string}) {
                       <Text type="label" color="secondary">
                         {total === 0
                           ? 'Nicio intenție înregistrată încă. A ta rămâne privată.'
-                          : `Numărătoare anonimă: ${countLabel(item.counts.for)} pentru · ${countLabel(item.counts.against)} împotrivă · ${countLabel(item.counts.abstain)} abținere. Valorile sub 3 sunt ascunse.`}
+                          : `Numărătoare anonimă: ${countLabel(item.counts.for)} pentru · ${countLabel(item.counts.against)} împotrivă · ${countLabel(item.counts.abstain)} abținere. Valorile sub 3 sunt ascunse.${assembly.isSample ? ' Cifrele sunt demonstrative.' : ''}`}
                       </Text>
                       <Text type="label" color="secondary">
                         Aceasta este o intenție privată, nu un vot oficial. Votul se exprimă prin procedura societății. Doar numerele agregate sunt vizibile.

@@ -180,7 +180,7 @@ export default function ProposalDetailPage({id}: {id: string}) {
         <Banner
           status="info"
           title="Propunere demonstrativă"
-          description="Textul și sursele sunt reale, dar propunerea nu a fost încă trimisă societății. Pragul statutory este de confirmat."
+          description="Textul și sursele sunt reale, dar propunerea nu a fost încă trimisă societății. Pragul real din statutul societății este de confirmat."
         />
       )}
       {error && <Banner status="error" title={error} />}
@@ -227,7 +227,7 @@ export default function ProposalDetailPage({id}: {id: string}) {
             </VStack>
             <VStack gap={0} hAlign="start">
               <Text size="2xl" weight="semibold">{proposal.threshold ?? '?'}</Text>
-              <Text type="label" color="secondary">prag statutory</Text>
+              <Text type="label" color="secondary">{proposal.isSample ? 'prag demonstrativ' : 'prag statutar'}</Text>
             </VStack>
             <VStack gap={0} hAlign="start">
               <Text size="lg" weight="semibold">{formatDate(proposal.createdAt)}</Text>
