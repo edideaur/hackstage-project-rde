@@ -246,11 +246,13 @@ async function getProposal(request: Request) {
 
   const member = await getRequestMember(request);
   let myBacking: boolean | null = null;
+  let myNamed: boolean | null = null;
   if (member) {
     const backing = await db.query<{named: boolean}>(`
       SELECT named FROM backing WHERE proposal_id = $1 AND member_id = $2
     `, [id, member.id]);
-    myBacking = backing[0]?.named ?? null;
+    myBacking = backing.length > 0;
+    myNamed = backing[0]?.named ?? null;
   }
 
   return json({
@@ -268,6 +270,7 @@ async function getProposal(request: Request) {
       backers: proposal.backers,
       namedBackers: named.map(row => row.name ?? 'Membru'),
       myBacking,
+      myNamed,
       createdAt: iso(proposal.created_at),
     },
   });

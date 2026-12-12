@@ -2,69 +2,287 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
+import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
+import {List, ListItem} from '@astryxdesign/core/List';
 import {Text} from '@astryxdesign/core/Text';
-import {proposalsPath, upfrPolicy} from '../../quorum/navigation';
+import {useCallback, useEffect, useState} from 'react';
+import {proposalsPath} from '../../quorum/navigation';
+import {memberPaths} from '../navigation';
+import {useMemberSession} from '../session';
 import {MemberPage} from '../ui';
 
+type Proposal = {
+  id: string;
+  society: {id: string; name: string};
+  title: string;
+  summary: string;
+  rationale: string;
+  sources: Array<{label: string; url: string}>;
+  status: string;
+  threshold: number | null;
+  thresholdNote: string | null;
+  isSample: boolean;
+  backers: number;
+  namedBackers: string[];
+  myBacking: boolean | null;
+  myNamed: boolean | null;
+  createdAt: string;
+};
+
+const statusLabels: Record<string, string> = {
+  open: 'Se strâng susțineri',
+  closed: 'Închisă',
+  rejected: 'Respinsă',
+  draft: 'Ciornă',
+};
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat('ro-RO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(value));
+}
+
 export default function ProposalDetailPage({id}: {id: string}) {
+  const {isSignedIn, member} = useMemberSession();
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [named, setNamed] = useState(false);
+  const [isBusy, setIsBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/proposal?id=${encodeURIComponent(id)}`, {
+        credentials: 'same-origin',
+        cache: 'no-store',
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'Propunerea nu a putut fi încărcată.');
+      setProposal(data.proposal as Proposal);
+      setNamed(data.proposal.myNamed === true);
+      setError('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Propunerea nu a putut fi încărcată.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    void load();
+  }, [load, isSignedIn]);
+
+  async function back(namedValue: boolean) {
+    setIsBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/member/backing', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({proposalId: id, named: namedValue}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'Susținerea nu a putut fi salvată.');
+      setNotice('Susținerea a fost înregistrată.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Susținerea nu a putut fi salvată.');
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function withdraw() {
+    setIsBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch(`/api/member/backing?proposalId=${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'Susținerea nu a putut fi retrasă.');
+      setNotice('Susținerea a fost retrasă.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Susținerea nu a putut fi retrasă.');
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function changeNamed(value: boolean) {
+    setNamed(value);
+    if (proposal?.myBacking) await back(value);
+  }
+
+  async function share() {
+    const url = `${window.location.origin}${proposalsPath}/${id}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({title: proposal?.title ?? 'Propunere Quorum', url});
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setNotice('Linkul propunerii a fost copiat.');
+    } catch {
+      // The share sheet was dismissed or the clipboard is unavailable.
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <MemberPage eyebrow="Propunere" title="Se încarcă propunerea…" description="">
+        <Text color="secondary">Se încarcă sursele și susținerile…</Text>
+      </MemberPage>
+    );
+  }
+
+  if (!proposal) {
+    return (
+      <MemberPage eyebrow="Propunere" title="Propunerea nu a fost găsită" backHref={proposalsPath} backLabel="Toate propunerile">
+        <EmptyState
+          headingLevel={2}
+          icon="check"
+          title="Pagina nu există"
+          description={error || 'Linkul poate fi vechi sau greșit.'}
+          actions={<Button label="Vezi propunerile" href={proposalsPath} />}
+        />
+      </MemberPage>
+    );
+  }
+
+  const isOpen = proposal.status === 'open';
+  const isBacked = proposal.myBacking === true;
+
   return (
     <MemberPage
-      eyebrow="Propunere · UPFR"
-      title="Adoptă monitorizarea independentă pe YouTube"
-      description="O propunere simplă: înainte de repartizare, o parte independentă verifică dacă rapoartele YouTube acoperă toate utilizările relevante."
+      eyebrow={`Propunere · ${proposal.society.name}`}
+      title={proposal.title}
+      description={proposal.summary}
       backHref={proposalsPath}
-      backLabel="Toate propunerile">
-      <Banner
-        status="info"
-        title="Prototip"
-        description="Susținerile se înregistrează în prototip, dar propunerea nu este trimisă societății. Pragul statutory este de confirmat."
-      />
+      backLabel="Toate propunerile"
+      actions={<Button label="Distribuie" onClick={() => void share()} />}>
+      {proposal.isSample && (
+        <Banner
+          status="info"
+          title="Propunere demonstrativă"
+          description="Textul și sursele sunt reale, dar propunerea nu a fost încă trimisă societății. Pragul statutory este de confirmat."
+        />
+      )}
+      {error && <Banner status="error" title={error} />}
+      {notice && <Banner status="success" title={notice} />}
 
       <Card padding={6}>
-        <VStack gap={5} hAlign="start">
+        <VStack gap={5} hAlign="start" width="100%">
           <HStack gap={2} wrap="wrap">
-            <Badge label="Se strâng susțineri" variant="info" />
-            <Badge label="Monitorizare" variant="neutral" />
+            <Badge label={statusLabels[proposal.status] ?? proposal.status} variant={isOpen ? 'info' : 'neutral'} />
+            <Badge label={proposal.society.name} variant="neutral" />
+            {proposal.isSample && <Badge label="Demonstrativ" variant="warning" />}
           </HStack>
+
           <VStack gap={2} hAlign="start">
             <Text type="label" color="accent">De ce</Text>
-            <Text as="p">
-              Politica UPFR folosește veniturile nete și vizualizările YouTube raportate de producători.
-              Dacă o parte din utilizări lipsește din raport, suma împărțită nu reflectă ascultările reale.
-              O verificare independentă ar face diferența vizibilă înainte de împărțire.
-            </Text>
+            <Text as="p">{proposal.rationale}</Text>
           </VStack>
-          <VStack gap={2} hAlign="start">
-            <Text type="label" color="accent">Ce cerem</Text>
-            <Text as="p">
-              Ca adunarea generală să aprobe un mecanism de verificare independentă a rapoartelor YouTube,
-              cu metodologie publică și rezultate verificabile de membri.
-            </Text>
-          </VStack>
+
           <VStack gap={2} hAlign="start">
             <Text type="label" color="accent">Surse</Text>
-            <Button
-              label="Politica de repartizare UPFR 2026 (PDF)"
-              size="sm"
-              href={upfrPolicy}
-              target="_blank"
-              rel="noopener noreferrer"
-            />
+            {proposal.sources.length > 0 ? (
+              <HStack gap={2} wrap="wrap">
+                {proposal.sources.map(source => (
+                  <Button
+                    key={source.url}
+                    label={source.label}
+                    size="sm"
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  />
+                ))}
+              </HStack>
+            ) : (
+              <Text color="secondary">Sursele vor fi adăugate înainte de publicare.</Text>
+            )}
           </VStack>
+
           <HStack gap={6} wrap="wrap">
             <VStack gap={0} hAlign="start">
-              <Text size="2xl" weight="semibold">0</Text>
+              <Text size="2xl" weight="semibold">{proposal.backers}</Text>
               <Text type="label" color="secondary">susțineri</Text>
             </VStack>
             <VStack gap={0} hAlign="start">
-              <Text size="2xl" weight="semibold">?</Text>
-              <Text type="label" color="secondary">prag de confirmat</Text>
+              <Text size="2xl" weight="semibold">{proposal.threshold ?? '?'}</Text>
+              <Text type="label" color="secondary">prag statutory</Text>
+            </VStack>
+            <VStack gap={0} hAlign="start">
+              <Text size="lg" weight="semibold">{formatDate(proposal.createdAt)}</Text>
+              <Text type="label" color="secondary">publicată</Text>
             </VStack>
           </HStack>
-          <Text type="label" color="secondary">Identificator prototip: {id}</Text>
+          {proposal.thresholdNote && <Text type="label" color="secondary">{proposal.thresholdNote}</Text>}
+
+          {isOpen && (
+            isSignedIn ? (
+              <VStack gap={3} hAlign="start" width="100%">
+                <CheckboxInput
+                  label="Vreau să apar ca susținător"
+                  description="Implicit, susținerea este anonimă. Numele apare public doar dacă bifezi."
+                  value={named}
+                  onChange={next => void changeNamed(next)}
+                />
+                <HStack gap={2} wrap="wrap">
+                  {isBacked ? (
+                    <Button
+                      label="Retrage susținerea"
+                      variant="secondary"
+                      isDisabled={isBusy}
+                      onClick={() => void withdraw()}
+                    />
+                  ) : (
+                    <Button
+                      label="Susțin propunerea"
+                      variant="primary"
+                      isDisabled={isBusy}
+                      onClick={() => void back(named)}
+                    />
+                  )}
+                  <Text type="label" color="secondary">
+                    {member?.name ? `Susții ca ${member.name}.` : 'Susținerea este legată de contul tău.'}
+                  </Text>
+                </HStack>
+              </VStack>
+            ) : (
+              <HStack gap={2} wrap="wrap" vAlign="center">
+                <Text color="secondary">Intră în cont ca să susții propunerea.</Text>
+                <Button label="Intră în cont" size="sm" href={memberPaths.join} />
+              </HStack>
+            )
+          )}
+
+          <VStack gap={2} hAlign="start" width="100%">
+            <Text type="label" color="accent">Susținători care au ales să apară cu numele</Text>
+            {proposal.namedBackers.length > 0 ? (
+              <List hasDividers>
+                {proposal.namedBackers.map(name => (
+                  <ListItem key={name} label={<Text weight="medium">{name}</Text>} />
+                ))}
+              </List>
+            ) : (
+              <Text color="secondary">Niciun susținător nu a ales să apară cu numele.</Text>
+            )}
+          </VStack>
+
           <Text type="label" color="secondary">
-            Butonul de susținere se activează în pasul următor al prototipului.
+            Susținerea este un semnal public, nu un vot oficial în adunarea generală. Quorum nu trimite propunerea societății în locul tău.
           </Text>
         </VStack>
       </Card>

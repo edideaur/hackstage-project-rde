@@ -471,6 +471,7 @@ async function setBacking(request: Request) {
   if (!body) return fail('Cererea nu este validă.');
   const proposalId = typeof body.proposalId === 'string' ? body.proposalId : '';
   if (!proposalId) return fail('Lipsește propunerea.');
+  const named = body.named === true;
 
   const proposal = await db.query<{id: string}>(
     `SELECT id FROM proposal WHERE id = $1 AND status = 'open' LIMIT 1`,
@@ -480,11 +481,16 @@ async function setBacking(request: Request) {
 
   await db.query(`
     INSERT INTO backing (proposal_id, member_id, named)
-    VALUES ($1, $2, false)
-    ON CONFLICT (proposal_id, member_id) DO NOTHING
-  `, [proposalId, member.id]);
+    VALUES ($1, $2, $3)
+    ON CONFLICT (proposal_id, member_id) DO UPDATE SET named = EXCLUDED.named
+  `, [proposalId, member.id, named]);
 
-  return json({proposalId, myBacking: true, backers: await backingCount(db, proposalId)});
+  return json({
+    proposalId,
+    myBacking: true,
+    myNamed: named,
+    backers: await backingCount(db, proposalId),
+  });
 }
 
 async function clearBacking(request: Request) {
