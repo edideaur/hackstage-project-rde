@@ -1,7 +1,13 @@
 import {afterAll, beforeAll, describe, expect, test} from 'bun:test';
+import {buildFeedbackReport} from './admin-feedback-api';
 import {closeDatabase, ensureDatabase, type Database} from './db';
 import {publicApiRoutes} from './public-api';
-import {seedDatabase} from './seed';
+import {buildReport} from './report-api';
+import {
+  pastSampleAssemblyId,
+  pastSampleFeedbackSeeds,
+  seedDatabase,
+} from './seed';
 import {findRecommendation, validateSummary} from './summary-generator';
 
 // Offline regression test for the demo story (EDI-27): a freshly seeded
@@ -48,12 +54,15 @@ function parseCitations(value: unknown): Array<{page: number; quote: string}> {
   return typeof value === 'string' ? JSON.parse(value) : (value as Array<{page: number; quote: string}>);
 }
 
-async function approvedItems() {
-  return db.query<AgendaRow>(`SELECT * FROM agenda_item WHERE status = 'approved' ORDER BY order_index`);
+async function approvedItems(assemblyId = 'upfr-aga-2026') {
+  return db.query<AgendaRow>(
+    `SELECT * FROM agenda_item WHERE status = 'approved' AND assembly_id = $1 ORDER BY order_index`,
+    [assemblyId],
+  );
 }
 
 describe('demo assembly', () => {
-  test('there is exactly one sample assembly, labelled and in the future', async () => {
+  test('there are two labelled sample assemblies: one upcoming, one past', async () => {
     const rows = await db.query<{
       id: string;
       title: string;
@@ -62,21 +71,43 @@ describe('demo assembly', () => {
       proxy_deadline: Date;
       proposal_deadline: Date;
       status: string;
-    }>(`SELECT * FROM assembly WHERE is_sample`);
-    expect(rows).toHaveLength(1);
-    const assembly = rows[0]!;
-    expect(assembly.id).toBe('upfr-aga-2026');
-    expect(assembly.status).toBe('upcoming');
-    expect(assembly.title.toLowerCase()).toContain('demonstrativ');
-    expect(assembly.place.toLowerCase()).toContain('demonstrativ');
+    }>(`SELECT * FROM assembly WHERE is_sample ORDER BY date`);
+    expect(rows.map(row => row.id)).toEqual(['upfr-aga-past-demo', 'upfr-aga-2026']);
+
+    const [pastAssembly, upcoming] = rows;
+    expect(upcoming!.id).toBe('upfr-aga-2026');
+    expect(upcoming!.status).toBe('upcoming');
+    expect(upcoming!.title.toLowerCase()).toContain('demonstrativ');
+    expect(upcoming!.place.toLowerCase()).toContain('demonstrativ');
 
     const now = Date.now();
-    const date = new Date(assembly.date).getTime();
-    const proxy = new Date(assembly.proxy_deadline).getTime();
-    const proposal = new Date(assembly.proposal_deadline).getTime();
+    const date = new Date(upcoming!.date).getTime();
+    const proxy = new Date(upcoming!.proxy_deadline).getTime();
+    const proposal = new Date(upcoming!.proposal_deadline).getTime();
     expect(proposal).toBeGreaterThan(now);
     expect(proxy).toBeGreaterThan(proposal);
     expect(date).toBeGreaterThan(proxy);
+
+    expect(pastAssembly!.id).toBe(pastSampleAssemblyId);
+    expect(pastAssembly!.status).toBe('past');
+    expect(pastAssembly!.title.toLowerCase()).toContain('demonstrativ');
+    expect(pastAssembly!.place.toLowerCase()).toContain('demonstrativ');
+    expect(new Date(pastAssembly!.date).getTime()).toBeLessThan(now);
+  });
+
+  test('the past sample has three approved items copied verbatim from the verified UPFR set', async () => {
+    const upcomingItems = await approvedItems();
+    const pastItems = await approvedItems(pastSampleAssemblyId);
+    expect(pastItems).toHaveLength(3);
+
+    const byTitle = new Map(upcomingItems.map(item => [item.title, item]));
+    for (const item of pastItems) {
+      const source = byTitle.get(item.title);
+      expect(source).toBeTruthy();
+      expect(item.summary_short).toBe(source!.summary_short);
+      expect(item.summary_long).toBe(source!.summary_long);
+      expect(parseCitations(item.citations)).toEqual(parseCitations(source!.citations));
+    }
   });
 
   test('a stale sample assembly is moved forward on the next start, a real one is not', async () => {
@@ -119,7 +150,7 @@ describe('demo agenda', () => {
       `SELECT page, section, text FROM chunk WHERE document_id = 'upfr-policy-2026'`,
     );
     expect(chunks.length).toBeGreaterThan(0);
-    for (const item of await approvedItems()) {
+    for (const item of [...await approvedItems(), ...await approvedItems(pastSampleAssemblyId)]) {
       const result = validateSummary({
         one_line: item.summary_short,
         explanation: item.summary_long,
@@ -134,7 +165,7 @@ describe('demo agenda', () => {
 
   test('no seeded text tells the member how to vote', async () => {
     const texts: string[] = [];
-    for (const item of await approvedItems()) {
+    for (const item of [...await approvedItems(), ...await approvedItems(pastSampleAssemblyId)]) {
       texts.push(item.title, item.summary_short, item.summary_long,
         item.impact_performer ?? '', item.impact_songwriter ?? '', item.impact_producer ?? '');
     }
@@ -191,10 +222,76 @@ describe('demo proposal', () => {
   });
 });
 
+describe('past demo feedback', () => {
+  test('seeds labelled demo feedback from demo members only', async () => {
+    const rows = await db.query<{
+      id: string;
+      member_id: string;
+      comment: string;
+      share_name: boolean;
+      member_name: string;
+    }>(`
+      SELECT af.id, af.member_id, af.comment, af.share_name, m.name AS member_name
+      FROM assembly_feedback af
+      JOIN member m ON m.id = af.member_id
+      WHERE af.assembly_id = $1
+      ORDER BY af.submitted_at, af.id
+    `, [pastSampleAssemblyId]);
+
+    expect(rows).toHaveLength(pastSampleFeedbackSeeds.length);
+    expect(rows.map(row => row.id)).toEqual(pastSampleFeedbackSeeds.map(seed => seed.id));
+    for (const row of rows) {
+      expect(row.member_id).toMatch(/^demo-member-\d{2}$/);
+      expect(row.comment.startsWith('Eșantion demonstrativ:')).toBe(true);
+    }
+    expect(rows.filter(row => row.share_name)).toHaveLength(1);
+    expect(rows.find(row => row.share_name)?.member_name).toBe('Membru demo 1');
+  });
+
+  test('admin feedback shows the past sample assembly with suppression still applied', async () => {
+    const report = await buildFeedbackReport(db, pastSampleAssemblyId);
+    expect(report.assemblies).toHaveLength(1);
+    expect(report.assemblies[0]).toMatchObject({
+      id: pastSampleAssemblyId,
+      status: 'past',
+      responses: 6,
+      averageRating: 3.8,
+      ratings: {'1': null, '2': null, '3': null, '4': null, '5': null},
+      blockers: [{key: 'timp', label: 'Lipsă de timp', count: 3}],
+    });
+    expect(report.comments).toHaveLength(pastSampleFeedbackSeeds.length);
+    expect(report.comments.filter(item => item.displayName === 'Anonim')).toHaveLength(5);
+    expect(report.comments.filter(item => item.displayName === 'Membru demo 1')).toHaveLength(1);
+    for (const item of report.comments) {
+      expect(item.assemblyId).toBe(pastSampleAssemblyId);
+      expect(item.comment?.startsWith('Eșantion demonstrativ:')).toBe(true);
+    }
+    expect(JSON.stringify(report)).not.toContain('demo-member-');
+  });
+
+  test('the public report lists the past assembly with every attendance count suppressed', async () => {
+    const report = await buildReport(db);
+    const past = report.assemblies.find(assembly => assembly.id === pastSampleAssemblyId);
+    expect(past).toBeTruthy();
+    expect(past!.isSample).toBe(true);
+    expect(past!.status).toBe('past');
+    expect(past!.agendaItemCount).toBe(3);
+    const attendance = {...past!.counts};
+    // Proposal support is measured per society, not per assembly, so it stays
+    // visible; every assembly-level count must remain below the threshold.
+    expect(attendance.proposalBackers).toBeGreaterThanOrEqual(SUPPRESSION_THRESHOLD);
+    delete (attendance as {proposalBackers?: number | null}).proposalBackers;
+    expect(Object.values(attendance)).toEqual(Array(7).fill(null));
+    expect(past!.comparison.status).toBe('n/a');
+    // Feedback is private and never becomes a public report count.
+    expect(JSON.stringify(report)).not.toContain('Eșantion demonstrativ');
+  });
+});
+
 describe('seed idempotence', () => {
   test('running the seed again changes no row counts', async () => {
     const count = async (table: string) => (await db.query<{n: number}>(`SELECT count(*)::int AS n FROM ${table}`))[0]!.n;
-    const tables = ['society', 'assembly', 'agenda_item', 'proposal', 'backing', 'vote_intention', 'chunk', 'member'];
+    const tables = ['society', 'assembly', 'agenda_item', 'proposal', 'backing', 'vote_intention', 'chunk', 'member', 'assembly_feedback'];
     const before = await Promise.all(tables.map(count));
     await seedDatabase(db);
     expect(await Promise.all(tables.map(count))).toEqual(before);

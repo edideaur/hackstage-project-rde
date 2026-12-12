@@ -272,6 +272,102 @@ export function sampleAssemblyDates(from = new Date()) {
   };
 }
 
+// EDI-64/65 demo: a clearly labelled *past* sample assembly. The feedback card
+// only appears for `past`/`today`, so without this row the member form and the
+// admin feedback screen would have nothing to show. Its agenda copies the
+// already verified UPFR items verbatim (same citations), and its dates never
+// move, so re-seeding stays idempotent.
+export const pastSampleAssemblyId = 'upfr-aga-past-demo';
+export const pastSampleAssemblyTitle =
+  'Adunarea Generală a Membrilor UPFR (demonstrativă, încheiată)';
+export const pastSampleAssemblyPlace =
+  'Loc demonstrativ (București) · eșantion trecut pentru feedback';
+export const pastSampleAssemblyDates = {
+  date: '2026-06-18T07:00:00.000Z',
+  proxyDeadline: '2026-06-11T07:00:00.000Z',
+  proposalDeadline: '2026-05-21T07:00:00.000Z',
+} as const;
+
+// Same content and citations as the approved upcoming items. Only the row ids
+// and the assembly differ, so no quote is invented for the demo.
+export const pastAgendaSeed = agenda.map(item => ({
+  ...item,
+  id: `past-${item.id}`,
+}));
+
+// Feedback attached to the past sample assembly. The authors are the existing
+// anonymous demo members, never real people. Every free-text field is prefixed
+// so the admin screen cannot mistake it for a real response; only one row
+// opts in to a display name, and that name is "Membru demo 1".
+export const pastSampleFeedbackSeeds = [
+  {
+    id: 'past-demo-feedback-01',
+    memberId: 'demo-member-01',
+    rating: 5,
+    helped: 'Rezumatul scurt al fiecărui punct',
+    blocker: 'niciunul',
+    blocked: null,
+    comment: 'Eșantion demonstrativ: agenda pe trei puncte a fost ușor de urmărit.',
+    shareName: true,
+    submittedAt: '2026-06-19T09:00:00.000Z',
+  },
+  {
+    id: 'past-demo-feedback-02',
+    memberId: 'demo-member-02',
+    rating: 4,
+    helped: 'Ghidul tipărit',
+    blocker: 'timp',
+    blocked: 'Nu am apucat să citesc tot înainte de adunare.',
+    comment: 'Eșantion demonstrativ: aș vrea rezumatele mai devreme.',
+    shareName: false,
+    submittedAt: '2026-06-19T10:00:00.000Z',
+  },
+  {
+    id: 'past-demo-feedback-03',
+    memberId: 'demo-member-03',
+    rating: 4,
+    helped: 'Citatele din politică',
+    blocker: 'timp',
+    blocked: 'Agenda a fost lungă pentru timpul disponibil.',
+    comment: 'Eșantion demonstrativ: citatele m-au ajutat să verific textul.',
+    shareName: false,
+    submittedAt: '2026-06-19T11:00:00.000Z',
+  },
+  {
+    id: 'past-demo-feedback-04',
+    memberId: 'demo-member-04',
+    rating: 3,
+    helped: null,
+    blocker: 'timp',
+    blocked: 'Am deschis pagina abia după adunare.',
+    comment: 'Eșantion demonstrativ: conținut clar, dar timpul a fost scurt.',
+    shareName: false,
+    submittedAt: '2026-06-20T08:00:00.000Z',
+  },
+  {
+    id: 'past-demo-feedback-05',
+    memberId: 'demo-member-05',
+    rating: 5,
+    helped: 'Procura pregătită în Quorum',
+    blocker: 'niciunul',
+    blocked: null,
+    comment: 'Eșantion demonstrativ: procura a fost simplu de pregătit.',
+    shareName: false,
+    submittedAt: '2026-06-20T09:00:00.000Z',
+  },
+  {
+    id: 'past-demo-feedback-06',
+    memberId: 'demo-member-06',
+    rating: 2,
+    helped: null,
+    blocker: 'agenda',
+    blocked: 'Rezumatele erau prea generale.',
+    comment: 'Eșantion demonstrativ: aș vrea mai mult detaliu pe fiecare punct.',
+    shareName: false,
+    submittedAt: '2026-06-20T10:00:00.000Z',
+  },
+] as const;
+
 export async function seedDatabase(db: Database) {
 
   const now = new Date().toISOString();
@@ -375,6 +471,53 @@ export async function seedDatabase(db: Database) {
     );
   }
 
+  // Past sample assembly: fixed dates, labelled as a demo, and only inserted
+  // once. Its agenda is a verbatim copy of the verified UPFR items above.
+  const past = pastSampleAssemblyDates;
+  await db.query(
+    `INSERT INTO assembly (
+      id, society_id, title, date, place, proxy_deadline, proposal_deadline, status, is_sample, source_url
+    ) VALUES (
+      $1, 'upfr', $2, $3, $4, $5, $6, 'past', true, $7
+    ) ON CONFLICT (id) DO NOTHING`,
+    [
+      pastSampleAssemblyId,
+      pastSampleAssemblyTitle,
+      past.date,
+      pastSampleAssemblyPlace,
+      past.proxyDeadline,
+      past.proposalDeadline,
+      upfrPolicyUrl,
+    ],
+  );
+  for (const item of pastAgendaSeed) {
+    await db.query(
+      `INSERT INTO agenda_item (
+        id, assembly_id, order_index, title, source_document_id,
+        summary_short, summary_long, impact_performer, impact_songwriter, impact_producer,
+        citations, status, reviewed_by, reviewed_at
+      ) VALUES ($1, $2, $3, $4, 'upfr-policy-2026', $5, $6, $7, $8, $9, $10, 'approved', 'Echipa Quorum', $11)
+      ON CONFLICT (id) DO UPDATE SET
+        title = EXCLUDED.title, summary_short = EXCLUDED.summary_short, summary_long = EXCLUDED.summary_long,
+        impact_performer = EXCLUDED.impact_performer, impact_songwriter = EXCLUDED.impact_songwriter,
+        impact_producer = EXCLUDED.impact_producer, citations = EXCLUDED.citations
+      WHERE agenda_item.status = 'approved' AND agenda_item.reviewed_by = 'Echipa Quorum'`,
+      [
+        item.id,
+        pastSampleAssemblyId,
+        item.order,
+        item.title,
+        item.short,
+        item.long,
+        item.performer,
+        item.songwriter,
+        item.producer,
+        JSON.stringify(item.citations),
+        now,
+      ],
+    );
+  }
+
   await db.query(
     `INSERT INTO member (id, name, language, consent_at, created_at)
      VALUES ('demo-proposer', 'Echipa Quorum (demonstrativ)', 'ro', $1, $1)
@@ -465,5 +608,30 @@ export async function seedDatabase(db: Database) {
         `, [`demo-member-${suffix}`, item.agendaItemId, choice, now]);
       }
     }
+  }
+
+  // Feedback for the past sample assembly, so `/admin/feedback` and the
+  // "Cum a fost?" card have something to show offline. Authors are the demo
+  // members already created above; no member row is added or named after a real
+  // person. `ON CONFLICT` keeps a second seed run byte-for-byte idempotent.
+  for (const feedback of pastSampleFeedbackSeeds) {
+    await db.query(`
+      INSERT INTO assembly_feedback (
+        id, assembly_id, member_id, rating, helped, blocker, blocked, comment,
+        share_name, submitted_at, updated_at
+      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
+      ON CONFLICT (member_id, assembly_id) DO NOTHING
+    `, [
+      feedback.id,
+      pastSampleAssemblyId,
+      feedback.memberId,
+      feedback.rating,
+      feedback.helped,
+      feedback.blocker,
+      feedback.blocked,
+      feedback.comment,
+      feedback.shareName,
+      feedback.submittedAt,
+    ]);
   }
 }

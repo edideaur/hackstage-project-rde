@@ -184,6 +184,32 @@ describe('admin feedback report', () => {
     expect(csv.text).not.toContain('member_id');
   });
 
+  test('shows the seeded past sample assembly with labelled demo responses', async () => {
+    const response = await admin.get('/api/admin/feedback?assemblyId=upfr-aga-past-demo');
+    expect(response.status).toBe(200);
+    expect(response.body.assemblies).toHaveLength(1);
+    expect(response.body.assemblies[0]).toMatchObject({
+      id: 'upfr-aga-past-demo',
+      status: 'past',
+      responses: 6,
+      averageRating: 3.8,
+      blockers: [{key: 'timp', label: 'Lipsă de timp', count: 3}],
+    });
+    expect(response.body.comments).toHaveLength(6);
+    expect(response.body.comments.every((item: {comment: string}) =>
+      item.comment.startsWith('Eșantion demonstrativ:'))).toBe(true);
+    expect(response.body.comments.filter((item: {displayName: string}) =>
+      item.displayName === 'Anonim')).toHaveLength(5);
+    expect(response.text).toContain('Membru demo 1');
+    expect(response.text).not.toContain('demo-member-');
+
+    const csv = await admin.get('/api/admin/feedback.csv?assemblyId=upfr-aga-past-demo');
+    expect(csv.status).toBe(200);
+    expect(csv.text).toContain('Eșantion demonstrativ:');
+    expect(csv.text).toContain('Lipsă de timp');
+    expect(csv.text).not.toContain('demo-member-');
+  });
+
   test('cascades feedback on account deletion and forgets the comment', async () => {
     const erik = server.client.fresh();
     const joined = await erik.joinAsMember('Feedback Erik');
