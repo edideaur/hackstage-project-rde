@@ -2,105 +2,329 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
+import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Icon} from '@astryxdesign/core/Icon';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
+import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
-import {assembliesPath, upfrPolicy} from '../../quorum/navigation';
+import {useEffect, useState} from 'react';
+import {assembliesPath} from '../../quorum/navigation';
+import {memberPaths} from '../navigation';
+import {useMemberSession} from '../session';
 import {MemberPage, MetaRow} from '../ui';
 
-const agenda = [
-  {
-    order: 1,
-    title: 'YouTube devine singura sursă digitală luată în calcul',
-    summary: 'Politica limitează sursele digitale folosite la repartizare exclusiv la YouTube.',
-    impact: 'Dacă înregistrările tale circulă pe alte platforme, acele utilizări nu intră în calcul prin această politică.',
-    quote: 'Sursele digitale luate în considerare în cadrul procesului de repartiție se limitează exclusiv la YouTube.',
-    page: 11,
-  },
-  {
-    order: 2,
-    title: 'Producătorii raportează trimestrial venituri și vizualizări',
-    summary: 'Raportul YouTube trebuie depus în 45 de zile de la încheierea trimestrului, cu declarație pe propria răspundere.',
-    impact: 'Dacă ești producător, datele din raport decid cât primești. Dacă ești interpret sau autor, ele influențează baza din care se calculează drepturile conexe.',
-    quote: 'Termenul de comunicare al acestor rapoarte este de 45 de zile de la încheierea trimestrului.',
-    page: 12,
-  },
-  {
-    order: 3,
-    title: '57,13% din copia privată urmează influența YouTube',
-    summary: 'Peste jumătate din suma pentru copie privată se împarte după punctajul YouTube, nu doar după radio și TV.',
-    impact: 'Pentru un artist tânăr, ale cărui piese se ascultă mult pe YouTube și puțin la radio, ponderea poate conta mai mult decât înainte.',
-    quote: '57,13% se repartizează conform influenței ascultării fonogramelor din sursa YouTube.',
-    page: 13,
-  },
-];
+type Perspective = 'performer' | 'songwriter' | 'producer';
+
+type Citation = {page: number; quote: string; section?: string};
+
+type AgendaItem = {
+  id: string;
+  order: number;
+  title: string;
+  summary: string;
+  summaryLong: string;
+  impact: {performer: string | null; songwriter: string | null; producer: string | null};
+  citations: Citation[];
+  sourceUrl: string | null;
+  counts: {for: number; against: number; abstain: number};
+  myChoice: 'for' | 'against' | 'abstain' | null;
+};
+
+type Assembly = {
+  id: string;
+  society: {id: string; name: string};
+  title: string;
+  date: string;
+  place: string;
+  proxyDeadline: string | null;
+  proposalDeadline: string | null;
+  isSample: boolean;
+};
+
+function formatDateTime(value: string | null) {
+  if (!value) return 'Neconfirmat';
+  return new Intl.DateTimeFormat('ro-RO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value));
+}
+
+function formatDate(value: string | null) {
+  if (!value) return 'Neconfirmat';
+  return new Intl.DateTimeFormat('ro-RO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(value));
+}
 
 export default function AssemblyDetailPage({id}: {id: string}) {
+  const {isSignedIn} = useMemberSession();
+  const [assembly, setAssembly] = useState<Assembly | null>(null);
+  const [agenda, setAgenda] = useState<AgendaItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [perspective, setPerspective] = useState<Perspective>('performer');
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [saving, setSaving] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/assembly?id=${encodeURIComponent(id)}`, {credentials: 'same-origin'})
+      .then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message ?? 'Adunarea nu a putut fi încărcată.');
+        return data as {assembly: Assembly; agenda: AgendaItem[]};
+      })
+      .then(data => {
+        if (!active) return;
+        setAssembly(data.assembly);
+        setAgenda(data.agenda);
+      })
+      .catch((cause: unknown) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'Adunarea nu a putut fi încărcată.');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  function toggleExpanded(itemId: string) {
+    setExpanded(current => {
+      const next = new Set(current);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  }
+
+  async function choose(itemId: string, choice: 'for' | 'against' | 'abstain') {
+    setSaving(itemId);
+    setError('');
+    try {
+      const response = await fetch('/api/member/intention', {
+        method: 'PUT',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({agendaItemId: itemId, choice}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'Intenția nu a putut fi salvată.');
+      setAgenda(current => current.map(item => item.id === itemId
+        ? {...item, myChoice: data.myChoice, counts: data.counts}
+        : item));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Intenția nu a putut fi salvată.');
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  async function clear(itemId: string) {
+    setSaving(itemId);
+    setError('');
+    try {
+      const response = await fetch(`/api/member/intention?agendaItemId=${encodeURIComponent(itemId)}`, {
+        method: 'DELETE',
+        credentials: 'same-origin',
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message ?? 'Intenția nu a putut fi ștearsă.');
+      setAgenda(current => current.map(item => item.id === itemId
+        ? {...item, myChoice: null, counts: data.counts}
+        : item));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Intenția nu a putut fi ștearsă.');
+    } finally {
+      setSaving(null);
+    }
+  }
+
+  if (isLoading) {
+    return (
+      <MemberPage eyebrow="Adunare generală" title="Se încarcă agenda…" description="">
+        <Text color="secondary">Se încarcă punctele și citatele din documentul public…</Text>
+      </MemberPage>
+    );
+  }
+
+  if (!assembly) {
+    return (
+      <MemberPage eyebrow="Adunare generală" title="Adunarea nu a fost găsită" backHref={assembliesPath} backLabel="Toate adunările">
+        <EmptyState
+          headingLevel={2}
+          icon="calendar"
+          title="Pagina nu există"
+          description={error || 'Linkul poate fi vechi sau greșit.'}
+          actions={<Button label="Vezi adunările" href={assembliesPath} />}
+        />
+      </MemberPage>
+    );
+  }
+
   return (
     <MemberPage
-      eyebrow="UPFR · Adunare generală"
-      title="Politica de repartizare 2026, pe puncte."
+      eyebrow={`${assembly.society.name} · Adunare generală`}
+      title={assembly.title}
       description="Fiecare punct are un rezumat, ce înseamnă pentru tine și citatul din documentul public. Verifică sursa înainte să decizi."
       backHref={assembliesPath}
-      backLabel="Toate adunările"
-      actions={
-        <Button
-          label="Deschide documentul UPFR (PDF)"
-          href={upfrPolicy}
-          target="_blank"
-          rel="noopener noreferrer"
+      backLabel="Toate adunările">
+      {assembly.isSample && (
+        <Banner
+          status="warning"
+          title="Agendă demonstrativă"
+          description="Punctele sunt extrase din documente publice, dar nu reprezintă încă o convocare oficială. Data adunării este de confirmat."
         />
-      }>
-      <Banner
-        status="warning"
-        title="Agendă demonstrativă"
-        description="Punctele sunt extrase din politica publică UPFR 2026, dar nu reprezintă încă o convocare oficială. Data adunării este de confirmat."
-      />
+      )}
+      {error && <Banner status="error" title={error} />}
 
       <Card padding={5} variant="muted">
         <MetaRow items={[
-          {label: 'Societate', value: 'UPFR'},
-          {label: 'Document sursă', value: 'Politica Generală de Repartiție 2026'},
-          {label: 'Stare', value: `Agendă demonstrativă · ${id}`},
+          {label: 'Data', value: formatDateTime(assembly.date)},
+          {label: 'Loc', value: assembly.place},
+          {label: 'Termen procuri', value: formatDate(assembly.proxyDeadline)},
+          {label: 'Termen propuneri', value: formatDate(assembly.proposalDeadline)},
         ]} />
       </Card>
 
+      <HStack gap={4} wrap="wrap" hAlign="between" vAlign="end" width="100%">
+        <VStack gap={1} hAlign="start">
+          <Text type="label" color="accent">Ce înseamnă pentru tine</Text>
+          <Text color="secondary">Alege perspectiva ca să vezi impactul relevant.</Text>
+        </VStack>
+        <Selector
+          label="Perspectiva"
+          value={perspective}
+          onChange={value => {
+            if (value === 'performer' || value === 'songwriter' || value === 'producer') setPerspective(value);
+          }}
+          options={[
+            {value: 'performer', label: 'Artist interpret'},
+            {value: 'songwriter', label: 'Autor / compozitor'},
+            {value: 'producer', label: 'Producător'},
+          ]}
+        />
+      </HStack>
+
       <VStack gap={4} width="100%">
-        {agenda.map(item => (
-          <Card key={item.order} padding={6}>
-            <VStack gap={4} hAlign="start">
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <Badge label={`Punctul ${item.order}`} variant="neutral" />
-                <Badge label="Rezumat verificat" variant="success" />
-              </HStack>
-              <Text size="lg" weight="semibold">{item.title}</Text>
-              <Text as="p">{item.summary}</Text>
-              <VStack gap={1} hAlign="start">
-                <Text type="label" color="accent">Ce înseamnă pentru tine</Text>
-                <Text as="p" color="secondary">{item.impact}</Text>
-              </VStack>
-              <Card padding={4} variant="muted">
-                <VStack gap={2} hAlign="start">
-                  <HStack gap={2} vAlign="center">
-                    <Icon icon="info" size="sm" />
-                    <Text type="label" color="secondary">Citat din document · pagina {item.page}</Text>
-                  </HStack>
-                  <Text as="p">„{item.quote}”</Text>
+        {agenda.map(item => {
+          const isExpanded = expanded.has(item.id);
+          const impact = item.impact[perspective] ?? item.impact.performer ?? item.impact.songwriter ?? item.impact.producer;
+          const total = item.counts.for + item.counts.against + item.counts.abstain;
+          return (
+            <Card key={item.id} padding={6}>
+              <VStack gap={4} hAlign="start">
+                <HStack gap={2} vAlign="center" wrap="wrap">
+                  <Badge label={`Punctul ${item.order}`} variant="neutral" />
+                  <Badge label="Rezumat verificat" variant="success" />
+                </HStack>
+                <Text size="lg" weight="semibold">{item.title}</Text>
+                <Text as="p">{item.summary}</Text>
+
+                {impact && (
+                  <VStack gap={1} hAlign="start">
+                    <Text type="label" color="accent">Ce înseamnă pentru tine</Text>
+                    <Text as="p" color="secondary">{impact}</Text>
+                  </VStack>
+                )}
+
+                {isExpanded && (
+                  <Card padding={4} variant="muted">
+                    <VStack gap={2} hAlign="start">
+                      <Text type="label" color="secondary">Mai pe larg</Text>
+                      <Text as="p">{item.summaryLong}</Text>
+                    </VStack>
+                  </Card>
+                )}
+
+                {item.citations.length > 0 && (
+                  <Card padding={4} variant="muted">
+                    <VStack gap={3} hAlign="start">
+                      <HStack gap={2} vAlign="center">
+                        <Icon icon="info" size="sm" />
+                        <Text type="label" color="secondary">
+                          {item.citations.length === 1 ? 'Citat din document' : 'Citate din document'}
+                        </Text>
+                      </HStack>
+                      {item.citations.map((citation, index) => (
+                        <VStack key={`${item.id}-${index}`} gap={1} hAlign="start">
+                          <Text as="p">„{citation.quote}”</Text>
+                          {item.sourceUrl && (
+                            <Button
+                              label={`Vezi pagina ${citation.page} în PDF`}
+                              size="sm"
+                              href={`${item.sourceUrl}#page=${citation.page}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            />
+                          )}
+                        </VStack>
+                      ))}
+                    </VStack>
+                  </Card>
+                )}
+
+                <HStack gap={2} wrap="wrap">
                   <Button
-                    label={`Vezi pagina ${item.page} în PDF`}
+                    label={isExpanded ? 'Arată mai puțin' : 'Explică mai mult'}
                     size="sm"
-                    href={`${upfrPolicy}#page=${item.page}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    onClick={() => toggleExpanded(item.id)}
                   />
+                </HStack>
+
+                <VStack gap={2} hAlign="start" width="100%">
+                  <Text type="label" color="secondary">Cum intenționezi să votezi?</Text>
+                  {isSignedIn ? (
+                    <>
+                      <HStack gap={2} wrap="wrap">
+                        {([
+                          ['for', 'Pentru'],
+                          ['against', 'Împotrivă'],
+                          ['abstain', 'Abținere'],
+                        ] as const).map(([value, label]) => (
+                          <Button
+                            key={value}
+                            label={label}
+                            variant={item.myChoice === value ? 'primary' : 'secondary'}
+                            isDisabled={saving === item.id}
+                            onClick={() => void choose(item.id, value)}
+                          />
+                        ))}
+                      </HStack>
+                      {item.myChoice && (
+                        <Button
+                          label="Șterge intenția"
+                          size="sm"
+                          isDisabled={saving === item.id}
+                          onClick={() => void clear(item.id)}
+                        />
+                      )}
+                      <Text type="label" color="secondary">
+                        {total === 0
+                          ? 'Nicio intenție înregistrată încă. A ta rămâne privată.'
+                          : `${item.counts.for} pentru · ${item.counts.against} împotrivă · ${item.counts.abstain} abținere`}
+                      </Text>
+                      <Text type="label" color="secondary">
+                        Aceasta este o intenție privată, nu un vot oficial. Votul se exprimă prin procedura societății.
+                      </Text>
+                    </>
+                  ) : (
+                    <HStack gap={2} wrap="wrap" vAlign="center">
+                      <Text color="secondary">Intră în cont ca să îți salvezi intenția.</Text>
+                      <Button label="Intră în cont" size="sm" href={memberPaths.join} />
+                    </HStack>
+                  )}
                 </VStack>
-              </Card>
-              <Text type="label" color="secondary">
-                Votul intenționat și ghidul de print se activează în pasul următor al prototipului.
-              </Text>
-            </VStack>
-          </Card>
-        ))}
+              </VStack>
+            </Card>
+          );
+        })}
       </VStack>
     </MemberPage>
   );

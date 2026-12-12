@@ -303,6 +303,73 @@ async function saveMemberships(request: Request) {
   return json(await sessionPayload(db, member));
 }
 
+async function intentionCounts(db: Database, agendaItemId: string) {
+  const rows = await db.query<{choice: string; total: number}>(`
+    SELECT choice, count(*)::int AS total
+    FROM vote_intention WHERE agenda_item_id = $1
+    GROUP BY choice
+  `, [agendaItemId]);
+  const counts = {for: 0, against: 0, abstain: 0};
+  for (const row of rows) {
+    if (row.choice === 'for' || row.choice === 'against' || row.choice === 'abstain') {
+      counts[row.choice] = row.total;
+    }
+  }
+  return counts;
+}
+
+async function setIntention(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const body = await readJson(request);
+  if (!body) return fail('Cererea nu este validă.');
+  const agendaItemId = typeof body.agendaItemId === 'string' ? body.agendaItemId : '';
+  const choice = body.choice;
+  if (!agendaItemId || (choice !== 'for' && choice !== 'against' && choice !== 'abstain')) {
+    return fail('Alege pentru, împotrivă sau abținere.');
+  }
+
+  const item = await db.query<{id: string}>(`
+    SELECT id FROM agenda_item WHERE id = $1 AND status = 'approved' LIMIT 1
+  `, [agendaItemId]);
+  if (item.length === 0) return fail('Punctul de agendă nu există.', 404);
+
+  await db.query(`
+    INSERT INTO vote_intention (member_id, agenda_item_id, choice, updated_at)
+    VALUES ($1, $2, $3, now())
+    ON CONFLICT (member_id, agenda_item_id)
+    DO UPDATE SET choice = EXCLUDED.choice, updated_at = now()
+  `, [member.id, agendaItemId, choice]);
+
+  return json({
+    agendaItemId,
+    myChoice: choice,
+    counts: await intentionCounts(db, agendaItemId),
+  });
+}
+
+async function clearIntention(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const agendaItemId = new URL(request.url).searchParams.get('agendaItemId') ?? '';
+  if (!agendaItemId) return fail('Lipsește punctul de agendă.');
+
+  await db.query('DELETE FROM vote_intention WHERE member_id = $1 AND agenda_item_id = $2', [
+    member.id,
+    agendaItemId,
+  ]);
+
+  return json({
+    agendaItemId,
+    myChoice: null,
+    counts: await intentionCounts(db, agendaItemId),
+  });
+}
+
 async function deleteAccount(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
@@ -316,5 +383,6 @@ export const memberApiRoutes = {
   '/api/member/session': {GET: getSession, POST: startSession},
   '/api/member/logout': {POST: signOut},
   '/api/member/memberships': {POST: saveMemberships},
+  '/api/member/intention': {PUT: setIntention, DELETE: clearIntention},
   '/api/member/account': {DELETE: deleteAccount},
 };
