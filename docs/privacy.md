@@ -36,6 +36,7 @@ number is collected.
 | Vote intentions per agenda item | `vote_intention` | Show the member their own choice and count intentions anonymously | Assembly date + 30 days, or withdrawal/deletion |
 | Proposal backings and the `named` flag | `backing` | Count support; show a name only when the member chose it | Until account deletion or backing removal |
 | Prepared proxy record: holder name + instructions | `proxy_form` | Let the member prepare text they take to the society themselves | Assembly date + 30 days, or account deletion |
+| Proxy delivery state: state, timestamps, holder display name (via `proxy_form`), one-time token hash | `proxy_delivery` | Show prepared → sent → holder confirmed / expired without receiving the signed proxy or holder contact data | Assembly/proxy deadline, then assembly date + 30 days, or account deletion |
 | Agenda item opened (one row per item, first view) | `agenda_view` | Show what is new / already read | 12 months |
 | E-signature hand-off: provider, request id, status, confirmed level | `esign_request` | Send an unsigned PDF to the configured provider and show the member the result; no document bytes are stored | Until account deletion |
 | Local session token hash | `member_session` | Keep the member signed in without a password | 30 days, or sign-out/deletion |
@@ -52,6 +53,11 @@ The optional e-signature hand-off (`docs/esign.md`) never stores the proxy PDF o
 signed document. `esign_request` keeps only the provider, provider request id, status and
 the signature level the provider confirmed. Signing URLs and tokens are not stored or
 audited. Account deletion cascades this row like the rest of the member's data.
+
+Proxy delivery tracking (`docs/proxy-delivery.md`) stores only the state, timestamps and a
+one-time token hash. It never stores the signed proxy, a scan, a CNP or holder contact data.
+The raw confirmation token is shown once to the member and is never stored or audited; the
+holder's confirmation is self-reported and is not an identity check by Quorum.
 
 ## Consent
 
@@ -95,7 +101,7 @@ The account area has **Șterge contul**, which opens a dialog that requires typi
 2. reads counts from the personal tables for that member;
 3. deletes the `member` row in one atomic statement;
 4. `ON DELETE CASCADE` removes `membership`, `membership_proof`, `vote_intention`, `agenda_view`,
-   `backing`, `proxy_form`, `esign_request`, `member_session`, `question_log`, `push_subscription`,
+   `backing`, `proxy_form`, `proxy_delivery`, `esign_request`, `member_session`, `question_log`, `push_subscription`,
    `push_preference`, `push_quiet_hours`, `email_preference` and `email_outbox` rows for that member;
 5. `proposal.proposer_id` becomes `NULL` (the proposal text itself is not personal data and stays);
 6. writes `audit_log` action `member.account.delete` with counts only;

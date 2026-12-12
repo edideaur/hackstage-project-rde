@@ -27,6 +27,7 @@ type Society = {
   };
   proxyRules: {
     maxMembersPerHolder?: number | null;
+    hasMemberCap?: boolean;
     note?: string;
     status?: string;
   };
@@ -73,6 +74,7 @@ export default function SocietiesPage() {
         <Grid columns={{minWidth: 220, max: 3, repeat: 'fit'}} gap={5} align="start" width="100%">
           {societies.map(society => {
             const maxMembers = society.proxyRules.maxMembersPerHolder;
+            const hasNoMemberCap = society.proxyRules.hasMemberCap === false;
             const links = [
               {label: copy.t('societies.website'), href: society.links.website},
               {label: copy.t('societies.statute'), href: society.links.statute},
@@ -108,7 +110,9 @@ export default function SocietiesPage() {
                     <Text as="p">
                       {maxMembers
                         ? copy.t('societies.maxMembers', {count: maxMembers})
-                        : copy.t('societies.proxyRules')}
+                        : hasNoMemberCap
+                          ? copy.t('societies.noMemberCap')
+                          : copy.t('societies.proxyRules')}
                     </Text>
                     {society.proxyRules.note && (
                       <Text type="label" color="secondary">{society.proxyRules.note}</Text>

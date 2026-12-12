@@ -755,8 +755,8 @@ async function saveProxy(request: Request) {
   if (!assemblyId) return fail('Lipsește adunarea.');
   if (holderName.length < 2) return fail('Scrie numele mandatarului.');
 
-  const assembly = await db.query<{id: string}>(`
-    SELECT id FROM assembly WHERE id = $1 LIMIT 1
+  const assembly = await db.query<{id: string; proxy_deadline: string | null; date: string}>(`
+    SELECT id, proxy_deadline, date FROM assembly WHERE id = $1 LIMIT 1
   `, [assemblyId]);
   if (assembly.length === 0) return fail('Adunarea nu există.', 404);
 
@@ -774,15 +774,26 @@ async function saveProxy(request: Request) {
     }
   }
 
-  const rows = await db.query<{prepared_at: string}>(`
+  const rows = await db.query<{id: string; prepared_at: string}>(`
     INSERT INTO proxy_form (id, member_id, assembly_id, holder_name, instructions, prepared_at)
     VALUES ($1, $2, $3, $4, $5, now())
     ON CONFLICT (member_id, assembly_id)
     DO UPDATE SET holder_name = EXCLUDED.holder_name,
                   instructions = EXCLUDED.instructions,
                   prepared_at = now()
-    RETURNING prepared_at
+    RETURNING id, prepared_at
   `, [`proxy_${randomUUID()}`, member.id, assemblyId, holderName, JSON.stringify(instructions)]);
+
+  // EDI-46: the delivery tracker starts in `prepared`. It stores no signed file,
+  // CNP or holder contact data, and follows the assembly's proxy deadline.
+  const proxyFormId = rows[0]?.id;
+  if (proxyFormId) {
+    await db.query(`
+      INSERT INTO proxy_delivery (proxy_form_id, member_id, assembly_id, state, prepared_at, expires_at)
+      VALUES ($1, $2, $3, 'prepared', now(), $4)
+      ON CONFLICT (proxy_form_id) DO NOTHING
+    `, [proxyFormId, member.id, assemblyId, assembly[0]!.proxy_deadline ?? assembly[0]!.date]);
+  }
 
   return json({
     proxy: {

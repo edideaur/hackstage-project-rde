@@ -6,7 +6,6 @@ import {AppShell, type MobileNavConfig} from '@astryxdesign/core/AppShell';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Divider} from '@astryxdesign/core/Divider';
 import {useAnnounce} from '@astryxdesign/core/hooks';
-import {Icon} from '@astryxdesign/core/Icon';
 import {VStack} from '@astryxdesign/core/Layout';
 import {MobileNav} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
@@ -20,6 +19,7 @@ import {
   workspacePath,
   type GalleryFilter,
 } from '../../../gallery-navigation';
+import {QuorumLogo} from '../quorum/logo';
 
 const collections = ['lifestyle', 'scene', 'home'] as const;
 const signOutError = 'Couldn’t sign out. Try again.';
@@ -60,7 +60,7 @@ export default function ShellSideNav({
     <SideNavHeading
       heading="Everyday Gallery"
       subheading="Workspace"
-      icon={<Icon icon="viewColumns" size="lg" />}
+      icon={<QuorumLogo />}
       headingHref={galleryPath('all', true)}
     />
   );

@@ -1,5 +1,4 @@
 import {AppShell} from '@astryxdesign/core/AppShell';
-import {Icon} from '@astryxdesign/core/Icon';
 import {Layout, LayoutContent, LayoutFooter, VStack} from '@astryxdesign/core/Layout';
 import {MobileNav} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
@@ -9,6 +8,7 @@ import {useRouteViewport} from '../../../gallery-route-viewport';
 import {htmlLang} from '../i18n/core';
 import {CopyProvider, useCopy} from '../i18n/provider';
 import type {MessageKey} from '../i18n/messages/ro';
+import {QuorumLogo} from '../quorum/logo';
 import {labelsPath, privacyPath} from '../quorum/navigation';
 import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths, type MemberPage} from './navigation';
 import AssemblyDetailPage from './pages/assembly';
@@ -139,7 +139,7 @@ function MembersShellContent({pathname}: {pathname: string}) {
       heading="Quorum"
       subheading={copy.t('app.workspace')}
       headingHref={memberPaths.home}
-      icon={<Icon icon="microphone" size="lg" />}
+      icon={<QuorumLogo />}
     />
   );
 

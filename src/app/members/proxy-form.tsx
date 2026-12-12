@@ -5,6 +5,7 @@ import {Icon} from '@astryxdesign/core/Icon';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
 import {List, ListItem} from '@astryxdesign/core/List';
 import {Selector} from '@astryxdesign/core/Selector';
+import {Step, Stepper} from '@astryxdesign/core/Stepper';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
@@ -18,6 +19,10 @@ import {useMemberSession} from './session';
 
 type ProxyRules = {
   maxMembersPerHolder?: number | null;
+  hasMemberCap?: boolean;
+  form?: string;
+  holderEligibility?: string;
+  deadline?: string;
   note?: string;
   status?: string;
 };
@@ -33,6 +38,16 @@ type PreparedProxy = {
   holderName: string;
   instructions: Record<string, string>;
   preparedAt: string;
+};
+
+type ProxyDelivery = {
+  state: 'prepared' | 'sent_by_member' | 'holder_confirmed' | 'expired';
+  preparedAt: string;
+  sentAt: string | null;
+  confirmedAt: string | null;
+  expiresAt: string;
+  hasActiveToken: boolean;
+  tokenExpiresAt: string | null;
 };
 
 type EsignRequest = {
@@ -81,6 +96,24 @@ function providerLabel(copy: Copy, esign: EsignState | null) {
   return esign.mock ? copy.t('proxy.mockProvider', {provider: esign.provider}) : esign.provider;
 }
 
+async function copyValue(value: string, promptLabel: string) {
+  try {
+    await navigator.clipboard.writeText(value);
+    return true;
+  } catch {
+    window.prompt(promptLabel, value);
+    return false;
+  }
+}
+
+function deliveryStep(delivery: ProxyDelivery | null, hasPrepared: boolean) {
+  if (!delivery) return hasPrepared ? 0 : -1;
+  if (delivery.state === 'holder_confirmed') return 3;
+  if (delivery.state === 'expired') return 1;
+  if (delivery.state === 'sent_by_member') return delivery.hasActiveToken ? 2 : 1;
+  return 0;
+}
+
 export function ProxyForm({
   assemblyId,
   assemblyTitle,
@@ -113,6 +146,12 @@ export function ProxyForm({
   const [esignError, setEsignError] = useState('');
   const [esign, setEsign] = useState<EsignState | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [delivery, setDelivery] = useState<ProxyDelivery | null>(null);
+  const [deliveryError, setDeliveryError] = useState('');
+  const [isMarkingSent, setIsMarkingSent] = useState(false);
+  const [isCreatingLink, setIsCreatingLink] = useState(false);
+  const [confirmLink, setConfirmLink] = useState('');
+  const [linkNotice, setLinkNotice] = useState('');
 
   useEffect(() => {
     if (!isSignedIn) {
@@ -150,13 +189,59 @@ export function ProxyForm({
     };
   }, [assemblyId, isSignedIn]);
 
+  async function refreshDelivery() {
+    const response = await fetch(`/api/member/proxy/status?assemblyId=${encodeURIComponent(assemblyId)}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    const data = await response.json();
+    if (!response.ok) throw new ApiError(data.message ?? copy.t('proxy.statusError'), response.status, data.code);
+    setDelivery(data.delivery as ProxyDelivery | null);
+  }
+
+  useEffect(() => {
+    if (!isSignedIn) {
+      setDelivery(null);
+      setConfirmLink('');
+      return;
+    }
+    let active = true;
+    fetch(`/api/member/proxy/status?assemblyId=${encodeURIComponent(assemblyId)}`, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    })
+      .then(response => response.json())
+      .then((data: {delivery?: ProxyDelivery | null}) => {
+        if (active) setDelivery(data.delivery ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [assemblyId, isSignedIn]);
+
   const deadlinePassed = proxyDeadline ? new Date(proxyDeadline).getTime() < Date.now() : false;
   const maxMembers = proxyRules.maxMembersPerHolder;
+  const hasNoMemberCap = proxyRules.hasMemberCap === false;
   const isEsignConfigured = esign?.configured === true;
   const isEsignLoading = isSignedIn && esign === null;
   const provider = providerLabel(copy, esign);
   const completedAt = esign?.request?.completedAt ? copy.date(esign.request.completedAt) : null;
   const level = esign?.request?.signatureLevel ?? null;
+  const activeStep = deliveryStep(delivery, prepared !== null);
+  const isExpired = delivery?.state === 'expired';
+  const isConfirmed = delivery?.state === 'holder_confirmed';
+  const confirmUrl = confirmLink && typeof window !== 'undefined'
+    ? new URL(confirmLink, window.location.origin).href
+    : confirmLink;
+  const whatsappText = confirmUrl
+    ? copy.t('proxy.whatsappText', {
+        name: holderName.trim() || copy.t('proxy.whatsappName'),
+        title: assemblyTitle,
+        society,
+        url: confirmUrl,
+      })
+    : '';
 
   async function persist(): Promise<PreparedProxy> {
     const response = await fetch('/api/member/proxy', {
@@ -179,11 +264,68 @@ export function ProxyForm({
     setIsSaving(true);
     try {
       setPrepared(await persist());
+      await refreshDelivery().catch(() => undefined);
     } catch (cause) {
       setError(copy.errorText(cause));
     } finally {
       setIsSaving(false);
     }
+  }
+
+  async function markSent() {
+    setDeliveryError('');
+    setIsMarkingSent(true);
+    try {
+      const response = await fetch('/api/member/proxy/sent', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({assemblyId}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new ApiError(data.message ?? copy.t('proxy.sentError'), response.status, data.code);
+      setDelivery(data.delivery as ProxyDelivery);
+      setLinkNotice(copy.t('proxy.sentNotice'));
+    } catch (cause) {
+      setDeliveryError(copy.errorText(cause));
+    } finally {
+      setIsMarkingSent(false);
+    }
+  }
+
+  async function createConfirmLink() {
+    setDeliveryError('');
+    setLinkNotice('');
+    setIsCreatingLink(true);
+    try {
+      const response = await fetch('/api/member/proxy/holder-token', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({assemblyId}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new ApiError(data.message ?? copy.t('proxy.linkError'), response.status, data.code);
+      setConfirmLink(data.path as string);
+      setDelivery(data.delivery as ProxyDelivery);
+      setLinkNotice(copy.t('proxy.linkCreated'));
+    } catch (cause) {
+      setDeliveryError(copy.errorText(cause));
+    } finally {
+      setIsCreatingLink(false);
+    }
+  }
+
+  async function copyConfirmLink() {
+    if (!confirmUrl) return;
+    const copied = await copyValue(confirmUrl, copy.t('proxy.copyLinkPrompt'));
+    setLinkNotice(copy.t(copied ? 'proxy.linkCopied' : 'proxy.linkCopyManual'));
+  }
+
+  function shareOnWhatsApp() {
+    if (!confirmUrl) return;
+    window.open(`https://wa.me/?text=${encodeURIComponent(whatsappText)}`, '_blank', 'noopener,noreferrer');
+    setLinkNotice(copy.t('proxy.whatsappOpened'));
   }
 
   async function startEsign() {
@@ -254,9 +396,14 @@ export function ProxyForm({
             <Text as="p">
               {maxMembers
                 ? copy.t('proxy.maxMembers', {count: maxMembers})
-                : copy.t('proxy.rulesFromStatute')}
+                : hasNoMemberCap
+                  ? copy.t('proxy.noMemberCap')
+                  : copy.t('proxy.rulesFromStatute')}
             </Text>
             {proxyRules.note && <Text type="label" color="secondary">{proxyRules.note}</Text>}
+            {proxyRules.form && <Text type="label" color="secondary">{copy.t('proxy.formRequired', {form: proxyRules.form})}</Text>}
+            {proxyRules.holderEligibility && <Text type="label" color="secondary">{copy.t('proxy.holderEligibility', {value: proxyRules.holderEligibility})}</Text>}
+            {proxyRules.deadline && <Text type="label" color="secondary">{copy.t('proxy.companyDeadline', {value: proxyRules.deadline})}</Text>}
             <Text type="label" color="secondary">{copy.t('proxy.deadline', {date: copy.date(proxyDeadline)})}</Text>
             {deadlinePassed && (
               <Banner status="warning" title={copy.t('proxy.deadlinePassedTitle')} description={copy.t('proxy.deadlinePassedBody')} />
@@ -346,6 +493,143 @@ export function ProxyForm({
                         })}
                       </Text>
                     ))}
+                  </VStack>
+                </Card>
+              )}
+
+              {activeStep >= 0 && (
+                <Card padding={5} role="status">
+                  <VStack gap={4} hAlign="start" width="100%">
+                    <VStack gap={1} hAlign="start">
+                      <Text size="lg" weight="semibold">{copy.t('proxy.trackTitle')}</Text>
+                      <Text as="p" color="secondary">
+                        {copy.t('proxy.trackIntro')}
+                      </Text>
+                    </VStack>
+
+                    <Stepper
+                      activeStep={activeStep}
+                      orientation="vertical"
+                      indicatorPosition="on-track"
+                      label="Starea procurii">
+                      <Step
+                        step={0}
+                        label={copy.t('proxy.stepPrepared')}
+                        description={copy.t('proxy.stepPreparedDesc')}
+                      />
+                      <Step
+                        step={1}
+                        label={copy.t('proxy.stepSent')}
+                        description={copy.t('proxy.stepSentDesc')}
+                      />
+                      <Step
+                        step={2}
+                        label={copy.t('proxy.stepLink')}
+                        description={copy.t('proxy.stepLinkDesc')}
+                      />
+                      <Step
+                        step={3}
+                        label={copy.t('proxy.stepConfirmed')}
+                        description={copy.t('proxy.stepConfirmedDesc')}
+                      />
+                    </Stepper>
+
+                    {deliveryError && <Banner status="error" title={deliveryError} role="alert" />}
+
+                    {isConfirmed && (
+                      <Banner
+                        status="success"
+                        title={copy.t('proxy.confirmedBanner')}
+                        description={copy.t('proxy.confirmedBannerBody', {
+                          date: delivery?.confirmedAt
+                            ? ` (${copy.date(delivery.confirmedAt)})`
+                            : '',
+                        })}
+                      />
+                    )}
+                    {isExpired && (
+                      <Banner
+                        status="warning"
+                        title="Termenul procurii a trecut"
+                        description={copy.t('proxy.expiredBannerBody')}
+                      />
+                    )}
+
+                    {delivery && delivery.state !== 'holder_confirmed' && !isExpired && (
+                      <HStack gap={2} wrap="wrap" vAlign="center">
+                        {delivery.state === 'prepared' && (
+                          <Button
+                            label={copy.t(isMarkingSent ? 'proxy.markingSent' : 'proxy.markSent')}
+                            variant="primary"
+                            isLoading={isMarkingSent}
+                            isDisabled={isMarkingSent}
+                            onClick={() => void markSent()}
+                          />
+                        )}
+                        {delivery.state === 'sent_by_member' && (
+                          <Button
+                            label={isCreatingLink
+                              ? copy.t('proxy.creatingLink')
+                              : delivery.hasActiveToken
+                                ? copy.t('proxy.createLink')
+                                : 'Trimite linkul de confirmare mandatarului'}
+                            variant={delivery.hasActiveToken ? 'secondary' : 'primary'}
+                            isLoading={isCreatingLink}
+                            isDisabled={isCreatingLink}
+                            onClick={() => void createConfirmLink()}
+                          />
+                        )}
+                        <Button
+                          label={copy.t('proxy.refresh')}
+                          size="sm"
+                          onClick={() => {
+                            setDeliveryError('');
+                            void refreshDelivery().catch((cause: unknown) => {
+                              setDeliveryError(copy.errorText(cause));
+                            });
+                          }}
+                        />
+                      </HStack>
+                    )}
+
+                    {delivery?.state === 'sent_by_member' && delivery.hasActiveToken && !confirmLink && (
+                      <Text type="label" color="secondary">
+                        {copy.t('proxy.activeLinkNote')}
+                      </Text>
+                    )}
+                    {delivery?.state === 'sent_by_member' && !delivery.hasActiveToken && !confirmLink && (
+                      <Text type="label" color="secondary">
+                        {copy.t('proxy.nextStepLink')}
+                      </Text>
+                    )}
+
+                    {confirmUrl && (
+                      <Card padding={4} variant="muted">
+                        <VStack gap={3} hAlign="start" width="100%">
+                          <Text type="label" color="accent">Linkul de confirmare al mandatarului</Text>
+                          <TextInput
+                            label={copy.t('proxy.linkLabel')}
+                            value={confirmUrl}
+                            onChange={() => undefined}
+                            isReadOnly
+                            description={copy.t('proxy.linkValidUntil', {date: copy.date(delivery?.tokenExpiresAt ?? proxyDeadline)})}
+                          />
+                          <HStack gap={2} wrap="wrap" vAlign="center">
+                            <Button label={copy.t('proxy.copyLink')} onClick={() => void copyConfirmLink()} />
+                            <Button label="Trimite pe WhatsApp" onClick={shareOnWhatsApp} />
+                          </HStack>
+                          {linkNotice && <Text type="label" color="secondary" role="status">{linkNotice}</Text>}
+                        </VStack>
+                      </Card>
+                    )}
+
+                    {linkNotice && !confirmUrl && (
+                      <Text type="label" color="secondary" role="status">{linkNotice}</Text>
+                    )}
+
+                    <Text type="label" color="secondary">
+                      {copy.t('proxy.confirmDisclaimer')}
+                    </Text>
                   </VStack>
                 </Card>
               )}

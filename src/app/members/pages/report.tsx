@@ -14,6 +14,8 @@ type ReportCountKey =
   | 'informed'
   | 'intentions'
   | 'proxies'
+  | 'proxiesSent'
+  | 'proxiesConfirmed'
   | 'guidesPrepared'
   | 'printedGuides'
   | 'proposalBackers';
@@ -78,6 +80,8 @@ const metricKeys: Record<string, {label: MessageKey; definition: MessageKey}> = 
   informed: {label: 'report.metricInformed', definition: 'report.metricInformedDef'},
   intentions: {label: 'report.metricIntentions', definition: 'report.metricIntentionsDef'},
   proxies: {label: 'report.metricProxies', definition: 'report.metricProxiesDef'},
+  proxiesSent: {label: 'report.metricProxiesSent', definition: 'report.metricProxiesSentDef'},
+  proxiesConfirmed: {label: 'report.metricProxiesConfirmed', definition: 'report.metricProxiesConfirmedDef'},
   guidesPrepared: {label: 'report.metricGuidesPrepared', definition: 'report.metricGuidesPreparedDef'},
   printedGuides: {label: 'report.metricPrintedGuides', definition: 'report.metricPrintedGuidesDef'},
   proposalBackers: {label: 'report.metricBackers', definition: 'report.metricBackersDef'},

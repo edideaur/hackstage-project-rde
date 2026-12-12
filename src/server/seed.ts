@@ -31,7 +31,7 @@ type SocietySeed = {
   sortOrder: number;
 };
 
-const societies: SocietySeed[] = [
+export const societySeeds: SocietySeed[] = [
   {
     id: 'upfr',
     name: 'UPFR',
@@ -45,8 +45,17 @@ const societies: SocietySeed[] = [
     transparencyUrl: 'https://upfr.ro',
     proxyRules: {
       maxMembersPerHolder: 2,
-      note: 'Un mandatar poate reprezenta cel mult 2 membri. Formularul și termenul se confirmă din statut și convocator.',
-      status: 'working-assumption',
+      hasMemberCap: true,
+      holderEligibility: 'orice persoană participantă, nu neapărat membru UPFR',
+      form: 'împuternicire semnată, trimisă prin e-mail sau poștă',
+      deadline: 'înainte de începerea ședinței; statutul nu fixează un număr de zile',
+      note: 'Statut UPFR 2026, art. 9.4 (III) și Anexa 2 art. 3: o persoană poate reprezenta cel mult 2 membri. Împuternicirea semnată se trimite înainte de ședință.',
+      source: {
+        url: 'https://upfr.ro/ro/wp-content/uploads/2026/07/Statut-UPFR-5712-17.02.2026-pt-UNBR.pdf',
+        page: 10,
+        section: '9.4 (III); Anexa 2 art. 3 (p. 34)',
+      },
+      status: 'confirmed',
     },
     sortOrder: 1,
   },
@@ -61,9 +70,18 @@ const societies: SocietySeed[] = [
     statuteUrl: 'https://ucmr-ada.ro',
     transparencyUrl: 'https://ucmr-ada.ro',
     proxyRules: {
-      maxMembersPerHolder: null,
-      note: 'Regulile de procură se confirmă din statut înainte de beta.',
-      status: 'unconfirmed',
+      maxMembersPerHolder: 1,
+      hasMemberCap: true,
+      holderEligibility: 'doar un alt membru UCMR-ADA',
+      form: 'procură autentificată de notar, depusă în original la sediu',
+      deadline: 'cu cel puțin 2 zile înainte de adunare',
+      note: 'Statut UCMR-ADA 2025, art. 7.1.11 (2)–(3): un membru poate împuternici un singur alt membru, iar mandatarul poate reprezenta un singur membru. Procura notarială se depune în original cu 2 zile înainte.',
+      source: {
+        url: 'https://ucmr-ada.ro/wp-content/uploads/2026/01/STATUT-UCMR-ADA-19.09.2025.pdf',
+        page: 22,
+        section: '7.1.11 (2)–(3)',
+      },
+      status: 'confirmed',
     },
     sortOrder: 2,
   },
@@ -79,8 +97,17 @@ const societies: SocietySeed[] = [
     transparencyUrl: 'https://credidam.ro',
     proxyRules: {
       maxMembersPerHolder: null,
-      note: 'Regulile de procură nu au fost încă verificate.',
-      status: 'unconfirmed',
+      hasMemberCap: false,
+      holderEligibility: 'orice altă persoană sau entitate, fără conflict de interese',
+      form: 'împuternicire în formă autentică, înregistrată la sediul CREDIDAM',
+      deadline: 'cu cel puțin 25 de zile înainte de adunare',
+      note: 'Statut CREDIDAM 2019, art. 12 pct. I alin. (7): nu prevede un număr maxim de membri pe mandatar. Împuternicirea este autentică și se înregistrează la sediu cu 25 de zile înainte.',
+      source: {
+        url: 'http://credidam.ro/wp/wp-content/uploads/2019/03/STATUT-2019.02.13.pdf',
+        page: 12,
+        section: 'art. 12 pct. I alin. (7)',
+      },
+      status: 'confirmed',
     },
     sortOrder: 3,
   },
@@ -249,13 +276,13 @@ export async function seedDatabase(db: Database) {
 
   const now = new Date().toISOString();
 
-  for (const society of societies) {
+  for (const society of societySeeds) {
     await db.query(
       `INSERT INTO society (
         id, name, full_name, country, rights_type, collects, represents,
         website_url, statute_url, policy_url, transparency_url, proxy_rules, sort_order
       ) VALUES ($1,$2,$3,'RO',$4,$5,$6,$7,$8,$9,$10,$11,$12)
-      ON CONFLICT (id) DO NOTHING`,
+      ON CONFLICT (id) DO UPDATE SET proxy_rules = EXCLUDED.proxy_rules`,
       [
         society.id,
         society.name,

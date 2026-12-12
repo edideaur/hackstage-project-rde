@@ -3,7 +3,6 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Center} from '@astryxdesign/core/Center';
 import {useAnnounce} from '@astryxdesign/core/hooks';
-import {Icon} from '@astryxdesign/core/Icon';
 import {Layout, LayoutContent, VStack} from '@astryxdesign/core/Layout';
 import {MobileNav} from '@astryxdesign/core/MobileNav';
 import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesign/core/SideNav';
@@ -14,6 +13,7 @@ import {authClient} from '../../../auth-client';
 import {signInPath, signInUrl} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {QuorumContent} from './content';
+import {QuorumLogo} from './logo';
 import {labelsPath, membersPath, quorumWorkspaces, type QuorumWorkspace} from './navigation';
 
 type StudioSession = 'loading' | 'ready' | 'signed-out' | 'error';
@@ -104,7 +104,7 @@ export default function QuorumWorkspacePage({workspace}: {workspace: QuorumWorks
       heading="Quorum"
       subheading={title}
       headingHref={pages[0].path}
-      icon={<Icon icon={isStudio ? 'viewColumns' : 'microphone'} size="lg" />}
+      icon={<QuorumLogo />}
     />
   );
   const navigation = (

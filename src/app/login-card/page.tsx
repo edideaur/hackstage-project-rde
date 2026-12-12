@@ -9,7 +9,6 @@ import {Card} from '@astryxdesign/core/Card';
 import {Center} from '@astryxdesign/core/Center';
 import {Divider} from '@astryxdesign/core/Divider';
 import {useAnnounce} from '@astryxdesign/core/hooks';
-import {Icon} from '@astryxdesign/core/Icon';
 import {VStack} from '@astryxdesign/core/Layout';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -18,6 +17,7 @@ import {useNavigate} from 'react-router';
 import {authClient} from '../../../auth-client';
 import {publicGalleryPath} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
+import {QuorumLogo} from '../quorum/logo';
 import {membersPath} from '../quorum/navigation';
 
 const loginCopy = {
@@ -127,7 +127,7 @@ export default function LoginCard({destination, isGalleryLogin}: {
       <Center axis="both" padding={6} minHeight="100%">
         <VStack gap={4} hAlign="center" width="100%" maxWidth={400}>
           <VStack gap={2} hAlign="center">
-            <Icon icon="viewColumns" size="lg" />
+            <QuorumLogo />
             <Text type="body" weight="bold" size="lg">{copy.brand}</Text>
           </VStack>
           <Card data-login-card="" variant="transparent" padding={8} width="100%">

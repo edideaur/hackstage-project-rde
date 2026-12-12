@@ -11,6 +11,7 @@ import {Heading, Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useState} from 'react';
 import {useRouteViewport} from '../../../gallery-route-viewport';
+import {QuorumLogo} from '../quorum/logo';
 
 type AuthReply = {ok: boolean; status: number; data: Record<string, unknown>};
 
@@ -97,6 +98,7 @@ export function AdminTwoFactorChallenge({onVerified, onSignOut}: {
       <Center axis="both" padding={6} minHeight="100%">
         <VStack gap={4} width="100%" maxWidth={440}>
           <VStack gap={2} hAlign="center">
+            <QuorumLogo />
             <Text type="label" color="accent">Administrare Quorum</Text>
             <Heading level={1} justify="center">Verificare în doi pași</Heading>
             <Text color="secondary" justify="center">

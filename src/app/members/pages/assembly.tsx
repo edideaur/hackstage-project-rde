@@ -62,7 +62,7 @@ type Assembly = {
   proposalDeadline: string | null;
   status: string;
   isSample: boolean;
-  proxyRules: {maxMembersPerHolder?: number | null; note?: string; status?: string};
+  proxyRules: {maxMembersPerHolder?: number | null; hasMemberCap?: boolean; note?: string; status?: string};
 };
 
 export default function AssemblyDetailPage({id}: {id: string}) {
