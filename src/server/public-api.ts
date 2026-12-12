@@ -180,7 +180,7 @@ async function getAssembly(request: Request) {
   });
 }
 
-async function listProposals() {
+async function listProposals(request: Request) {
   const db = await getDatabase();
   const rows = await db.query<ProposalRow>(`
     SELECT p.id, p.society_id, s.name AS society_name, p.title, p.summary, p.rationale,
@@ -190,6 +190,16 @@ async function listProposals() {
     JOIN society s ON s.id = p.society_id
     ORDER BY p.created_at DESC
   `);
+
+  const member = await getRequestMember(request);
+  const mine = new Set<string>();
+  if (member) {
+    const backed = await db.query<{proposal_id: string}>(
+      'SELECT proposal_id FROM backing WHERE member_id = $1',
+      [member.id],
+    );
+    for (const row of backed) mine.add(row.proposal_id);
+  }
 
   return json({
     proposals: rows.map(row => ({
@@ -202,6 +212,7 @@ async function listProposals() {
       thresholdNote: row.threshold_note,
       isSample: row.is_sample,
       backers: row.backers,
+      myBacking: member ? mine.has(row.id) : null,
       createdAt: iso(row.created_at),
     })),
   });

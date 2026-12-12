@@ -381,6 +381,53 @@ async function clearIntention(request: Request) {
   });
 }
 
+async function backingCount(db: Database, proposalId: string) {
+  const rows = await db.query<{total: number}>(
+    'SELECT count(*)::int AS total FROM backing WHERE proposal_id = $1',
+    [proposalId],
+  );
+  return rows[0]?.total ?? 0;
+}
+
+// Backing is a public, anonymous-by-default signal of support. It is never an
+// official vote and requires a signed-in member.
+async function setBacking(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const body = await readJson(request);
+  if (!body) return fail('Cererea nu este validă.');
+  const proposalId = typeof body.proposalId === 'string' ? body.proposalId : '';
+  if (!proposalId) return fail('Lipsește propunerea.');
+
+  const proposal = await db.query<{id: string}>(
+    `SELECT id FROM proposal WHERE id = $1 AND status = 'open' LIMIT 1`,
+    [proposalId],
+  );
+  if (proposal.length === 0) return fail('Propunerea nu este deschisă pentru susținere.', 404);
+
+  await db.query(`
+    INSERT INTO backing (proposal_id, member_id, named)
+    VALUES ($1, $2, false)
+    ON CONFLICT (proposal_id, member_id) DO NOTHING
+  `, [proposalId, member.id]);
+
+  return json({proposalId, myBacking: true, backers: await backingCount(db, proposalId)});
+}
+
+async function clearBacking(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const proposalId = new URL(request.url).searchParams.get('proposalId') ?? '';
+  if (!proposalId) return fail('Lipsește propunerea.');
+
+  await db.query('DELETE FROM backing WHERE proposal_id = $1 AND member_id = $2', [proposalId, member.id]);
+  return json({proposalId, myBacking: false, backers: await backingCount(db, proposalId)});
+}
+
 async function deleteAccount(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
@@ -395,5 +442,6 @@ export const memberApiRoutes = {
   '/api/member/logout': {POST: signOut},
   '/api/member/memberships': {POST: saveMemberships},
   '/api/member/intention': {PUT: setIntention, DELETE: clearIntention},
+  '/api/member/backing': {PUT: setBacking, DELETE: clearBacking},
   '/api/member/account': {DELETE: deleteAccount},
 };
