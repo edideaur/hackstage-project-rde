@@ -25,7 +25,8 @@ FROM oven/bun:1.4.5-alpine AS runtime
 
 # ca-certificates is needed for outbound HTTPS (Sentry, Resend, an LLM endpoint).
 # The fixed UID/GID makes volume ownership predictable on the host.
-RUN apk add --no-cache ca-certificates \
+RUN apk upgrade --no-cache \
+  && apk add --no-cache ca-certificates \
   && addgroup -S -g 10001 quorum \
   && adduser -S -D -H -u 10001 -G quorum -h /app -s /sbin/nologin quorum \
   && mkdir -p /var/lib/quorum \
