@@ -46,7 +46,6 @@ ENV NODE_ENV=production \
     PORT=3000 \
     HOME=/tmp \
     PGLITE_DATA_DIR=/var/lib/quorum/pglite \
-    BETTER_AUTH_DB_PATH=/var/lib/quorum/quorum-auth.sqlite \
     PROOF_STORAGE_DIR=/var/lib/quorum/proofs
 
 USER quorum
