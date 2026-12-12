@@ -27,6 +27,10 @@ export type Membership = {
   societyName: string;
   memberNumber: string | null;
   status: string;
+  // Added by EDI-48; absent from older payloads.
+  rejectionReason?: string | null;
+  verifiedAt?: string | null;
+  proof?: {status: string; uploadedAt: string} | null;
 };
 
 type SessionState = {

@@ -13,6 +13,8 @@ import {earningsApiRoutes} from './src/server/earnings-api';
 import {engineDemoApiRoutes} from './src/server/engine-demo-api';
 import {handleServerError} from './src/server/errors';
 import {memberApiRoutes} from './src/server/member-api';
+import {memberMembershipProofRoutes} from './src/server/member-membership-proof-api';
+import {startProofRetentionSweep} from './src/server/membership-proof';
 import {publicApiRoutes} from './src/server/public-api';
 import {pushApiRoutes} from './src/server/push-api';
 import {reportApiRoutes} from './src/server/report-api';
@@ -21,6 +23,7 @@ import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
 const database = await ensureDatabase();
+startProofRetentionSweep(database);
 const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};
 const gallery = galleryAssets.map(({file, ...image}) => image);
@@ -100,7 +103,9 @@ async function signInRequest(request: Bun.BunRequest, server: Bun.Server<unknown
 const server = Bun.serve({
   hostname,
   development,
-  maxRequestBodySize: 16 * 1024,
+  // 16 KB for JSON, raised to fit a 5 MB membership proof upload (EDI-48); the upload
+  // handler enforces its own 5 MB limit.
+  maxRequestBodySize: 6 * 1024 * 1024,
   error: error => handleServerError(error),
   routes: {
     '/': index,
@@ -113,6 +118,7 @@ const server = Bun.serve({
     ...publicRoutes,
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver, demo: demoStatus()})},
     ...memberApiRoutes,
+    ...memberMembershipProofRoutes,
     ...publicApiRoutes,
     ...reportApiRoutes,
     ...askApiRoutes,

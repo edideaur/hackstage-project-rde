@@ -1,5 +1,6 @@
 import {auditCsv, parseAuditFilters, queryAuditExport, queryAuditPage} from './audit-api';
 import {hashIp, logAudit, requestIp, type IpServer} from './audit';
+import {createMembershipRoutes} from './admin-membership-api';
 import {listReviewItems, reviewAction} from './admin-review-api';
 import {isDemoMode} from './demo-mode';
 import {getDatabase} from './db';
@@ -186,5 +187,6 @@ export function createAdminRoutes(auth: AdminAuth) {
     '/api/admin/audit.csv': {
       GET: (request: Request, server?: IpServer | null) => auditCsvDownload(auth, request, server),
     },
+    ...createMembershipRoutes(request => requireAdmin(auth, request)),
   };
 }

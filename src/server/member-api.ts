@@ -1,5 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {getDatabase, type Database} from './db';
+import {deleteProofFilesFor} from './membership-proof';
 
 const sessionCookie = 'quorum_member';
 const sessionMaxAgeSeconds = 30 * 24 * 60 * 60;
@@ -24,6 +25,10 @@ type MembershipRow = {
   name: string;
   member_number: string | null;
   status: string;
+  rejection_reason: string | null;
+  verified_at: string | Date | null;
+  proof_status: string | null;
+  proof_uploaded_at: string | Date | null;
 };
 
 type SessionPayload = {
@@ -41,6 +46,9 @@ type SessionPayload = {
     societyName: string;
     memberNumber: string | null;
     status: string;
+    rejectionReason: string | null;
+    verifiedAt: string | null;
+    proof: {status: string; uploadedAt: string} | null;
   }>;
 };
 
@@ -114,9 +122,11 @@ async function memberSession(db: Database, request: Request) {
 
 async function sessionPayload(db: Database, member: MemberRow): Promise<SessionPayload> {
   const memberships = await db.query<MembershipRow>(`
-    SELECT ms.society_id, s.name, ms.member_number, ms.status
+    SELECT ms.society_id, s.name, ms.member_number, ms.status, ms.rejection_reason, ms.verified_at,
+           p.status AS proof_status, p.uploaded_at AS proof_uploaded_at
     FROM membership ms
     JOIN society s ON s.id = ms.society_id
+    LEFT JOIN membership_proof p ON p.member_id = ms.member_id AND p.society_id = ms.society_id
     WHERE ms.member_id = $1
     ORDER BY s.sort_order
   `, [member.id]);
@@ -136,6 +146,11 @@ async function sessionPayload(db: Database, member: MemberRow): Promise<SessionP
       societyName: row.name,
       memberNumber: row.member_number,
       status: row.status,
+      rejectionReason: row.rejection_reason,
+      verifiedAt: row.verified_at ? new Date(row.verified_at).toISOString() : null,
+      proof: row.proof_status && row.proof_uploaded_at
+        ? {status: row.proof_status, uploadedAt: new Date(row.proof_uploaded_at).toISOString()}
+        : null,
     })),
   };
 }
@@ -151,6 +166,7 @@ async function saveSelectedSocieties(
   `, [memberId]);
   for (const row of current) {
     if (!ids.includes(row.society_id)) {
+      await deleteProofFilesFor(db, memberId, row.society_id);
       await db.query('DELETE FROM membership WHERE member_id = $1 AND society_id = $2', [memberId, row.society_id]);
     }
   }
@@ -162,7 +178,14 @@ async function saveSelectedSocieties(
       INSERT INTO membership (member_id, society_id, member_number, status)
       VALUES ($1, $2, $3, 'claimed')
       ON CONFLICT (member_id, society_id)
-      DO UPDATE SET member_number = COALESCE(EXCLUDED.member_number, membership.member_number)
+      DO UPDATE SET member_number = COALESCE(EXCLUDED.member_number, membership.member_number),
+        -- A verified badge does not survive a changed member number (EDI-48).
+        status = CASE WHEN membership.status = 'verified' AND EXCLUDED.member_number IS NOT NULL
+                       AND EXCLUDED.member_number IS DISTINCT FROM membership.member_number
+                      THEN 'claimed' ELSE membership.status END,
+        verified_at = CASE WHEN membership.status = 'verified' AND EXCLUDED.member_number IS NOT NULL
+                       AND EXCLUDED.member_number IS DISTINCT FROM membership.member_number
+                      THEN NULL ELSE membership.verified_at END
     `, [memberId, societyId, memberNumber || null]);
   }
 }
@@ -307,6 +330,14 @@ async function signOut(request: Request) {
     await db.query('DELETE FROM member_session WHERE token_hash = $1', [hashToken(token)]);
   }
   return json({ok: true}, 200, {'Set-Cookie': sessionCookieHeader('', 0)});
+}
+
+async function getMemberships(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  const {memberships} = await sessionPayload(db, member);
+  return json({memberships});
 }
 
 async function saveMemberships(request: Request) {
@@ -844,6 +875,7 @@ async function deleteAccount(request: Request) {
     return fail(`Scrie ${deleteConfirmation} pentru a confirma ștergerea.`);
   }
 
+  await deleteProofFilesFor(db, member.id);
   const deleted = await deleteMemberAccount(db, member.id);
   await auditMemberEvent(db, 'member.account.delete', member.id, {...deleted});
   return json(
@@ -857,7 +889,7 @@ export const memberApiRoutes = {
   '/api/societies': {GET: listSocieties},
   '/api/member/session': {GET: getSession, POST: startSession},
   '/api/member/logout': {POST: signOut},
-  '/api/member/memberships': {POST: saveMemberships},
+  '/api/member/memberships': {GET: getMemberships, POST: saveMemberships},
   '/api/member/intention': {PUT: setIntention, DELETE: clearIntention},
   '/api/member/agenda-view': {POST: (request: Request) => handleAgendaView(request)},
   '/api/member/proxy': {GET: getProxy, PUT: saveProxy},
