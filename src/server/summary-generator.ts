@@ -1,3 +1,4 @@
+import {checkAiBudget, recordAiUsage} from './ai-cost';
 import {logAudit} from './audit';
 import {demoSummaryFor, isDemoMode} from './demo-mode';
 import type {Database} from './db';
@@ -183,18 +184,26 @@ function userPrompt(title: string, chunks: SourceChunk[]) {
   return `Punct de agendă: ${title}\n\nFragmente:\n${context}`;
 }
 
+type ChatResult = {
+  raw: unknown;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+};
+
 // Adapter: one place that knows the wire format, timeout and JSON parsing.
-async function callChat(messages: ChatMessage[], model?: string, timeoutMs = TIMEOUT_MS): Promise<unknown> {
+async function callChat(messages: ChatMessage[], model?: string, timeoutMs = TIMEOUT_MS): Promise<ChatResult> {
   if (isDemoMode()) throw new Error('demo_mode');
   const url = Bun.env.LLM_API_URL?.trim();
   const key = Bun.env.LLM_API_KEY?.trim();
   if (!url || !key) throw new Error('model_not_configured');
 
+  const modelName = model || Bun.env.LLM_MODEL?.trim() || 'muse-ember-1.1-free';
   const response = await fetch(url, {
     method: 'POST',
     headers: {'Content-Type': 'application/json', Authorization: `Bearer ${key}`},
     body: JSON.stringify({
-      model: model || Bun.env.LLM_MODEL?.trim() || 'muse-ember-1.1-free',
+      model: modelName,
       temperature: 0.1,
       response_format: {type: 'json_object'},
       messages,
@@ -202,10 +211,18 @@ async function callChat(messages: ChatMessage[], model?: string, timeoutMs = TIM
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!response.ok) throw new Error(`model_http_${response.status}`);
-  const data = await response.json() as {choices?: Array<{message?: {content?: string}}>};
+  const data = await response.json() as {
+    choices?: Array<{message?: {content?: string}}>;
+    usage?: {prompt_tokens?: number; completion_tokens?: number};
+  };
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new Error('model_empty');
-  return JSON.parse(content);
+  return {
+    raw: JSON.parse(content),
+    model: modelName,
+    inputTokens: Number(data.usage?.prompt_tokens ?? 0),
+    outputTokens: Number(data.usage?.completion_tokens ?? 0),
+  };
 }
 
 export function isModelConfigured() {
@@ -223,14 +240,25 @@ const neutralityPrompt =
 // the caller falls back to the phrase list alone.
 export function neutralityModelCall(): NeutralityModelCall | undefined {
   if (!isModelConfigured()) return undefined;
-  return fields => callChat(
-    [
-      {role: 'system', content: neutralityPrompt},
-      {role: 'user', content: JSON.stringify(fields)},
-    ],
-    Bun.env.NEUTRALITY_MODEL?.trim() || Bun.env.LLM_CHECK_MODEL?.trim() || undefined,
-    CHECK_TIMEOUT_MS,
-  );
+  return async fields => {
+    const budget = await checkAiBudget({feature: 'check'});
+    if (!budget.available) throw new Error(budget.reason ?? 'ai_unavailable');
+    const result = await callChat(
+      [
+        {role: 'system', content: neutralityPrompt},
+        {role: 'user', content: JSON.stringify(fields)},
+      ],
+      Bun.env.NEUTRALITY_MODEL?.trim() || Bun.env.LLM_CHECK_MODEL?.trim() || undefined,
+      CHECK_TIMEOUT_MS,
+    );
+    await recordAiUsage({
+      feature: 'check',
+      model: result.model,
+      inputTokens: result.inputTokens,
+      outputTokens: result.outputTokens,
+    });
+    return result.raw;
+  };
 }
 
 export async function runChecks(
@@ -273,7 +301,17 @@ export async function generateSummary(
 
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     try {
-      const raw = await callChat(messages);
+      // Checked before every attempt: a retry costs money too.
+      const budget = await checkAiBudget({feature: 'summary'});
+      if (!budget.available) return {ok: false, reason: budget.reason ?? 'Asistentul AI este temporar indisponibil.'};
+      const completion = await callChat(messages);
+      await recordAiUsage({
+        feature: 'summary',
+        model: completion.model,
+        inputTokens: completion.inputTokens,
+        outputTokens: completion.outputTokens,
+      });
+      const raw = completion.raw;
       const shape = parseSummaryShape(raw);
       if (!shape.ok) {
         reason = shape.errors.join('; ');
@@ -350,6 +388,14 @@ export async function generateDraftForItem(db: Database, itemId: string, actorEm
 
   if (!isModelConfigured()) {
     return {status: 'fallback', itemId, reason: 'Modelul nu este configurat; rămân rezumatele revizuite din seed.'};
+  }
+  const budget = await checkAiBudget({feature: 'summary'});
+  if (!budget.available) {
+    return {
+      status: 'fallback',
+      itemId,
+      reason: `${budget.reason ?? 'Asistentul AI este temporar indisponibil.'} Rămân rezumatele revizuite existente.`,
+    };
   }
   if (!item.source_document_id) return {status: 'failed', itemId, reason: 'Punctul nu are document sursă.'};
 

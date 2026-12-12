@@ -59,8 +59,15 @@ Bun loads `.env` automatically. `.env*` is git-ignored; never commit one.
 | `LLM_API_URL` | none | OpenAI-compatible chat completions URL. Needs `LLM_API_KEY` too. |
 | `LLM_API_KEY` | none | Bearer token for the model. |
 | `LLM_MODEL` | `muse-ember-1.1-free` | Model name sent to the endpoint. |
-| `ENGINE_API_URL` | none | Tracking engine base URL. Without it, `/api/earnings` returns clearly labelled demo numbers. Contract: [docs/engine-api.md](docs/engine-api.md). |
-| `ENGINE_API_TOKEN` | none | Bearer token for the engine. |
+| `LLM_CHECK_MODEL` | none | Cheaper Haiku-class model for the neutrality check. |
+| `AI_MONTHLY_CAP_USD` | `5` | Hard month-to-date AI cap. At the cap, answers fall back to local content. |
+| `AI_CAP_SUMMARY_USD` | `3` | Per-feature caps; also `AI_CAP_CHECK_USD` (`1`) and `AI_CAP_ASK_USD` (`2`). |
+| `AI_KILL_SWITCH` | off | `1` blocks every model call immediately. |
+| `AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` | `0` | Real provider prices, USD per 1M tokens. **To confirm from provider pricing**; see [docs/ai-models.md](docs/ai-models.md). |
+| `AI_CHECK_PRICE_INPUT_PER_MTOK` / `AI_CHECK_PRICE_OUTPUT_PER_MTOK` | falls back to above | Checker prices. |
+| `ENGINE_API_URL` | none | Tracking engine base URL. Without it, `/api/earnings` and `/api/member-earnings` return clearly labelled demo numbers. Contract: [docs/engine-api.md](docs/engine-api.md). |
+| `ENGINE_API_TOKEN` | none | Server-to-server token used only for the per-member token exchange. |
+| `ENGINE_EARNINGS_CACHE_TTL_MS` | `60000` | Server-side freshness window for earnings; never written to the database. |
 | `SENTRY_DSN` | project DSN in `sentry/backend.ts` | Server error reporting. Set it to an empty value (`SENTRY_DSN=`) to switch reporting off, for example on a laptop. The browser DSN is in `sentry/frontend.ts`. |
 
 Sign-in is switched off (with a warning in the log) when the operator variables are incomplete; the public and member areas keep working and `/api/admin/*` answers 503.

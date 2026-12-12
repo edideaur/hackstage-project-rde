@@ -1,3 +1,4 @@
+import {getAiUsageReport} from './ai-cost';
 import {auditCsv, parseAuditFilters, queryAuditExport, queryAuditPage} from './audit-api';
 import {hashIp, logAudit, requestIp, type IpServer} from './audit';
 import {createMembershipRoutes} from './admin-membership-api';
@@ -130,6 +131,17 @@ async function generatePost(auth: AdminAuth, request: Request, server?: IpServer
   );
 }
 
+async function aiUsage(auth: AdminAuth, request: Request, server?: IpServer | null) {
+  const guard = await requireAdmin(auth, request, server);
+  if (!guard.ok) return guard.response;
+  try {
+    return json(await getAiUsageReport());
+  } catch (error) {
+    console.error('ai usage report failed', error);
+    return json({message: 'Raportul de cost AI nu a putut fi încărcat.'}, 500);
+  }
+}
+
 async function auditList(auth: AdminAuth, request: Request, server?: IpServer | null) {
   const guard = await requireAdmin(auth, request, server);
   if (!guard.ok) return guard.response;
@@ -180,6 +192,9 @@ export function createAdminRoutes(auth: AdminAuth) {
     '/api/admin/session': {GET: (request: Request) => getAdminSession(auth, request)},
     '/api/admin/overview': {
       GET: (request: Request, server?: IpServer | null) => overview(auth, request, server),
+    },
+    '/api/admin/ai-usage': {
+      GET: (request: Request, server?: IpServer | null) => aiUsage(auth, request, server),
     },
     '/api/admin/audit': {
       GET: (request: Request, server?: IpServer | null) => auditList(auth, request, server),

@@ -21,6 +21,22 @@ The generator retries once, sending the failures back to the model. If the retry
 
 Approval is blocked (HTTP 409 plus a `summary.approve_blocked` audit row) while any citation or neutrality check fails, and no summary can be approved without at least one citation. There is deliberately no one-click override: an admin must fix the text or the citation and save it, which recomputes the checks. This keeps the rule "no quote, no publication; no recommendation, no publication" true even for an operator mistake.
 
+## AI cost and kill switch (EDI-43)
+
+Every model call is checked before it runs: `AI_KILL_SWITCH`, the monthly cap
+(`AI_MONTHLY_CAP_USD`), the per-feature caps (`AI_CAP_SUMMARY_USD`,
+`AI_CAP_CHECK_USD`, `AI_CAP_ASK_USD`) and the per-member hourly limit. Usage is
+written to `ai_usage` as token counts and a price-derived cost only; prompts,
+questions and answers are never stored. `GET /api/admin/ai-usage` (admin-only)
+shows month-to-date cost, the breakdown per feature, the caps and the remaining
+amount. See [ai-models.md](ai-models.md) for the model choice, the price fields
+that must be confirmed from provider pricing, the benchmark protocol and the
+fallback policy.
+
+If a cap or the kill switch blocks a call, Ask serves the local document answer
+with an `aiLimited` flag and draft generation leaves the reviewed seed summaries
+in place. No route crashes and no draft is published automatically.
+
 ## Before the beta (required)
 
 1. Enable Better Auth's two-factor plugin with TOTP.

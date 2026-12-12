@@ -10,6 +10,7 @@
     "ingest:upfr": "bun ./scripts/ingest-upfr.ts",
     "demo:precache": "bun ./scripts/precache-demo.ts",
     "engine:demo": "bun ./scripts/engine-demo.ts",
+    "benchmark:ai": "bun ./scripts/benchmark-ai.ts",
     "push:test": "bun ./scripts/push-test.ts"
   },
   "dependencies": {
