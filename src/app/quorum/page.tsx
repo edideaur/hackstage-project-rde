@@ -158,7 +158,7 @@ export default function QuorumWorkspacePage({workspace}: {workspace: QuorumWorks
       <Layout
         contentWidth={1000}
         content={
-          <LayoutContent padding={6} isScrollable={false}>
+          <LayoutContent padding={6} isScrollable>
             <QuorumContent workspace={workspace} pathname={pathname} />
           </LayoutContent>
         }

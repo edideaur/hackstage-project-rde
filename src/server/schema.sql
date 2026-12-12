@@ -20,12 +20,14 @@ CREATE TABLE IF NOT EXISTS society (
 
 CREATE TABLE IF NOT EXISTS member (
   id text PRIMARY KEY,
-  phone text NOT NULL UNIQUE,
+  phone text UNIQUE,
   name text,
   language text NOT NULL DEFAULT 'ro' CHECK (language IN ('ro', 'en')),
   consent_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+ALTER TABLE member ALTER COLUMN phone DROP NOT NULL;
 
 CREATE TABLE IF NOT EXISTS membership (
   member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,
@@ -168,17 +170,6 @@ CREATE TABLE IF NOT EXISTS member_session (
 );
 
 CREATE INDEX IF NOT EXISTS member_session_member_idx ON member_session(member_id, expires_at);
-
-CREATE TABLE IF NOT EXISTS otp_code (
-  id text PRIMARY KEY,
-  phone text NOT NULL,
-  code_hash text NOT NULL,
-  expires_at timestamptz NOT NULL,
-  attempts integer NOT NULL DEFAULT 0,
-  created_at timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS otp_code_phone_idx ON otp_code(phone, expires_at);
 
 CREATE TABLE IF NOT EXISTS question_log (
   id text PRIMARY KEY,

@@ -1,0 +1,313 @@
+import {createHash, randomUUID} from 'node:crypto';
+import {getDatabase, type Database} from './db';
+
+const sessionCookie = 'quorum_member';
+const sessionMaxAgeSeconds = 30 * 24 * 60 * 60;
+const noStore = {'Cache-Control': 'no-store'};
+
+type MemberRow = {
+  id: string;
+  phone: string | null;
+  name: string | null;
+  language: string;
+  created_at: string;
+};
+
+type MembershipRow = {
+  society_id: string;
+  name: string;
+  member_number: string | null;
+  status: string;
+};
+
+type SessionPayload = {
+  member: {
+    id: string;
+    phone: string | null;
+    name: string | null;
+    language: string;
+    createdAt: string;
+  } | null;
+  memberships: Array<{
+    societyId: string;
+    societyName: string;
+    memberNumber: string | null;
+    status: string;
+  }>;
+};
+
+function json(data: unknown, status = 200, headers: Record<string, string> = {}) {
+  return Response.json(data, {status, headers: {...noStore, ...headers}});
+}
+
+function fail(message: string, status = 400) {
+  return json({message}, status);
+}
+
+async function readJson(request: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const body = await request.json();
+    return body && typeof body === 'object' ? body as Record<string, unknown> : null;
+  } catch {
+    return null;
+  }
+}
+
+function hashToken(token: string) {
+  return createHash('sha256').update(token).digest('hex');
+}
+
+function readCookie(request: Request, name: string): string | undefined {
+  const header = request.headers.get('cookie');
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const [key, ...rest] = part.trim().split('=');
+    if (key === name) return decodeURIComponent(rest.join('='));
+  }
+  return undefined;
+}
+
+function isSecureRequest() {
+  return Bun.env.NODE_ENV === 'production' || Bun.env.BETTER_AUTH_URL?.startsWith('https://') === true;
+}
+
+function sessionCookieHeader(token: string, maxAge = sessionMaxAgeSeconds) {
+  const parts = [
+    `${sessionCookie}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${maxAge}`,
+  ];
+  if (isSecureRequest()) parts.push('Secure');
+  return parts.join('; ');
+}
+
+async function memberSession(db: Database, request: Request) {
+  const token = readCookie(request, sessionCookie);
+  if (!token) return null;
+  const rows = await db.query<MemberRow & {expires_at: string}>(`
+    SELECT m.id, m.phone, m.name, m.language, m.created_at, s.expires_at
+    FROM member_session s
+    JOIN member m ON m.id = s.member_id
+    WHERE s.token_hash = $1 AND s.expires_at > now()
+    LIMIT 1
+  `, [hashToken(token)]);
+  return rows[0] ?? null;
+}
+
+async function sessionPayload(db: Database, member: MemberRow): Promise<SessionPayload> {
+  const memberships = await db.query<MembershipRow>(`
+    SELECT ms.society_id, s.name, ms.member_number, ms.status
+    FROM membership ms
+    JOIN society s ON s.id = ms.society_id
+    WHERE ms.member_id = $1
+    ORDER BY s.sort_order
+  `, [member.id]);
+
+  return {
+    member: {
+      id: member.id,
+      phone: member.phone,
+      name: member.name,
+      language: member.language,
+      createdAt: member.created_at,
+    },
+    memberships: memberships.map(row => ({
+      societyId: row.society_id,
+      societyName: row.name,
+      memberNumber: row.member_number,
+      status: row.status,
+    })),
+  };
+}
+
+async function saveSelectedSocieties(
+  db: Database,
+  memberId: string,
+  ids: string[],
+  numbers: Record<string, unknown>,
+) {
+  const current = await db.query<{society_id: string}>(`
+    SELECT society_id FROM membership WHERE member_id = $1
+  `, [memberId]);
+  for (const row of current) {
+    if (!ids.includes(row.society_id)) {
+      await db.query('DELETE FROM membership WHERE member_id = $1 AND society_id = $2', [memberId, row.society_id]);
+    }
+  }
+
+  for (const societyId of ids) {
+    const rawNumber = numbers[societyId];
+    const memberNumber = typeof rawNumber === 'string' ? rawNumber.trim().slice(0, 40) : null;
+    await db.query(`
+      INSERT INTO membership (member_id, society_id, member_number, status)
+      VALUES ($1, $2, $3, 'claimed')
+      ON CONFLICT (member_id, society_id)
+      DO UPDATE SET member_number = COALESCE(EXCLUDED.member_number, membership.member_number)
+    `, [memberId, societyId, memberNumber || null]);
+  }
+}
+
+async function listSocieties(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  const rows = await db.query<{
+    id: string;
+    name: string;
+    full_name: string;
+    rights_type: string;
+    collects: string;
+    represents: string;
+    website_url: string | null;
+    statute_url: string | null;
+    policy_url: string | null;
+    transparency_url: string | null;
+    proxy_rules: Record<string, unknown>;
+  }>(`
+    SELECT id, name, full_name, rights_type, collects, represents,
+           website_url, statute_url, policy_url, transparency_url, proxy_rules
+    FROM society
+    ORDER BY sort_order
+  `);
+
+  const memberships = member
+    ? await db.query<{society_id: string; status: string}>(`
+        SELECT society_id, status FROM membership WHERE member_id = $1
+      `, [member.id])
+    : [];
+  const statusBySociety = new Map(memberships.map(row => [row.society_id, row.status]));
+
+  return json({
+    societies: rows.map(row => ({
+      id: row.id,
+      name: row.name,
+      fullName: row.full_name,
+      rightsType: row.rights_type,
+      collects: row.collects,
+      represents: row.represents,
+      links: {
+        website: row.website_url,
+        statute: row.statute_url,
+        policy: row.policy_url,
+        transparency: row.transparency_url,
+      },
+      proxyRules: row.proxy_rules,
+      membershipStatus: statusBySociety.get(row.id) ?? null,
+    })),
+  });
+}
+
+async function startSession(request: Request) {
+  const db = await getDatabase();
+  const existing = await memberSession(db, request);
+  const body = await readJson(request);
+  if (!body) return fail('Cererea nu este validă.');
+  if (body.consent !== true) {
+    return fail('Ai nevoie de acordul pentru a stoca datele contului.');
+  }
+
+  const rawName = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : '';
+  if (rawName.length < 2) return fail('Spune-ne cum vrei să apari în cont.');
+
+  const ids = Array.isArray(body.societies)
+    ? [...new Set(body.societies.filter((value): value is string => typeof value === 'string'))]
+    : [];
+  const known = await db.query<{id: string}>(`SELECT id FROM society`);
+  const knownIds = new Set(known.map(row => row.id));
+  if (ids.some(id => !knownIds.has(id))) return fail('Societate necunoscută.');
+
+  const numbers = body.memberNumbers && typeof body.memberNumbers === 'object'
+    ? body.memberNumbers as Record<string, unknown>
+    : {};
+
+  let member: MemberRow;
+  let isNew = false;
+
+  if (existing) {
+    await db.query('UPDATE member SET name = $2 WHERE id = $1', [existing.id, rawName]);
+    member = {...existing, name: rawName};
+  } else {
+    isNew = true;
+    member = {
+      id: `mem_${randomUUID()}`,
+      phone: null,
+      name: rawName,
+      language: 'ro',
+      created_at: new Date().toISOString(),
+    };
+    await db.query(`
+      INSERT INTO member (id, phone, name, language, consent_at)
+      VALUES ($1, NULL, $2, 'ro', now())
+    `, [member.id, member.name]);
+  }
+
+  if (ids.length > 0) {
+    await saveSelectedSocieties(db, member.id, ids, numbers);
+  }
+
+  const payload = await sessionPayload(db, member);
+  if (!isNew) return json(payload);
+
+  const token = `${randomUUID()}${randomUUID()}`;
+  await db.query(`
+    INSERT INTO member_session (token_hash, member_id, expires_at)
+    VALUES ($1, $2, now() + interval '30 days')
+  `, [hashToken(token), member.id]);
+
+  return json(payload, 200, {'Set-Cookie': sessionCookieHeader(token)});
+}
+
+async function getSession(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({member: null, memberships: []});
+  return json(await sessionPayload(db, member));
+}
+
+async function signOut(request: Request) {
+  const token = readCookie(request, sessionCookie);
+  if (token) {
+    const db = await getDatabase();
+    await db.query('DELETE FROM member_session WHERE token_hash = $1', [hashToken(token)]);
+  }
+  return json({ok: true}, 200, {'Set-Cookie': sessionCookieHeader('', 0)});
+}
+
+async function saveMemberships(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const body = await readJson(request);
+  if (!body || !Array.isArray(body.societies)) return fail('Alege cel puțin o societate.');
+  const ids = [...new Set(body.societies.filter((value): value is string => typeof value === 'string'))];
+  if (ids.length > 3) return fail('Prea multe societăți.');
+
+  const known = await db.query<{id: string}>(`SELECT id FROM society`);
+  const knownIds = new Set(known.map(row => row.id));
+  if (ids.some(id => !knownIds.has(id))) return fail('Societate necunoscută.');
+
+  const numbers = body.memberNumbers && typeof body.memberNumbers === 'object'
+    ? body.memberNumbers as Record<string, unknown>
+    : {};
+
+  await saveSelectedSocieties(db, member.id, ids, numbers);
+  return json(await sessionPayload(db, member));
+}
+
+async function deleteAccount(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  await db.query('DELETE FROM member WHERE id = $1', [member.id]);
+  return json({ok: true}, 200, {'Set-Cookie': sessionCookieHeader('', 0)});
+}
+
+export const memberApiRoutes = {
+  '/api/societies': {GET: listSocieties},
+  '/api/member/session': {GET: getSession, POST: startSession},
+  '/api/member/logout': {POST: signOut},
+  '/api/member/memberships': {POST: saveMemberships},
+  '/api/member/account': {DELETE: deleteAccount},
+};

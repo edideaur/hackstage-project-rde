@@ -18,6 +18,7 @@ import PrivacyPage from './pages/privacy';
 import ProposalDetailPage from './pages/proposal';
 import ProposalsPage from './pages/proposals';
 import SocietiesPage from './pages/societies';
+import {MemberSessionProvider, useMemberSession} from './session';
 
 const titles: Record<string, string> = {
   home: 'Acasă',
@@ -33,8 +34,18 @@ const titles: Record<string, string> = {
 };
 
 export default function MembersApp({pathname}: {pathname: string}) {
+  return (
+    <MemberSessionProvider>
+      <MembersShell pathname={pathname} />
+    </MemberSessionProvider>
+  );
+}
+
+function MembersShell({pathname}: {pathname: string}) {
   const {key} = useLocation();
+  const {member, isSignedIn, signOut} = useMemberSession();
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const route = matchMemberRoute(pathname);
   useRouteViewport(`${titles[route.page]} · Quorum`);
 
@@ -98,9 +109,35 @@ export default function MembersApp({pathname}: {pathname: string}) {
     </SideNavSection>
   );
 
+  async function handleSignOut() {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setIsSigningOut(false);
+    }
+  }
+
   const footer = (
     <SideNavSection title="Cont și informații" isHeaderHidden>
-      <SideNavItem label="Intră în cont" icon="check" href={memberPaths.join} />
+      {isSignedIn ? (
+        <SideNavItem
+          label={member?.name ? `Contul lui ${member.name}` : 'Contul meu'}
+          icon="check"
+          href={memberPaths.join}
+        />
+      ) : (
+        <SideNavItem label="Intră în cont" icon="check" href={memberPaths.join} />
+      )}
+      {isSignedIn && (
+        <SideNavItem
+          label="Deconectare"
+          icon="close"
+          isDisabled={isSigningOut}
+          onClick={() => void handleSignOut()}
+        />
+      )}
       <SideNavItem label="Confidențialitate" icon="info" href={privacyPath} />
       <SideNavItem label="Studio pentru labeluri" icon="upload" href={labelsPath} />
       <SideNavItem label="Acasă Quorum" icon="viewColumns" href="/" />
@@ -110,6 +147,7 @@ export default function MembersApp({pathname}: {pathname: string}) {
   return (
     <AppShell
       contentPadding={0}
+      height="auto"
       mobileNav={{
         isOpen: isDrawerOpen,
         onOpenChange: setIsDrawerOpen,
@@ -128,6 +166,7 @@ export default function MembersApp({pathname}: {pathname: string}) {
         </SideNav>
       }>
       <Layout
+        height="auto"
         contentWidth={1000}
         content={
           <LayoutContent padding={6} isScrollable={false}>

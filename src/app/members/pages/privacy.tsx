@@ -17,8 +17,9 @@ export default function PrivacyPage() {
           <VStack gap={1} hAlign="start">
             <Text size="lg" weight="semibold">Ce stocăm</Text>
             <Text as="p" color="secondary">
-              Numărul de telefon, numele pe care îl alegi, societățile și numerele de membru,
+              Numele pe care îl alegi, societățile și numerele de membru,
               intențiile de vot pe punctele de agendă, susținerile pentru propuneri și faptul că ai pregătit un formular de procură.
+              În prototip nu cerem număr de telefon și nu trimitem SMS.
             </Text>
           </VStack>
           <VStack gap={1} hAlign="start">
