@@ -1,5 +1,13 @@
 import {randomUUID} from 'node:crypto';
 import {getDatabase, type Database} from './db';
+import {
+  buildReport,
+  checkNeutralityPhrases,
+  normalizeQuote,
+  verifyCitations as verifyCitationList,
+  type CheckReport,
+  type NeutralityFlag,
+} from './summary-checks';
 
 // Admin review of agenda-item summaries. Only `approved` summaries are public
 // (every member-facing query filters on it), so approve/unpublish is the
@@ -26,6 +34,7 @@ type ItemRow = {
   status: string;
   reviewed_by: string | null;
   reviewed_at: string | Date | null;
+  checks: unknown;
 };
 
 type Citation = {page: number; quote: string; section?: string};
@@ -61,15 +70,7 @@ function parseCitations(value: unknown): Citation[] {
 // dashes and soft hyphens are normalised so PDF extraction noise does not
 // fail an honest quote.
 export function normalizeForQuote(value: string) {
-  return value
-    .normalize('NFC')
-    .replace(/­/g, '')
-    .replace(/[„”“"«»]/g, '"')
-    .replace(/[’‘`´]/g, "'")
-    .replace(/[–—−]/g, '-')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+  return normalizeQuote(value);
 }
 
 function excerptAround(text: string, quote: string) {
@@ -110,11 +111,69 @@ function iso(value: string | Date | null) {
   return value instanceof Date ? value.toISOString() : value;
 }
 
+
+function parseStored(value: unknown): CheckReport | null {
+  let parsed: unknown = value;
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return null;
+    }
+  }
+  if (typeof parsed !== 'object' || parsed === null) return null;
+  const report = parsed as Partial<CheckReport>;
+  return Array.isArray(report.citations) && report.neutrality ? (report as CheckReport) : null;
+}
+
+function itemFields(item: ItemRow) {
+  const fields: Record<string, string> = {
+    one_line: item.summary_short,
+    explanation: item.summary_long,
+  };
+  if (item.impact_performer) fields.impact_performer = item.impact_performer;
+  if (item.impact_songwriter) fields.impact_songwriter = item.impact_songwriter;
+  if (item.impact_producer) fields.impact_producer = item.impact_producer;
+  return fields;
+}
+
+// Live phrase-list flags on the current text, plus model flags from the
+// generation-time report while the text is unchanged since then.
+function neutralityFlagsFor(item: ItemRow): NeutralityFlag[] {
+  const flags = checkNeutralityPhrases(itemFields(item));
+  const stored = parseStored(item.checks);
+  const keys = new Set(flags.map(flag => `${flag.field}|${flag.text}`));
+  for (const flag of stored?.neutrality.flags ?? []) {
+    if (flag.source === 'model' && !keys.has(`${flag.field}|${flag.text}`)) flags.push(flag);
+  }
+  return flags;
+}
+
+function storedChecks(item: ItemRow) {
+  const stored = parseStored(item.checks);
+  return stored ? {checkedAt: stored.checkedAt, passed: stored.passed, method: stored.neutrality.method} : null;
+}
+
+// Recompute the offline report for the current text after an edit.
+async function freshReport(db: Database, item: ItemRow): Promise<CheckReport> {
+  const citations = parseCitations(item.citations);
+  let chunks: Array<{page: number; section: string | null; text: string}> = [];
+  if (item.source_document_id) {
+    chunks = await db.query('SELECT page, section, text FROM chunk WHERE document_id = $1 ORDER BY page, id', [
+      item.source_document_id,
+    ]);
+  }
+  return buildReport(
+    verifyCitationList(citations.map(({page, quote}) => ({page, quote})), chunks),
+    {method: 'phrase_list', flags: checkNeutralityPhrases(itemFields(item))},
+  );
+}
+
 const itemSelect = `
   SELECT ai.id, ai.assembly_id, a.title AS assembly_title, s.name AS society_name,
          ai.order_index, ai.title, ai.source_document_id, ai.summary_short, ai.summary_long,
          ai.impact_performer, ai.impact_songwriter, ai.impact_producer, ai.citations,
-         ai.status, ai.reviewed_by, ai.reviewed_at
+         ai.status, ai.reviewed_by, ai.reviewed_at, ai.checks
   FROM agenda_item ai
   JOIN assembly a ON a.id = ai.assembly_id
   JOIN society s ON s.id = a.society_id
@@ -137,6 +196,8 @@ async function presentItem(db: Database, item: ItemRow) {
     },
     citations,
     allCitationsVerified: citations.length > 0 && citations.every(citation => citation.isVerified),
+    neutralityFlags: neutralityFlagsFor(item),
+    checks: storedChecks(item),
     reviewedBy: item.reviewed_by,
     reviewedAt: iso(item.reviewed_at),
   };
@@ -231,7 +292,9 @@ export async function reviewAction(request: Request, actor: Actor) {
       WHERE id = $1
     `, [id, next.summaryShort, next.summaryLong, next.impactPerformer, next.impactSongwriter,
       next.impactProducer, isPublished, actor.email]);
-    const after = (await loadItem(db, id))!;
+    let after = (await loadItem(db, id))!;
+    await db.query('UPDATE agenda_item SET checks = $2::jsonb WHERE id = $1', [id, JSON.stringify(await freshReport(db, after))]);
+    after = (await loadItem(db, id))!;
     await audit(db, actor, 'summary.edit', id, {before: snapshot(before), after: snapshot(after)});
     return json({item: await presentItem(db, after)});
   }
@@ -249,6 +312,17 @@ export async function reviewAction(request: Request, actor: Actor) {
         message: citations.length === 0
           ? 'Nu poți aproba un rezumat fără citate din documentul sursă.'
           : `Aprobarea este blocată: ${failing.length} citat(e) nu apar cuvânt cu cuvânt în document.`,
+      }, 409);
+    }
+    const flags = neutralityFlagsFor(before);
+    if (flags.length > 0) {
+      await audit(db, actor, 'summary.approve_blocked', id, {
+        before: snapshot(before),
+        reason: 'recommendation or judgment language',
+        flags: flags.map(flag => ({field: flag.field, text: flag.text, reason: flag.reason, source: flag.source})),
+      });
+      return json({
+        message: `Aprobarea este blocată: textul conține formulări de recomandare sau judecată (${flags.map(flag => `"${flag.text}"`).join(', ')}). Reformulează descriptiv.`,
       }, 409);
     }
     await db.query(`

@@ -1,20 +1,35 @@
 import {randomUUID} from 'node:crypto';
-import {normalizeForQuote} from './admin-review-api';
 import type {Database} from './db';
+import {
+  buildReport,
+  checkNeutrality,
+  describeCitationFailure,
+  findRecommendation,
+  fold,
+  normalizeQuote,
+  verifyCitations,
+  type CheckReport,
+  type NeutralityModelCall,
+  type SourceChunk,
+  type SummaryFields,
+} from './summary-checks';
 
 // Generates a DRAFT plain-Romanian summary for one agenda item from retrieved
 // document chunks. It never publishes: the result is stored as `needs_review`
-// and an admin approves it on /admin/review. Approved summaries are never
-// touched. With no model configured, nothing changes and the committed,
-// reviewed seed summaries keep serving the demo.
+// together with its check report, and an admin approves it on /admin/review.
+// Approved summaries are never touched. With no model configured, nothing
+// changes and the committed, reviewed seed summaries keep serving the demo.
 //
-//   LLM_API_URL    OpenAI-compatible chat completions endpoint
-//   LLM_API_KEY    bearer key
-//   LLM_MODEL      defaults to muse-ember-1.1-free
+//   LLM_API_URL      OpenAI-compatible chat completions endpoint
+//   LLM_API_KEY      bearer key
+//   LLM_MODEL        defaults to muse-ember-1.1-free
+//   LLM_CHECK_MODEL  cheaper model for the neutrality check; defaults to LLM_MODEL
 
 const ATTEMPTS = 2;
 const TIMEOUT_MS = 20_000;
 const TOP_CHUNKS = 6;
+
+export {findRecommendation, type SourceChunk};
 
 export type SummaryCitation = {page: number; quote: string};
 
@@ -27,37 +42,11 @@ export type GeneratedSummary = {
   citations: SummaryCitation[];
 };
 
-export type SourceChunk = {page: number; section: string | null; text: string};
-
 export type GenerateResult =
-  | {status: 'generated'; itemId: string; summary: GeneratedSummary}
+  | {status: 'generated'; itemId: string; summary: GeneratedSummary; report: CheckReport}
   | {status: 'skipped_approved'; itemId: string}
   | {status: 'fallback'; itemId: string; reason: string}
   | {status: 'failed'; itemId: string; reason: string};
-
-function fold(text: string) {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ');
-}
-
-// The summary must describe what the policy says, never tell anyone how to
-// vote. Patterns run on accent-folded lowercase text (JS `\b` ignores accents).
-const recommendationPatterns: RegExp[] = [
-  /\b(nu )?ar trebui sa (vot|aprob|sustin|resping|alegi|alegeti|abtin)/,
-  /\bar fi bine sa (vot|aprob|sustin|resping|alegi|alegeti)/,
-  /\bvot(eaza|ati|ezi|eze)\b/,
-  /\b(iti|va|te|v-?) ?(recomand|sugerez|sfatuiesc|indemn)/,
-  /\b(recomand|recomandam|sugeram|sfatuim|indemnam)\b/,
-  /\bvotul (tau |dumneavoastra )?(ideal|corect|potrivit)/,
-];
-
-export function findRecommendation(text: string): string | null {
-  const folded = fold(text);
-  for (const pattern of recommendationPatterns) {
-    const match = pattern.exec(folded);
-    if (match) return match[0];
-  }
-  return null;
-}
 
 function countSentences(text: string) {
   return (text.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) ?? []).map(s => s.trim()).filter(Boolean).length;
@@ -72,11 +61,20 @@ function str(value: unknown, field: string, errors: string[], max: number) {
   return value.trim();
 }
 
-// Strict validation of the model's JSON. Returns the typed summary or every
-// problem found, which is fed back to the model on a retry.
-export function validateSummary(
+export function summaryFields(summary: GeneratedSummary): SummaryFields {
+  return {
+    one_line: summary.oneLine,
+    explanation: summary.explanation,
+    impact_performer: summary.impactPerformer,
+    impact_songwriter: summary.impactSongwriter,
+    impact_producer: summary.impactProducer,
+  };
+}
+
+// Structure only: field types, lengths, sentence count, and that each citation
+// has a page and a quote. Whether the quote is real is the verifier's job.
+export function parseSummaryShape(
   raw: unknown,
-  chunks: SourceChunk[],
 ): {ok: true; summary: GeneratedSummary} | {ok: false; errors: string[]} {
   const errors: string[] = [];
   if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
@@ -95,45 +93,19 @@ export function validateSummary(
     if (sentences < 3 || sentences > 5) errors.push(`explanation are ${sentences} propoziții, trebuie 3–5`);
   }
 
-  for (const [field, text] of [
-    ['one_line', oneLine],
-    ['explanation', explanation],
-    ['impact_performer', impactPerformer],
-    ['impact_songwriter', impactSongwriter],
-    ['impact_producer', impactProducer],
-  ] as const) {
-    const hit = findRecommendation(text);
-    if (hit) errors.push(`${field} conține o recomandare de vot ("${hit}"); folosește formulări descriptive`);
-  }
-
   const citations: SummaryCitation[] = [];
   if (!Array.isArray(data.citations) || data.citations.length === 0) {
     errors.push('citations trebuie să conțină cel puțin un citat');
   } else {
-    const byPage = new Map<number, string>();
-    for (const chunk of chunks) {
-      byPage.set(chunk.page, `${byPage.get(chunk.page) ?? ''} ${chunk.text}`);
-    }
     data.citations.forEach((entry, index) => {
-      if (typeof entry !== 'object' || entry === null) {
-        errors.push(`citations[${index}] nu este un obiect`);
-        return;
-      }
-      const {page, quote} = entry as Record<string, unknown>;
+      const {page, quote} = (typeof entry === 'object' && entry !== null ? entry : {}) as Record<string, unknown>;
       if (typeof page !== 'number' || !Number.isInteger(page) || page < 1) {
         errors.push(`citations[${index}].page lipsește sau nu este un număr de pagină`);
-        return;
+      } else if (typeof quote !== 'string' || quote.trim() === '') {
+        errors.push(`citations[${index}].quote lipsește`);
+      } else {
+        citations.push({page, quote: quote.trim()});
       }
-      if (typeof quote !== 'string' || quote.trim().length < 10) {
-        errors.push(`citations[${index}].quote lipsește sau este prea scurt`);
-        return;
-      }
-      const pageText = normalizeForQuote(byPage.get(page) ?? '');
-      if (!pageText.includes(normalizeForQuote(quote))) {
-        errors.push(`citations[${index}] (pagina ${page}) nu apare cuvânt cu cuvânt în fragmentele furnizate`);
-        return;
-      }
-      citations.push({page, quote: quote.trim()});
     });
   }
 
@@ -144,8 +116,27 @@ export function validateSummary(
   };
 }
 
+// Offline check: shape + verbatim citations + banned phrases. Used by tests and
+// as the hard gate; the stored report also carries the optional model check.
+export function validateSummary(
+  raw: unknown,
+  chunks: SourceChunk[],
+): {ok: true; summary: GeneratedSummary} | {ok: false; errors: string[]} {
+  const shape = parseSummaryShape(raw);
+  if (!shape.ok) return shape;
+  const errors: string[] = [];
+  for (const check of verifyCitations(shape.summary.citations, chunks)) {
+    if (!check.ok) errors.push(`citatul de pe pagina ${check.page}: ${describeCitationFailure(check)}`);
+  }
+  for (const [field, text] of Object.entries(summaryFields(shape.summary))) {
+    const hit = findRecommendation(text);
+    if (hit) errors.push(`${field} conține o recomandare de vot ("${hit}"); folosește formulări descriptive`);
+  }
+  return errors.length > 0 ? {ok: false, errors} : shape;
+}
+
 function tokens(text: string) {
-  return fold(normalizeForQuote(text))
+  return fold(normalizeQuote(text))
     .split(/[^a-z0-9]+/)
     .filter(token => token.length > 3)
     // Crude Romanian stemming: compare on a 5-letter prefix so that
@@ -187,7 +178,7 @@ function userPrompt(title: string, chunks: SourceChunk[]) {
 }
 
 // Adapter: one place that knows the wire format, timeout and JSON parsing.
-async function callModel(messages: ChatMessage[]): Promise<unknown> {
+async function callChat(messages: ChatMessage[], model?: string): Promise<unknown> {
   const url = Bun.env.LLM_API_URL?.trim();
   const key = Bun.env.LLM_API_KEY?.trim();
   if (!url || !key) throw new Error('model_not_configured');
@@ -196,7 +187,7 @@ async function callModel(messages: ChatMessage[]): Promise<unknown> {
     method: 'POST',
     headers: {'Content-Type': 'application/json', Authorization: `Bearer ${key}`},
     body: JSON.stringify({
-      model: Bun.env.LLM_MODEL?.trim() || 'muse-ember-1.1-free',
+      model: model || Bun.env.LLM_MODEL?.trim() || 'muse-ember-1.1-free',
       temperature: 0.1,
       response_format: {type: 'json_object'},
       messages,
@@ -214,32 +205,86 @@ export function isModelConfigured() {
   return Boolean(Bun.env.LLM_API_URL?.trim() && Bun.env.LLM_API_KEY?.trim());
 }
 
-// Up to ATTEMPTS tries. After a rejected answer the validation errors are sent
-// back so the model can correct itself; the last error is reported on failure.
+const neutralityPrompt =
+  'Ești un verificator de neutralitate. Primești câmpuri dintr-un rezumat despre un document al unei societăți de gestiune. ' +
+  'Marchează orice formulare care recomandă cum să voteze cineva, îndeamnă la o alegere, sau exprimă o judecată ' +
+  '(bun/rău, corect/greșit, avantajos/dezavantajos) în loc să descrie ce spune documentul. ' +
+  'Descrierile neutre ("politica prevede…") NU se marchează. ' +
+  'Returnează JSON strict: {"flags": [{"field": string, "text": string, "reason": string}]}; flags gol dacă totul e neutru.';
+
+// Second, cheaper model pass. Returns null when no model is configured so the
+// caller falls back to the phrase list alone.
+export function neutralityModelCall(): NeutralityModelCall | undefined {
+  if (!isModelConfigured()) return undefined;
+  return fields => callChat(
+    [
+      {role: 'system', content: neutralityPrompt},
+      {role: 'user', content: JSON.stringify(fields)},
+    ],
+    Bun.env.LLM_CHECK_MODEL?.trim() || undefined,
+  );
+}
+
+export async function runChecks(
+  summary: GeneratedSummary,
+  chunks: SourceChunk[],
+  modelCall?: NeutralityModelCall,
+): Promise<CheckReport> {
+  const citations = verifyCitations(summary.citations, chunks);
+  const neutrality = await checkNeutrality(summaryFields(summary), modelCall);
+  return buildReport(citations, neutrality);
+}
+
+function failureFeedback(report: CheckReport) {
+  const problems = [
+    ...report.citations.filter(check => !check.ok).map(check => `citatul de pe pagina ${check.page}: ${describeCitationFailure(check)}`),
+    ...report.neutrality.flags.map(flag => `${flag.field}: "${flag.text}" (${flag.reason})`),
+  ];
+  return problems.join('; ');
+}
+
+// Up to ATTEMPTS tries. After a rejected answer the failures are sent back so
+// the model can correct itself once. If the last attempt still fails the
+// checks, the draft is returned with its failing report so an admin can see
+// what went wrong (it stays needs_review and cannot be approved as is).
 export async function generateSummary(
   title: string,
   chunks: SourceChunk[],
-): Promise<{ok: true; summary: GeneratedSummary} | {ok: false; reason: string}> {
+  modelCall: NeutralityModelCall | undefined = neutralityModelCall(),
+): Promise<{ok: true; summary: GeneratedSummary; report: CheckReport} | {ok: false; reason: string}> {
   const messages: ChatMessage[] = [
     {role: 'system', content: systemPrompt},
     {role: 'user', content: userPrompt(title, chunks)},
   ];
   let reason = 'necunoscut';
+  let lastDraft: {summary: GeneratedSummary; report: CheckReport} | null = null;
+
   for (let attempt = 1; attempt <= ATTEMPTS; attempt += 1) {
     try {
-      const raw = await callModel(messages);
-      const checked = validateSummary(raw, chunks);
-      if (checked.ok) return checked;
-      reason = checked.errors.join('; ');
+      const raw = await callChat(messages);
+      const shape = parseSummaryShape(raw);
+      if (!shape.ok) {
+        reason = shape.errors.join('; ');
+        messages.push(
+          {role: 'assistant', content: JSON.stringify(raw)},
+          {role: 'user', content: `Răspunsul nu este valid: ${reason}. Corectează și returnează din nou doar JSON.`},
+        );
+        continue;
+      }
+      const report = await runChecks(shape.summary, chunks, modelCall);
+      if (report.passed) return {ok: true, summary: shape.summary, report};
+      lastDraft = {summary: shape.summary, report};
+      reason = failureFeedback(report);
       messages.push(
         {role: 'assistant', content: JSON.stringify(raw)},
-        {role: 'user', content: `Răspunsul nu este valid: ${reason}. Corectează și returnează din nou doar JSON.`},
+        {role: 'user', content: `Verificările au eșuat: ${reason}. Corectează și returnează din nou doar JSON.`},
       );
     } catch (cause) {
       reason = cause instanceof Error ? cause.message : 'eroare model';
       if (reason === 'model_not_configured') break;
     }
   }
+  if (lastDraft) return {ok: true, ...lastDraft};
   return {ok: false, reason};
 }
 
@@ -285,17 +330,17 @@ export async function generateDraftForItem(db: Database, itemId: string, actorEm
     return {status: 'failed', itemId, reason: result.reason};
   }
 
-  const {summary} = result;
+  const {summary, report} = result;
   // Re-check status in the UPDATE itself so a concurrent approval is never overwritten.
   const updated = await db.query<{id: string}>(`
     UPDATE agenda_item
     SET summary_short = $2, summary_long = $3, impact_performer = $4, impact_songwriter = $5,
-        impact_producer = $6, citations = $7::jsonb, status = 'needs_review'
+        impact_producer = $6, citations = $7::jsonb, checks = $8::jsonb, status = 'needs_review'
     WHERE id = $1 AND status <> 'approved'
     RETURNING id
   `, [
     itemId, summary.oneLine, summary.explanation, summary.impactPerformer, summary.impactSongwriter,
-    summary.impactProducer, JSON.stringify(summary.citations),
+    summary.impactProducer, JSON.stringify(summary.citations), JSON.stringify(report),
   ]);
   if (updated.length === 0) return {status: 'skipped_approved', itemId};
 
@@ -307,8 +352,9 @@ export async function generateDraftForItem(db: Database, itemId: string, actorEm
       JSON.stringify({
         before: {status: item.status, summaryShort: item.summary_short},
         after: {status: 'needs_review', summaryShort: summary.oneLine, citations: summary.citations},
+        checks: {passed: report.passed, neutrality: report.neutrality.method, failures: failureFeedback(report) || null},
       }),
     ],
   );
-  return {status: 'generated', itemId, summary};
+  return {status: 'generated', itemId, summary, report};
 }

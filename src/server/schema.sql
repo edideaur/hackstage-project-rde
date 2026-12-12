@@ -238,3 +238,6 @@ BEGIN
       CHECK (status <> 'approved' OR (reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL));
   END IF;
 END $$;
+
+-- Latest citation-verification and neutrality report for the item's summary.
+ALTER TABLE agenda_item ADD COLUMN IF NOT EXISTS checks jsonb;
