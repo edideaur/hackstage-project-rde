@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS member (
 );
 
 ALTER TABLE member ALTER COLUMN phone DROP NOT NULL;
+ALTER TABLE member ADD COLUMN IF NOT EXISTS consent_version text;
 
 CREATE TABLE IF NOT EXISTS membership (
   member_id text NOT NULL REFERENCES member(id) ON DELETE CASCADE,

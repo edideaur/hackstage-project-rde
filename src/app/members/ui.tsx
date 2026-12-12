@@ -1,7 +1,10 @@
 import {Button} from '@astryxdesign/core/Button';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
+import {Link} from '@astryxdesign/core/Link';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import type {ReactNode} from 'react';
+import {privacyPath} from '../quorum/navigation';
+import {memberPaths} from './navigation';
 
 export function MemberPage({
   eyebrow,
@@ -59,6 +62,24 @@ export function MetaRow({items}: {items: Array<{label: string; value: string}>})
           <Text weight="medium">{item.value}</Text>
         </VStack>
       ))}
+    </HStack>
+  );
+}
+
+// Shared across every member screen through the MembersApp shell.
+export function MemberFooter() {
+  return (
+    <HStack gap={4} wrap="wrap" hAlign="between" vAlign="center" width="100%">
+      <VStack gap={0.5} hAlign="start">
+        <Text type="label" color="secondary">Prototip · date demonstrative</Text>
+        <Text type="supporting" color="secondary">
+          Quorum nu ține voturi, nu primește procuri și nu vinde date.
+        </Text>
+      </VStack>
+      <HStack gap={4} wrap="wrap">
+        <Link href={privacyPath}>Nota de confidențialitate</Link>
+        <Link href={memberPaths.join}>Datele mele</Link>
+      </HStack>
     </HStack>
   );
 }

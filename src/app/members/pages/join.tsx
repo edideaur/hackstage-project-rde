@@ -3,7 +3,8 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {CheckboxList, CheckboxListItem} from '@astryxdesign/core/CheckboxList';
-import {HStack, VStack} from '@astryxdesign/core/Layout';
+import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
+import {HStack, Layout, LayoutContent, LayoutFooter, VStack} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
@@ -19,9 +20,18 @@ type SocietyOption = {
   collects: string;
 };
 
+function formatDate(value: string | null) {
+  if (!value) return 'neînregistrat';
+  return new Intl.DateTimeFormat('ro-RO', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(value));
+}
+
 export default function JoinPage() {
   const navigate = useNavigate();
-  const {member, memberships, isSignedIn, startSession, signOut} = useMemberSession();
+  const {member, memberships, isSignedIn, startSession, signOut, deleteAccount} = useMemberSession();
   const [name, setName] = useState(member?.name ?? '');
   const [consent, setConsent] = useState(isSignedIn);
   const [societies, setSocieties] = useState<SocietyOption[]>([]);
@@ -31,6 +41,10 @@ export default function JoinPage() {
   );
   const [error, setError] = useState('');
   const [isBusy, setIsBusy] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [confirmation, setConfirmation] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     if (!member) return;
@@ -75,6 +89,29 @@ export default function JoinPage() {
       setError(cause instanceof Error ? cause.message : 'Nu am putut salva contul.');
     } finally {
       setIsBusy(false);
+    }
+  }
+
+  function closeDeleteDialog(open: boolean) {
+    setIsDeleteOpen(open);
+    if (!open) {
+      setConfirmation('');
+      setDeleteError('');
+    }
+  }
+
+  async function handleDelete() {
+    if (confirmation.trim().toUpperCase() !== 'ȘTERGE') return;
+    setDeleteError('');
+    setIsDeleting(true);
+    try {
+      const deleted = await deleteAccount(confirmation.trim());
+      setIsDeleteOpen(false);
+      void navigate(memberPaths.home, {replace: true, state: {accountDeleted: deleted}});
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : 'Nu am putut șterge contul.');
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -152,8 +189,8 @@ export default function JoinPage() {
           ) : (
             <>
               <CheckboxInput
-                label="Accept nota de confidențialitate și stocarea datelor contului."
-                description="Poți șterge contul oricând. Intențiile de vot nu sunt publice."
+                label="Sunt de acord ca Quorum să stocheze numele, apartenențele, intențiile de vot și susținerile mele."
+                description="Bifa este goală până o alegi tu. Poți retrage acordul oricând ștergându-ți contul."
                 value={consent}
                 onChange={setConsent}
               />
@@ -171,10 +208,95 @@ export default function JoinPage() {
         </VStack>
       </Card>
 
+      {isSignedIn && (
+        <Card padding={6}>
+          <VStack gap={4} hAlign="start" width="100%" maxWidth={620}>
+            <Text size="lg" weight="semibold">Datele tale</Text>
+            <Text as="p" color="secondary">
+              Acord pentru stocarea intențiilor și susținerilor: {formatDate(member?.consentAt ?? null)}
+              {member?.consentVersion ? ` · versiunea ${member.consentVersion}` : ''}.
+            </Text>
+            <HStack gap={2} wrap="wrap">
+              <Button label="Descarcă datele mele" href="/api/member/export" />
+              <Button label="Citește nota de confidențialitate" href={privacyPath} />
+            </HStack>
+            <VStack gap={2} hAlign="start">
+              <Text weight="semibold">Șterge contul</Text>
+              <Text as="p" color="secondary">
+                Șterge definitiv numele, apartenențele, intențiile de vot, susținerile,
+                formularele de procură pregătite și sesiunile. Rămân doar numere anonime,
+                fără numele tău.
+              </Text>
+              <Button
+                label="Șterge contul"
+                variant="destructive"
+                onClick={() => setIsDeleteOpen(true)}
+              />
+            </VStack>
+          </VStack>
+        </Card>
+      )}
+
       <Text color="secondary" type="label">
         Numele și societățile sunt vizibile doar pentru tine. Susținerile pot apărea public doar ca număr,
         iar numele tău doar dacă alegi explicit.
       </Text>
+
+      {isSignedIn && (
+        <Dialog
+          isOpen={isDeleteOpen}
+          onOpenChange={closeDeleteDialog}
+          purpose="form"
+          width={480}>
+          <Layout
+            header={
+              <DialogHeader
+                title="Șterge contul definitiv?"
+                subtitle="Această acțiune nu poate fi anulată."
+                onOpenChange={closeDeleteDialog}
+              />
+            }
+            content={
+              <LayoutContent>
+                <VStack gap={4} hAlign="start">
+                  <Text as="p">
+                    Se șterg numele, apartenențele, intențiile de vot, susținerile,
+                    formularele de procură pregătite și toate sesiunile deschise.
+                  </Text>
+                  <Text as="p" color="secondary">
+                    Contoarele anonime rămân, dar nu mai pot fi legate de tine.
+                    Nu păstrăm numele, telefonul sau conținutul acțiunilor tale.
+                  </Text>
+                  <TextInput
+                    label="Scrie ȘTERGE pentru a confirma"
+                    value={confirmation}
+                    onChange={setConfirmation}
+                  />
+                  {deleteError && <Banner status="error" title={deleteError} />}
+                </VStack>
+              </LayoutContent>
+            }
+            footer={
+              <LayoutFooter hasDivider>
+                <HStack gap={2} hAlign="end" width="100%">
+                  <Button
+                    label="Anulează"
+                    isDisabled={isDeleting}
+                    onClick={() => closeDeleteDialog(false)}
+                  />
+                  <Button
+                    label={isDeleting ? 'Se șterge…' : 'Șterge definitiv'}
+                    variant="destructive"
+                    isLoading={isDeleting}
+                    isDisabled={isDeleting || confirmation.trim().toUpperCase() !== 'ȘTERGE'}
+                    onClick={() => void handleDelete()}
+                  />
+                </HStack>
+              </LayoutFooter>
+            }
+          />
+        </Dialog>
+      )}
     </MemberPage>
   );
 }

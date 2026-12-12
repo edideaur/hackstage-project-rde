@@ -1,11 +1,24 @@
 import {createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode} from 'react';
+import {clearConsent, recordConsent} from './consent';
 
 export type MemberProfile = {
   id: string;
   phone: string | null;
   name: string | null;
   language: string;
+  consentAt: string | null;
+  consentVersion: string | null;
   createdAt: string;
+};
+
+export type DeletedAccountSummary = {
+  member: number;
+  memberships: number;
+  intentions: number;
+  backings: number;
+  proxyForms: number;
+  sessions: number;
+  questions: number;
 };
 
 export type Membership = {
@@ -31,7 +44,7 @@ type SessionContextValue = SessionState & {
   }) => Promise<void>;
   saveMemberships: (societies: string[], memberNumbers: Record<string, string>) => Promise<void>;
   signOut: () => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (confirm: string) => Promise<DeletedAccountSummary>;
   refresh: () => Promise<void>;
 };
 
@@ -93,6 +106,7 @@ export function MemberSessionProvider({children}: {children: ReactNode}) {
       method: 'POST',
       body: JSON.stringify(input),
     });
+    if (input.consent) recordConsent();
     setSession({member: result.member, memberships: result.memberships ?? []});
   }, []);
 
@@ -109,9 +123,14 @@ export function MemberSessionProvider({children}: {children: ReactNode}) {
     setSession(emptySession);
   }, []);
 
-  const deleteAccount = useCallback(async () => {
-    await call('/api/member/account', {method: 'DELETE'});
+  const deleteAccount = useCallback(async (confirm: string) => {
+    const result = await call<{ok: boolean; deleted: DeletedAccountSummary}>('/api/member/account', {
+      method: 'DELETE',
+      body: JSON.stringify({confirm}),
+    });
+    clearConsent();
     setSession(emptySession);
+    return result.deleted;
   }, []);
 
   const value = useMemo<SessionContextValue>(() => ({
