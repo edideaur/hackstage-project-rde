@@ -1,9 +1,10 @@
-import {randomUUID} from 'node:crypto';
+import {hashIp, logAudit, requestIp, type IpServer} from './audit';
 import {getDatabase, type Database} from './db';
 
 // Admin review of agenda-item summaries. Only `approved` summaries are public
 // (every member-facing query filters on it), so approve/unpublish is the
-// publish switch. Every action, including blocked ones, writes audit_log.
+// publish switch. Every action, including blocked ones, appends an audit_log
+// row through logAudit(); audit rows are never updated or deleted.
 
 const noStore = {'Cache-Control': 'no-store'};
 
@@ -156,17 +157,24 @@ function snapshot(item: ItemRow) {
 }
 
 async function audit(
-  db: Database,
   actor: Actor,
   action: string,
   objectId: string,
-  detail: Record<string, unknown>,
+  before: unknown,
+  after: unknown,
+  detail?: unknown,
+  ipHash?: string | null,
 ) {
-  await db.query(
-    `INSERT INTO audit_log (id, actor, action, object_type, object_id, detail)
-     VALUES ($1, $2, $3, 'agenda_item', $4, $5)`,
-    [randomUUID(), actor.email, action, objectId, JSON.stringify(detail)],
-  );
+  await logAudit({
+    actor: actor.email,
+    action,
+    objectType: 'agenda_item',
+    objectId,
+    before,
+    after,
+    detail,
+    ipHash,
+  });
 }
 
 async function loadItem(db: Database, id: string) {
@@ -188,7 +196,7 @@ function cleanText(value: unknown, max: number): string | null | undefined {
   return value.trim().slice(0, max);
 }
 
-export async function reviewAction(request: Request, actor: Actor) {
+export async function reviewAction(request: Request, actor: Actor, server?: IpServer | null) {
   let body: Record<string, unknown>;
   try {
     const parsed = await request.json();
@@ -204,6 +212,7 @@ export async function reviewAction(request: Request, actor: Actor) {
     return json({message: 'Alege un punct și o acțiune.'}, 400);
   }
 
+  const ipHash = hashIp(requestIp(request, server));
   const db = await getDatabase();
   const before = await loadItem(db, id);
   if (!before) return json({message: 'Punctul de agendă nu există.'}, 404);
@@ -232,7 +241,7 @@ export async function reviewAction(request: Request, actor: Actor) {
     `, [id, next.summaryShort, next.summaryLong, next.impactPerformer, next.impactSongwriter,
       next.impactProducer, isPublished, actor.email]);
     const after = (await loadItem(db, id))!;
-    await audit(db, actor, 'summary.edit', id, {before: snapshot(before), after: snapshot(after)});
+    await audit(actor, 'summary.edit', id, snapshot(before), snapshot(after), undefined, ipHash);
     return json({item: await presentItem(db, after)});
   }
 
@@ -240,11 +249,10 @@ export async function reviewAction(request: Request, actor: Actor) {
     const citations = await verifyCitations(db, before);
     const failing = citations.filter(citation => !citation.isVerified);
     if (citations.length === 0 || failing.length > 0) {
-      await audit(db, actor, 'summary.approve_blocked', id, {
-        before: snapshot(before),
+      await audit(actor, 'summary.approve_blocked', id, snapshot(before), null, {
         reason: citations.length === 0 ? 'no citations' : 'citation failed verbatim check',
         failingPages: failing.map(citation => citation.page),
-      });
+      }, ipHash);
       return json({
         message: citations.length === 0
           ? 'Nu poți aproba un rezumat fără citate din documentul sursă.'
@@ -255,12 +263,12 @@ export async function reviewAction(request: Request, actor: Actor) {
       UPDATE agenda_item SET status = 'approved', reviewed_by = $2, reviewed_at = now() WHERE id = $1
     `, [id, actor.email]);
     const after = (await loadItem(db, id))!;
-    await audit(db, actor, 'summary.approve', id, {before: snapshot(before), after: snapshot(after)});
+    await audit(actor, 'summary.approve', id, snapshot(before), snapshot(after), undefined, ipHash);
     return json({item: await presentItem(db, after)});
   }
 
   await db.query(`UPDATE agenda_item SET status = 'needs_review' WHERE id = $1`, [id]);
   const after = (await loadItem(db, id))!;
-  await audit(db, actor, 'summary.unpublish', id, {before: snapshot(before), after: snapshot(after)});
+  await audit(actor, 'summary.unpublish', id, snapshot(before), snapshot(after), undefined, ipHash);
   return json({item: await presentItem(db, after)});
 }

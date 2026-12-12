@@ -19,3 +19,40 @@ Local demo credentials come from `createAuth()` in `auth-server.ts`: when the se
 6. Remove the local demo credential path entirely from production builds.
 
 Do not put real member data behind a password-only admin account.
+
+# Jurnal de audit
+
+## Ce se înregistrează
+
+Every admin action appends a row to `audit_log` through `logAudit()` in `src/server/audit.ts`. A row holds the actor (admin email, or `anonim` for a blocked request), the action, the object type and id, `before`/`after` JSON snapshots, a hashed client address and the timestamp. The legacy `detail` column keeps small extra facts, such as why an approval was blocked.
+
+Actions currently written:
+
+- `admin.signin` and `admin.signin_failed` — successful and failed admin sign-ins.
+- `admin.access_denied` — an admin API call rejected by `requireAdmin()` (403).
+- `summary.approve`, `summary.unpublish`, `summary.edit`, `summary.approve_blocked` — the publish switch and blocked approvals.
+- `summary.generate` and `summary.generate_failed` — draft generation.
+
+Proposal moderation and membership verification do not have an admin action in this build yet (`/admin/proposals` is still an empty state). When those routes are added they must call `logAudit()` with `objectType` `proposal` or `membership`.
+
+## Immutability
+
+`audit_log` is append-only. The code only inserts, and there is no update or delete route. Production should also grant the request role `INSERT` and `SELECT` only, so a compromised request path cannot rewrite history:
+
+```sql
+REVOKE UPDATE, DELETE ON audit_log FROM quorum_app;
+```
+
+Retention deletes, if the policy requires them, must run as a separate privileged maintenance job against the database — never through the app.
+
+## IP hashing
+
+The raw client address is never stored. `hashIp()` computes `sha256(AUDIT_IP_SALT + ':' + address)` and stores only the hex digest. Set `AUDIT_IP_SALT` in production and keep it stable; without the salt the demo fallback is used, which makes hashes comparable across deployments. Rotating the salt changes future hashes but leaves old rows valid.
+
+## Viewer and CSV
+
+`/admin/audit` (admin-only) filters by actor, object type, object id and a date range. Rows expand to show the before/after JSON. `GET /api/admin/audit` returns `{items, total, limit, offset}`; the limit defaults to 50 and is clamped to 1–200. `GET /api/admin/audit.csv` takes the same filters, uses RFC 4180 escaping and caps the export at 10,000 rows with `Content-Disposition: attachment; filename="quorum-audit-YYYY-MM-DD.csv"`.
+
+## Retention
+
+Keep audit rows at least 24 months; keep rows that concern published summaries or membership decisions for as long as the related decision can be challenged. A yearly review should either archive a closed year to cold storage or delete it as a whole period, never individual rows. Export the period to CSV first and store that export with the same access rules as the database.

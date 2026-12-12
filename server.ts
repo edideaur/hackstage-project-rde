@@ -6,6 +6,7 @@ import index from './index.html';
 import {adminPath, membersPath, quorumWorkspaces} from './src/app/quorum/navigation';
 import {createAdminRoutes} from './src/server/admin-api';
 import {askApiRoutes} from './src/server/ask-api';
+import {hashIp, logAudit} from './src/server/audit';
 import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {memberApiRoutes} from './src/server/member-api';
@@ -130,6 +131,36 @@ async function authRequest(request: Bun.BunRequest, server: Bun.Server<unknown>)
   return response;
 }
 
+// Admin sign-in is the only account this app has. Record the attempt without
+// the password and with only a hashed client address.
+async function signInRequest(request: Bun.BunRequest, server: Bun.Server<unknown>) {
+  const ip = server.requestIP(request)?.address;
+  let email = '';
+  try {
+    const body = await request.clone().json() as {email?: unknown};
+    if (typeof body?.email === 'string') email = body.email.trim().toLowerCase().slice(0, 200);
+  } catch {
+    // Better Auth rejects a malformed body; the attempt is still audited.
+  }
+
+  const response = await authRequest(request, server);
+  if (auth) {
+    try {
+      await logAudit({
+        actor: email || 'necunoscut',
+        action: response.ok ? 'admin.signin' : 'admin.signin_failed',
+        objectType: 'admin_session',
+        objectId: email || 'necunoscut',
+        ipHash: hashIp(ip),
+        detail: {status: response.status},
+      });
+    } catch (error) {
+      console.warn('audit_log write failed for a sign-in attempt', error);
+    }
+  }
+  return response;
+}
+
 const server = Bun.serve({
   hostname,
   development,
@@ -159,7 +190,7 @@ const server = Bun.serve({
       },
     },
     '/api/auth/get-session': {GET: authRequest},
-    '/api/auth/sign-in/email': {POST: authRequest},
+    '/api/auth/sign-in/email': {POST: signInRequest},
     '/api/auth/sign-out': {POST: authRequest},
     ...assetRoutes,
     ...productRoutes,
