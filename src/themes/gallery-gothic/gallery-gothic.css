@@ -665,7 +665,8 @@
     border-radius: var(--radius-page);
     --color-text-primary: oklch(0.98 0.006 275);
     --color-text-secondary: oklch(0.745 0.021 275);
-    --color-border-emphasized: var(--color-quorum-start);
+    --color-border-emphasized: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    --color-text-accent: var(--color-accent);
   }
 
   .astryx-clickable-card[data-variant="muted"] {
@@ -759,10 +760,8 @@
   }
 
   .astryx-layout-content:where([data-quorum-landing] *) {
-    background-image: radial-gradient(ellipse 32rem 21rem at calc(50% - 6rem) 10rem,
-            color-mix(in srgb, var(--color-quorum-start) 13%, transparent), transparent),
-            radial-gradient(ellipse 30rem 20rem at calc(50% + 7rem) 11rem,
-            color-mix(in srgb, var(--color-quorum-end) 12%, transparent), transparent);
+    background-image: radial-gradient(ellipse 38rem 23rem at 50% min(18svh, 12rem),
+            color-mix(in srgb, var(--color-accent) 15%, transparent), transparent);
     background-attachment: local;
   }
 

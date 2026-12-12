@@ -96,12 +96,12 @@ function providerLabel(copy: Copy, esign: EsignState | null) {
   return esign.mock ? copy.t('proxy.mockProvider', {provider: esign.provider}) : esign.provider;
 }
 
-async function copyValue(value: string) {
+async function copyValue(value: string, promptLabel: string) {
   try {
     await navigator.clipboard.writeText(value);
     return true;
   } catch {
-    window.prompt('Copiază linkul', value);
+    window.prompt(promptLabel, value);
     return false;
   }
 }
@@ -195,7 +195,7 @@ export function ProxyForm({
       cache: 'no-store',
     });
     const data = await response.json();
-    if (!response.ok) throw new Error(data.message ?? 'Starea procurii nu a putut fi încărcată.');
+    if (!response.ok) throw new ApiError(data.message ?? copy.t('proxy.statusError'), response.status, data.code);
     setDelivery(data.delivery as ProxyDelivery | null);
   }
 
@@ -235,7 +235,12 @@ export function ProxyForm({
     ? new URL(confirmLink, window.location.origin).href
     : confirmLink;
   const whatsappText = confirmUrl
-    ? `${holderName.trim() || 'Bună'}, te-am desemnat mandatar pentru „${assemblyTitle}” (${society}). Confirmă aici că ai fost desemnat: ${confirmUrl}`
+    ? copy.t('proxy.whatsappText', {
+        name: holderName.trim() || copy.t('proxy.whatsappName'),
+        title: assemblyTitle,
+        society,
+        url: confirmUrl,
+      })
     : '';
 
   async function persist(): Promise<PreparedProxy> {
@@ -278,11 +283,11 @@ export function ProxyForm({
         body: JSON.stringify({assemblyId}),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Trimiterea nu a putut fi marcată.');
+      if (!response.ok) throw new ApiError(data.message ?? copy.t('proxy.sentError'), response.status, data.code);
       setDelivery(data.delivery as ProxyDelivery);
-      setLinkNotice('Ai marcat că ai trimis procura. Poți genera acum linkul de confirmare pentru mandatar.');
+      setLinkNotice(copy.t('proxy.sentNotice'));
     } catch (cause) {
-      setDeliveryError(cause instanceof Error ? cause.message : 'Trimiterea nu a putut fi marcată.');
+      setDeliveryError(copy.errorText(cause));
     } finally {
       setIsMarkingSent(false);
     }
@@ -300,12 +305,12 @@ export function ProxyForm({
         body: JSON.stringify({assemblyId}),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.message ?? 'Linkul de confirmare nu a putut fi creat.');
+      if (!response.ok) throw new ApiError(data.message ?? copy.t('proxy.linkError'), response.status, data.code);
       setConfirmLink(data.path as string);
       setDelivery(data.delivery as ProxyDelivery);
-      setLinkNotice('Linkul a fost creat. Copiază-l și trimite-l mandatarului; Quorum nu îl trimite în locul tău. Un link funcționează o singură dată.');
+      setLinkNotice(copy.t('proxy.linkCreated'));
     } catch (cause) {
-      setDeliveryError(cause instanceof Error ? cause.message : 'Linkul de confirmare nu a putut fi creat.');
+      setDeliveryError(copy.errorText(cause));
     } finally {
       setIsCreatingLink(false);
     }
@@ -313,16 +318,14 @@ export function ProxyForm({
 
   async function copyConfirmLink() {
     if (!confirmUrl) return;
-    const copied = await copyValue(confirmUrl);
-    setLinkNotice(copied
-      ? 'Linkul a fost copiat. Trimite-l mandatarului pe canalul vostru obișnuit.'
-      : 'Copiază linkul din fereastra care s-a deschis.');
+    const copied = await copyValue(confirmUrl, copy.t('proxy.copyLinkPrompt'));
+    setLinkNotice(copy.t(copied ? 'proxy.linkCopied' : 'proxy.linkCopyManual'));
   }
 
   function shareOnWhatsApp() {
     if (!confirmUrl) return;
     window.open(`https://wa.me/?text=${encodeURIComponent(whatsappText)}`, '_blank', 'noopener,noreferrer');
-    setLinkNotice('WhatsApp s-a deschis într-o filă nouă. Verifică mesajul înainte să îl trimiți.');
+    setLinkNotice(copy.t('proxy.whatsappOpened'));
   }
 
   async function startEsign() {
@@ -498,10 +501,9 @@ export function ProxyForm({
                 <Card padding={5} role="status">
                   <VStack gap={4} hAlign="start" width="100%">
                     <VStack gap={1} hAlign="start">
-                      <Text size="lg" weight="semibold">Urmărește procura pregătită</Text>
+                      <Text size="lg" weight="semibold">{copy.t('proxy.trackTitle')}</Text>
                       <Text as="p" color="secondary">
-                        Quorum nu ține, nu primește, nu transmite și nu verifică procura semnată.
-                        Starea de mai jos vine din acțiunile tale și din confirmarea autodeclarată a mandatarului.
+                        {copy.t('proxy.trackIntro')}
                       </Text>
                     </VStack>
 
@@ -512,23 +514,23 @@ export function ProxyForm({
                       label="Starea procurii">
                       <Step
                         step={0}
-                        label="Pregătită"
-                        description="Formularul este pregătit în contul tău. Îl poți semna electronic sau tipări."
+                        label={copy.t('proxy.stepPrepared')}
+                        description={copy.t('proxy.stepPreparedDesc')}
                       />
                       <Step
                         step={1}
-                        label="Trimisă de tine"
-                        description="Ai marcat că ai semnat și ai trimis procura mandatarului. Quorum nu vede documentul."
+                        label={copy.t('proxy.stepSent')}
+                        description={copy.t('proxy.stepSentDesc')}
                       />
                       <Step
                         step={2}
-                        label="Link de confirmare trimis"
-                        description="Ai creat un link unic pe care îl trimiți mandatarului. Linkul nu poate fi afișat din nou."
+                        label={copy.t('proxy.stepLink')}
+                        description={copy.t('proxy.stepLinkDesc')}
                       />
                       <Step
                         step={3}
-                        label="Confirmată de mandatar"
-                        description="Mandatarul a confirmat, printr-un link unic, că a fost desemnat. Confirmarea este autodeclarată."
+                        label={copy.t('proxy.stepConfirmed')}
+                        description={copy.t('proxy.stepConfirmedDesc')}
                       />
                     </Stepper>
 
@@ -537,15 +539,19 @@ export function ProxyForm({
                     {isConfirmed && (
                       <Banner
                         status="success"
-                        title="Mandatarul a confirmat"
-                        description={`Confirmarea a fost înregistrată${delivery?.confirmedAt ? ` la ${copy.date(delivery.confirmedAt)}` : ''}. Quorum nu a primit și nu a verificat procura semnată.`}
+                        title={copy.t('proxy.confirmedBanner')}
+                        description={copy.t('proxy.confirmedBannerBody', {
+                          date: delivery?.confirmedAt
+                            ? ` (${copy.date(delivery.confirmedAt)})`
+                            : '',
+                        })}
                       />
                     )}
                     {isExpired && (
                       <Banner
                         status="warning"
                         title="Termenul procurii a trecut"
-                        description="Nu mai poți marca trimiterea sau crea un link de confirmare pentru această adunare. Verifică termenul din convocatorul oficial."
+                        description={copy.t('proxy.expiredBannerBody')}
                       />
                     )}
 
@@ -553,7 +559,7 @@ export function ProxyForm({
                       <HStack gap={2} wrap="wrap" vAlign="center">
                         {delivery.state === 'prepared' && (
                           <Button
-                            label={isMarkingSent ? 'Se marchează…' : 'Am trimis procura'}
+                            label={copy.t(isMarkingSent ? 'proxy.markingSent' : 'proxy.markSent')}
                             variant="primary"
                             isLoading={isMarkingSent}
                             isDisabled={isMarkingSent}
@@ -563,9 +569,9 @@ export function ProxyForm({
                         {delivery.state === 'sent_by_member' && (
                           <Button
                             label={isCreatingLink
-                              ? 'Se creează linkul…'
+                              ? copy.t('proxy.creatingLink')
                               : delivery.hasActiveToken
-                                ? 'Creează un link nou de confirmare'
+                                ? copy.t('proxy.createLink')
                                 : 'Trimite linkul de confirmare mandatarului'}
                             variant={delivery.hasActiveToken ? 'secondary' : 'primary'}
                             isLoading={isCreatingLink}
@@ -574,12 +580,12 @@ export function ProxyForm({
                           />
                         )}
                         <Button
-                          label="Reîmprospătează starea"
+                          label={copy.t('proxy.refresh')}
                           size="sm"
                           onClick={() => {
                             setDeliveryError('');
                             void refreshDelivery().catch((cause: unknown) => {
-                              setDeliveryError(cause instanceof Error ? cause.message : 'Starea nu a putut fi reîncărcată.');
+                              setDeliveryError(copy.errorText(cause));
                             });
                           }}
                         />
@@ -588,14 +594,12 @@ export function ProxyForm({
 
                     {delivery?.state === 'sent_by_member' && delivery.hasActiveToken && !confirmLink && (
                       <Text type="label" color="secondary">
-                        Există deja un link activ, dar nu îl putem afișa din nou. Dacă l-ai pierdut,
-                        creează un link nou: linkul vechi devine invalid.
+                        {copy.t('proxy.activeLinkNote')}
                       </Text>
                     )}
                     {delivery?.state === 'sent_by_member' && !delivery.hasActiveToken && !confirmLink && (
                       <Text type="label" color="secondary">
-                        Următorul pas: creează linkul unic și trimite-l mandatarului. Quorum nu trimite
-                        nimic în locul tău.
+                        {copy.t('proxy.nextStepLink')}
                       </Text>
                     )}
 
@@ -604,14 +608,14 @@ export function ProxyForm({
                         <VStack gap={3} hAlign="start" width="100%">
                           <Text type="label" color="accent">Linkul de confirmare al mandatarului</Text>
                           <TextInput
-                            label="Link unic, valabil o singură dată"
+                            label={copy.t('proxy.linkLabel')}
                             value={confirmUrl}
                             onChange={() => undefined}
                             isReadOnly
-                            description={`Valabil până la ${copy.date(delivery?.tokenExpiresAt ?? proxyDeadline)}. Trimite-l doar mandatarului.`}
+                            description={copy.t('proxy.linkValidUntil', {date: copy.date(delivery?.tokenExpiresAt ?? proxyDeadline)})}
                           />
                           <HStack gap={2} wrap="wrap" vAlign="center">
-                            <Button label="Copiază linkul" onClick={() => void copyConfirmLink()} />
+                            <Button label={copy.t('proxy.copyLink')} onClick={() => void copyConfirmLink()} />
                             <Button label="Trimite pe WhatsApp" onClick={shareOnWhatsApp} />
                           </HStack>
                           {linkNotice && <Text type="label" color="secondary" role="status">{linkNotice}</Text>}
@@ -624,8 +628,7 @@ export function ProxyForm({
                     )}
 
                     <Text type="label" color="secondary">
-                      Confirmarea mandatarului este o autodeclarație, nu o verificare făcută de Quorum.
-                      Nu stocăm procura semnată, un scan, CNP-ul sau datele de contact ale mandatarului.
+                      {copy.t('proxy.confirmDisclaimer')}
                     </Text>
                   </VStack>
                 </Card>
