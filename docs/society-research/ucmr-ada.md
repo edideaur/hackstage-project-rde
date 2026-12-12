@@ -9,7 +9,7 @@ Research date: 2026-12-12. Public sources only.
 | --- | --- |
 | Society | Uniunea Compozitorilor și Muzicologilor din România — Asociația pentru Drepturi de Autor (UCMR-ADA) |
 | Document | `STATUT UCMR-ADA` — consolidated text |
-| Version | "Consolidat potrivit Hotararii nr. …/19.09.2025 a Adunarii Generale Extraordinare a membrilor UCMR-ADA". The decision number and date are handwritten on the scanned header; the first digits are partly obscured, so the document is cited by its URL and its 19.09.2025 assembly, not by a reconstructed decision number. 58 pages. |
+| Version | Consolidated text headed "Consolidat potrivit Hotararii nr. [handwritten]/19.09.2025 a Adunarii Generale Extraordinare a membrilor UCMR-ADA" (transcription; the decision number is handwritten and partly obscured). 58 pages. |
 | Statute URL | https://ucmr-ada.ro/wp-content/uploads/2026/01/STATUT-UCMR-ADA-19.09.2025.pdf |
 | Statute page | https://ucmr-ada.ro/despre-noi/statut/ |
 | Annual AG page | https://ucmr-ada.ro/membri/adunari-generale/ |
@@ -21,12 +21,21 @@ Method: the current statute PDF has an OCR text layer but the pages are scans, a
 that layer is visibly noisy. All 58 pages were rendered and OCR'd again with
 Tesseract 5.5.4 (`ron`); the quoted pages were then opened as images and read.
 Page numbers are PDF page numbers. The 2026 ordinary convocation is a 2-page text
-PDF and was extracted directly.
+PDF and was extracted directly. Where the scan makes the Romanian cedilla/comma
+glyph ambiguous, the modern ș/ț form is used; the wording is unchanged.
 
 Version caveat: the consolidated statute is the text adopted by the extraordinary
 assembly of 18–19 September 2025. The document header still carries a handwritten
 decision number/date rather than a cleanly typeset one; anyone quoting it in-product
 should link to the PDF rather than assert a clean "Hotărârea nr. X" in copy.
+
+## Public assembly calendar
+
+Public page, **not confirmed in writing**. As of 2026-12-12 the most recent published
+convocation is the ordinary assembly of **23 April 2026** (second convocation
+24 April 2026), https://ucmr-ada.ro/wp-content/uploads/2026/03/Convocator-Adunare-Generala-pentru-anul-2025.pdf.
+That date has passed. No later (2027) convocation is published on the AG page on
+2026-12-12, so there is no upcoming general assembly date to show.
 
 ## Agenda proposals
 
@@ -37,8 +46,8 @@ should link to the PDF rather than assert a clean "Hotărârea nr. X" in copy.
 - Members' participation right is limited to the items already on the published
   agenda: art. 7.1.11(1), p. 22.
 - The only "proposal" route found is through the Board (or through the Board's
-  distribution-rules proposals). There is no member-requested extraordinary assembly
-  clause comparable to UPFR's one-third request.
+  distribution-rules proposals). No member-requested extraordinary assembly clause
+  comparable to UPFR's one-third request was found.
 
 Product consequence: Quorum should accept member proposals as **input to the Board**
 or as candidates for a future agenda, and must not state that a proposal will
@@ -64,6 +73,20 @@ represent only one member**.
   exceed the one-member limit (art. 7.1.11(3)(a)–(b), (e), p. 22).
 - Practical effect: a member cannot use Quorum's prepared form as the legal proxy.
   It can only be a worksheet; the member must go to a notary and file the original.
+
+## Proxy form and signature acceptance
+
+| Aspect | What the public text says | Quote | Page / section |
+| --- | --- | --- | --- |
+| Handwritten signature | **Required expressly.** The proxy must carry the mandating member's handwritten signature. | "împuternicirea indică în mod expres: datele de identificare ale membrului mandant, Adunarea Generală pentru care a fost acordată, condiţiile de participare la Adunarea Generală, instrucţiunile de exercitare a votului, semnătura olografă a membrului mandant;" | p. 22, art. 7.1.11 (3)(d) |
+| Qualified electronic signature | Not provided for. The text requires a handwritten signature and a notarised proxy deposited in original; it contains no qualified-electronic-signature clause. A pure e-signature is therefore not enough on the public text. Confirm with UCMR-ADA if a remote/electronic route is proposed. | — (no clause) | — |
+| Delivery | Original at the UCMR-ADA office, at least 2 days before the assembly. No e-mail or post route is stated. | "împuternicirea este acordată prin procură autentificată de un notar public şi este depusă în original la sediul UCMR-ADA cu cel puţin 2 zile înainte de data Adunării Generale;" | p. 22, art. 7.1.11 (3)(c) |
+| Registration / approval | Deposit of the original at the office within the 2-day deadline. The statute states no separate approval step; the notary authentication and the original deposit are the conditions. The proxy is valid for one assembly only. | "împuternicirea este acordată pentru o singură Adunare Generală;" | p. 22, art. 7.1.11 (3)(a) |
+
+Result: **handwritten signature, notarised form, original at the office 2 days before.**
+A scanned/emailed copy alone does not satisfy the public text. Document version:
+consolidated statute of 19.09.2025 (58 pages); 2026 convocation Nr. ieșire
+1631/18.03.2026.
 
 ## Remote participation
 

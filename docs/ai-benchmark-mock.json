@@ -1,0 +1,64 @@
+{
+  "model": "mock",
+  "realProvider": false,
+  "mode": "mock",
+  "generatedAt": "2026-12-12T16:40:09.933Z",
+  "proves": [
+    "The summary request/response wire format parses as strict JSON.",
+    "Every mock citation is verified verbatim against the fixture page.",
+    "The neutrality phrase check and optional checker call run on each summary.",
+    "Latency percentiles and the cost formula are measured end to end."
+  ],
+  "doesNotProve": [
+    "Model quality, factual accuracy or Romanian fluency.",
+    "Real provider latency, availability, rate limits or price.",
+    "That a real model will produce valid JSON or verifiable citations."
+  ],
+  "protocol": {
+    "name": "UPFR 20-item summary benchmark",
+    "cases": 20,
+    "fixtures": "data/fixtures/upfr-benchmark-items.json",
+    "temperature": 0.1,
+    "responseFormat": "json_object",
+    "summaryModel": "mock",
+    "checkerModel": "mock-check"
+  },
+  "summary": {
+    "attempted": 20,
+    "succeeded": 20,
+    "jsonValid": 20,
+    "jsonValidityRate": 1,
+    "citationsPassed": 20,
+    "citationPassRate": 1,
+    "neutralityFlags": 0,
+    "flaggedItems": 0,
+    "latencyMs": {
+      "p50": 3,
+      "p95": 7
+    }
+  },
+  "checker": {
+    "attempted": 20,
+    "jsonValid": 20,
+    "jsonValidityRate": 1,
+    "flags": 0,
+    "latencyMs": {
+      "p50": 2,
+      "p95": 5
+    }
+  },
+  "cost": {
+    "currency": "USD",
+    "pricesPerMTok": {
+      "inputPerMTok": 0,
+      "outputPerMTok": 0,
+      "checkInputPerMTok": 0,
+      "checkOutputPerMTok": 0
+    },
+    "summaryUsd": 0,
+    "checkUsd": 0,
+    "perDocumentUsd": 0,
+    "documents": 20,
+    "note": "Cost is 0 unless AI_PRICE_* / AI_CHECK_PRICE_* are set; the mock never invents prices."
+  }
+}

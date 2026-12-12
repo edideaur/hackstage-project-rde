@@ -5,10 +5,10 @@ import {SideNav, SideNavHeading, SideNavItem, SideNavSection} from '@astryxdesig
 import {useLayoutEffect, useState} from 'react';
 import {useLocation} from 'react-router';
 import {useRouteViewport} from '../../../gallery-route-viewport';
+import {QuorumLogo} from '../quorum/logo';
 import {htmlLang} from '../i18n/core';
 import {CopyProvider, useCopy} from '../i18n/provider';
 import type {MessageKey} from '../i18n/messages/ro';
-import {QuorumLogo} from '../quorum/logo';
 import {labelsPath, privacyPath} from '../quorum/navigation';
 import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths, type MemberPage} from './navigation';
 import AssemblyDetailPage from './pages/assembly';

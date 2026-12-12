@@ -401,10 +401,10 @@ export function ProxyForm({
                   : copy.t('proxy.rulesFromStatute')}
             </Text>
             {proxyRules.note && <Text type="label" color="secondary">{proxyRules.note}</Text>}
-            {proxyRules.form && <Text type="label" color="secondary">{copy.t('proxy.formRequired', {form: proxyRules.form})}</Text>}
-            {proxyRules.holderEligibility && <Text type="label" color="secondary">{copy.t('proxy.holderEligibility', {value: proxyRules.holderEligibility})}</Text>}
-            {proxyRules.deadline && <Text type="label" color="secondary">{copy.t('proxy.companyDeadline', {value: proxyRules.deadline})}</Text>}
-            <Text type="label" color="secondary">{copy.t('proxy.deadline', {date: copy.date(proxyDeadline)})}</Text>
+            {proxyRules.form && <Text type="label" color="secondary">{copy.t('proxy.form', {form: proxyRules.form})}</Text>}
+            {proxyRules.holderEligibility && <Text type="label" color="secondary">{copy.t('proxy.holderEligibility', {holder: proxyRules.holderEligibility})}</Text>}
+            {proxyRules.deadline && <Text type="label" color="secondary">{copy.t('proxy.societyDeadline', {rule: proxyRules.deadline})}</Text>}
+            <Text type="label" color="secondary">{copy.t('proxy.convocationDeadline', {date: copy.date(proxyDeadline)})}</Text>
             {deadlinePassed && (
               <Banner status="warning" title={copy.t('proxy.deadlinePassedTitle')} description={copy.t('proxy.deadlinePassedBody')} />
             )}

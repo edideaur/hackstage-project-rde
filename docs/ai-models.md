@@ -1,8 +1,11 @@
 # Modele AI, prețuri și limite de cost (EDI-43)
 
 Starea acestui document: **modelul și checker-ul sunt alese, iar limitele sunt implementate.
-Benchmark-ul nu a fost rulat pentru că în această instalare nu există `LLM_API_URL` /
-`LLM_API_KEY`.** Tabelul de rezultate de mai jos spune explicit „not run (no key)”.
+Benchmark-ul real nu a fost rulat pentru că în această instalare nu există `LLM_API_URL` /
+`LLM_API_KEY`.** Există însă un benchmark local pe mock (`bun run benchmark:mock`) care
+verifică doar pipeline-ul, fără chei și fără rețea; rezultatul lui este în
+`docs/ai-benchmark-mock.json` și are explicit `"model": "mock"` și `"realProvider": false`.
+Tabelul de rezultate reale de mai jos spune „not run (no key)”.
 Nu există prețuri măsurate în acest repo; coloanele de preț sunt marcate „to confirm from
 provider pricing”.
 
@@ -36,8 +39,24 @@ aceste valori.
 
 ## 3. Protocol de benchmark (20 de puncte UPFR)
 
+### 3.1 Benchmark real (necesită chei)
+
 Script: `bun run benchmark:ai` (sau `bun ./scripts/benchmark-ai.ts`). Fără cheie scrie
 „no key, not run” și iese cu cod 0.
+
+Comanda exactă, după ce există cheile reale:
+
+```bash
+# oprește dev serverul întâi (PGlite permite un singur proces) sau folosește o copie
+LLM_API_URL="https://provider.example/v1/chat/completions" \
+LLM_API_KEY="..." \
+LLM_MODEL="muse-ember-1.1-free" \
+LLM_CHECK_MODEL="haiku-class-model" \
+bun run benchmark:ai
+```
+
+`AI_PRICE_INPUT_PER_MTOK` / `AI_PRICE_OUTPUT_PER_MTOK` (și variantele `AI_CHECK_*`) se adaugă
+în aceeași comandă numai cu valorile confirmate de provider; altfel costul raportat rămâne 0.
 
 Protocolul, când există cheie:
 
@@ -54,6 +73,29 @@ Protocolul, când există cheie:
 4. Se calculează costul cu prețurile din environment și se împarte la numărul de documente
    pentru „cost per document”.
 
+### 3.2 Benchmark local pe mock (fără chei, fără bază de date)
+
+```bash
+bun run benchmark:mock
+```
+
+Comanda pornește `scripts/mock-llm-server.ts` pe un port liber (nu 3000), rulează aceleași
+20 de puncte din `data/fixtures/upfr-benchmark-items.json` și oprește serverul la final.
+Scrie `docs/ai-benchmark-mock.json`, unde primul câmp este `"model": "mock"`, iar
+`"realProvider": false` este setat explicit.
+
+Ce demonstrează: **corectitudinea pipeline-ului**, adică formatul OpenAI-compatible, JSON-ul
+strict, parsarea cu `parseSummaryShape`, verificarea citatelor cuvânt cu cuvânt, calea de
+neutralitate (listă de fraze + checker), măsurarea latenței p50/p95 și aplicarea formulei de
+cost. Mock-ul poate simula latență, erori HTTP/JSON invalid și flag-uri de neutralitate prin
+`MOCK_LLM_LATENCY_MS`, `MOCK_LLM_FAILURE_RATE`, `MOCK_LLM_FAIL_MODE` și
+`MOCK_LLM_NEUTRALITY_FLAGS`.
+
+Ce **nu** demonstrează: calitatea, acuratețea factuală sau fluența unui model real; latența,
+disponibilitatea, limitele sau prețul providerului; faptul că un model real va produce JSON
+valid ori citate verificabile. Nu folosiți cifrele din raportul mock într-o decizie despre
+model.
+
 ### Rezultate
 
 | Metrică | Muse Ember 1.1 Free | Haiku-class checker |
@@ -64,7 +106,9 @@ Protocolul, când există cheie:
 | Latency p50 / p95 | not run (no key) | not run (no key) |
 | Cost per document | not run (no key) | not run (no key) |
 
-Nu completați acest tabel cu estimări. Rulați scriptul cu cheile reale și copiați output-ul.
+Rândul „mock” nu aparține acestui tabel: rezultatul lui este în `docs/ai-benchmark-mock.json`
+și măsoară doar pipeline-ul. Nu completați acest tabel cu estimări. Rulați scriptul cu cheile
+reale și copiați output-ul.
 
 ## 4. Formula de cost
 
@@ -87,13 +131,13 @@ cost_doc = Σ attempt=1..2 [ in_sumar * Pi + out_sumar * Po ]
 cost_1000 = 1000 * ( in_ask * Pi + out_ask * Po )
 ```
 
-Exemplu de aritmetică — **prețuri ipotetice, nu măsurate**: dacă providerul ar cere
-`Pi = $0.50` și `Po = $1.50` per 1M token-uri, iar un document consumă 4.000 token-uri de
-intrare și 800 de ieșire la fiecare din cele 2 încercări, atunci
-`2 * (4000/1e6*0.50 + 800/1e6*1.50) = $0.0064` pentru sumar, la care se adaugă checker-ul.
-La 1.000 de întrebări cu 2.000 token-uri intrare și 300 ieșire:
-`1000 * (2000/1e6*0.50 + 300/1e6*1.50) = $1.45`. Înlocuiți `Pi`/`Po` cu prețurile reale
-înainte de a folosi cifrele într-o decizie.
+Exemplu de aritmetică — **cu simboluri, nu cu prețuri inventate**: dacă providerul ar
+confirma `Pi` și `Po`, iar un document consumă `in_sumar` token-uri de intrare și `out_sumar`
+de ieșire la fiecare din cele 2 încercări, atunci
+`2 * (in_sumar/1e6*Pi + out_sumar/1e6*Po)` este costul sumarului, la care se adaugă
+`in_checker/1e6*Pi_check + out_checker/1e6*Po_check`. Pentru 1.000 de întrebări:
+`1000 * (in_ask/1e6*Pi + out_ask/1e6*Po)`. Înlocuiți `Pi`/`Po` cu prețurile reale abia după
+ce le confirmați; acest repo nu conține valori de preț.
 
 ## 5. Limite, rate limit și kill switch
 

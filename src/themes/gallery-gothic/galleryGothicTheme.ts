@@ -37,6 +37,18 @@ const workspaceSidebar = {
 
 const mobileInput = {base: {'--text-body-size': 'max(1rem, var(--font-size-base))'}};
 
+const landing = ':where([data-quorum-landing] *)';
+const landingText = {
+  '--color-text-primary': 'oklch(0.98 0.006 275)',
+  '--color-text-secondary': 'oklch(0.745 0.021 275)',
+};
+const landingButton = {
+  borderRadius: 'var(--radius-full)',
+  paddingInline: 'var(--spacing-5)',
+  fontWeight: 'var(--font-weight-semibold)',
+  cursor: 'pointer',
+};
+
 export const colorModes = ['dark'] as const;
 
 export const galleryGothicTheme = defineTheme({
@@ -50,6 +62,41 @@ export const galleryGothicTheme = defineTheme({
   },
   tokens: neutralTypography,
   components: {
+    'app-shell': {
+      'variant:elevated': {
+        ':where([data-quorum-landing])': {
+          ...landingText,
+          '--color-background-body': 'oklch(0.152 0.012 275)',
+          '--color-background-surface': 'var(--color-background-body)',
+          '--color-background-card': 'oklch(0.198 0.015 275)',
+          '--color-quorum-start': 'oklch(0.82 0.102 263)',
+          '--color-quorum-end': 'oklch(0.79 0.135 308)',
+          '--color-accent': 'var(--color-quorum-start)',
+          '--color-on-accent': 'var(--color-background-body)',
+          '--text-display-1-size': 'clamp(2.5rem, 5.6vw, 4.75rem)',
+          '--text-display-1-leading': '1.04',
+          '--text-heading-2-size': 'var(--font-size-2xl)',
+          '--size-element-lg': 'var(--spacing-12)',
+          '--size-element-sm': 'var(--spacing-9)',
+        },
+        ':where([data-quorum-landing="mint"])': {
+          '--color-quorum-start': 'oklch(0.87 0.114 170)',
+          '--color-quorum-end': 'oklch(0.8 0.107 240)',
+        },
+      },
+    },
+    'app-shell-header': {base: {[landing]: {borderBottom: 'var(--border-width) solid var(--color-border)'}}},
+    'layout-content': {
+      base: {
+        [landing]: {
+          backgroundImage: `radial-gradient(ellipse 32rem 21rem at calc(50% - 6rem) 10rem,
+            color-mix(in srgb, var(--color-quorum-start) 13%, transparent), transparent),
+            radial-gradient(ellipse 30rem 20rem at calc(50% + 7rem) 11rem,
+            color-mix(in srgb, var(--color-quorum-end) 12%, transparent), transparent)`,
+          backgroundAttachment: 'local',
+        },
+      },
+    },
     'app-shell-sidenav': {base: workspaceSidebar},
     'aspect-ratio': {
       base: {
@@ -61,6 +108,17 @@ export const galleryGothicTheme = defineTheme({
         },
       },
     },
+    button: {
+      'variant:primary': {[landing]: landingButton},
+      'variant:secondary': {
+        [landing]: {
+          ...landingButton,
+          backgroundColor: 'var(--color-overlay-hover)',
+          border: 'var(--border-width) solid var(--color-neutral)',
+        },
+      },
+      'size:lg': {[landing]: {fontSize: 'var(--font-size-lg)', paddingInline: 'var(--spacing-6)'}},
+    },
     card: {
       'variant:transparent': {
         ':where([data-login-card])': {backgroundColor: workspaceSidebar.backgroundColor},
@@ -68,6 +126,13 @@ export const galleryGothicTheme = defineTheme({
     },
     'clickable-card': {
       base: {':hover': {boxShadow: 'var(--shadow-med)'}, ...productImageCorners},
+      'variant:default': {
+        [landing]: {
+          borderRadius: 'var(--radius-page)',
+          ...landingText,
+          '--color-border-emphasized': 'var(--color-quorum-start)',
+        },
+      },
     },
     dialog: {base: {':where([data-gallery-search])': {animationName: 'none'}}},
     'mobile-nav-drawer': {
@@ -75,7 +140,13 @@ export const galleryGothicTheme = defineTheme({
     },
     text: neutralTheme.components?.text ?? {},
     'top-nav': {
-      base: {maxWidth: '1200px', marginInline: 'auto', paddingInline: 'var(--spacing-6)'},
+      base: {
+        maxWidth: '1200px', marginInline: 'auto', paddingInline: 'var(--spacing-6)',
+        [landing]: {minHeight: 'clamp(4rem, 8svh, 5rem)'},
+      },
+    },
+    'top-nav-heading': {
+      base: {[landing]: {'--text-large-size': 'var(--font-size-2xl)', letterSpacing: '-0.045em'}},
     },
   },
   adaptations: {
