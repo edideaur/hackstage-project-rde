@@ -1,0 +1,330 @@
+{
+  "generatedAt": "2026-12-12",
+  "source": {
+    "document": "data/documents/upfr-politica-2026.pdf",
+    "documentId": "upfr-policy-2026",
+    "note": "Fixtures for the offline mock benchmark. Text is extracted from the public UPFR policy; the mock server only proves the pipeline, not model quality."
+  },
+  "items": [
+    {
+      "id": "upfr-fixture-01",
+      "title": "YouTube devine singura sursă digitală luată în calcul",
+      "chunks": [
+        {
+          "page": 3,
+          "section": "6.2",
+          "text": "1. Reguli generale pentru declararea fonogramelor/videogramelor în vederea efectuării repartiției 1.1. Preambul 1.1.1. Uniunea Producătorilor de Fonograme din România – Asociația pentru Drepturi Conexe (UPFR) va fi denumită în continuare UPFR. 1.1.2. Declararea repertoriului unui producător și înregistrarea acestuia în baza de date UPFR permite identificarea corectă a fonogramelor deținute de respectivul producător atât în playlisturile primite de către UPFR de la utilizatori, cât și prin intermediul rapoartelor de monitorizare primite de la compania de monitorizare. 1.1.3. Calcularea drepturilor conexe ale producătorilor se bazează pe prelucrarea playlisturilor declarate și depuse de utilizatori la UPFR sau/si rapoartelor obținute din monitorizarea posturilor, realizate de o firmă de specialitate, având în vedere repertoriul declarat și înregistrat de fiecare producător la UPFR."
+        },
+        {
+          "page": 3,
+          "section": "1.1.4",
+          "text": "1.1.4. Procedura de declarare și înregistrare a repertoriului la UPFR se găsește pe site-ul UPFR și este aplicabilă atât membrilor, nemembrilor UPFR, OGC-urilor similare din România, cât și OGC- urilor externe. 1.1.5. Declararea repertoriului unui producător la UPFR, membru sau nemembru UPFR, este o condiție obligatorie pentru a beneficia de repartizarea drepturilor conexe colectate de UPFR. 1.1.6. Amprentarea fonogramelor de către un producător de fonograme, membru sau nemembru UPFR, este o condiție obligatorie pentru a beneficia de repartizarea drepturilor conexe colectate de UPFR."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-02",
+      "title": "Raportarea trimestrială a veniturilor din YouTube",
+      "chunks": [
+        {
+          "page": 3,
+          "section": "1.1.8",
+          "text": "1.1.8. Un producător poate solicita repartizarea drepturilor conexe cuvenite numai în baza repertoriului declarat și încheierea contractului de gestionare drepturi conexe (nemembri), în conformitate cu legislația în vigoare, cu excepția situației în care producătorul este membru asociat al unui organism similar din România sau din străinătate, cu care UPFR are încheiat un protocol de colaborare în activitatea de gestiune colectivă, caz în care repertoriul este transmis de organismul respectiv. Revendicarea drepturilor si a remunerațiilor aferente nu se realizează exclusiv prin declararea repertoriului, ci si prin îndeplinirea tuturor condițiilor specifice prevăzute de Statutul UPFR si de Politica Generala de Repartitie."
+        },
+        {
+          "page": 3,
+          "section": "6.2",
+          "text": "1. Reguli generale pentru declararea fonogramelor/videogramelor în vederea efectuării repartiției 1.1. Preambul 1.1.1. Uniunea Producătorilor de Fonograme din România – Asociația pentru Drepturi Conexe (UPFR) va fi denumită în continuare UPFR. 1.1.2. Declararea repertoriului unui producător și înregistrarea acestuia în baza de date UPFR permite identificarea corectă a fonogramelor deținute de respectivul producător atât în playlisturile primite de către UPFR de la utilizatori, cât și prin intermediul rapoartelor de monitorizare primite de la compania de monitorizare. 1.1.3. Calcularea drepturilor conexe ale producătorilor se bazează pe prelucrarea playlisturilor declarate și depuse de utilizatori la UPFR sau/si rapoartelor obținute din monitorizarea posturilor, realizate de o firmă de specialitate, având în vedere repertoriul declarat și înregistrat de fiecare producător la UPFR."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-03",
+      "title": "Copierea privată și distribuirea către artiști",
+      "chunks": [
+        {
+          "page": 4,
+          "section": "1.2.6",
+          "text": "1.2.6. Pentru înregistrarea repertoriului, producătorul trebuie să depună odată cu înregistrarea la UPFR a acestuia, o declarație pe proprie răspundere, prin care confirmă că repertoriul declarat conține fonogramele/videogramele ce-i aparțin, ca fonogramele/videogramele respective nu sunt produse cu ajutorul inteligentei artificiale, ci înregistrarea sonora a prestațiilor artistice ale unor artiști nominalizați, și de la caz la caz, documentele doveditoare precum și perioada pentru care solicită repartiția drepturilor. 1.2.7. Producătorul este cel care are obligația de a amprenta fonogramele din repertoriul pentru care are mandat, respectând procedurile de amprentare comunicate de UPFR. 1.2.8. Procedura completă de amprentare a repertoriului este comunicată tuturor producătorilor, membri sau nemembri UPFR, prin intermediul site-ului UPFR la secțiunea Amprentare."
+        },
+        {
+          "page": 4,
+          "section": "1.2.9",
+          "text": "1.2.9. Amprentarea repertoriului se poate face: fie printr-un serviciu FTP, fie printr-un serviciu de încărcare directă. Diferențele dintre cele două servicii se regăsesc în procedura de amprentare a repertoriului, care poate fi accesată prin intermediul site-ului uniunii la secțiunea Amprentare. 1.3. Înregistrarea repertoriului în baza de date UPFR 1.3.1. UPFR înregistrează fonogramele/videogramele producătorilor de fonograme/videograme care sunt purtătoare de drepturi conexe. 1.3.2. Pentru fonogramele/videogramele declarate la UPFR, producătorul trebuie să facă dovada oricând a documentelor care atestă calitatea de producător, licențiat sau reprezentant exclusiv autorizat pe teritoriul României pentru drepturile conexe asupra fonogramelor/videogramelor declarate în cadrul repertoriului înregistrat și să semneze contractul de gestionare a drepturilor conexe (în cazul nemembrilor). Din acest punct de"
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-04",
+      "title": "Cum se calculează punctajul pentru repartiție",
+      "chunks": [
+        {
+          "page": 5,
+          "section": "1.3.5",
+          "text": "1.3.5. Producătorii cu repertoriul înregistrat la UPFR au obligația actualizării acestuia trimestrial, în conformitate cu dispozițiile din Statutul UPFR. 1.3.6. Actualizarea repertoriului se va face printr-o procedură similară cu cea prevăzută la punctul 1.2., cu indicarea fonogramelor/videogramelor care au fost scoase sau adăugate din/în repertoriul producătorului, respectând același format excel în care este comunicat și repertoriul inițial, până pe 15 ale lunii următoare încheierii trimestrului. 1.4. Reguli generale pentru soluționarea divergențelor 1.4.1. Se va respecta procedura de declarare a repertoriului pentru compararea repertoriului depus cu cel existent în baza de date. 1.4.2. Fonogramele/videogramele din repertoriul nou depus care nu vor intra în divergență cu fonogramele/videogramele din baza de date UPFR se vor încărca în baza de date UPFR conform procedurii de declarare repertoriu."
+        },
+        {
+          "page": 5,
+          "section": "1.4.3",
+          "text": "1.4.3. Dacă după încărcarea repertoriului, acesta a generat divergențe, reprezentantul UPFR îi informează (în scris) pe e-mail pe membrii UPFR / producătorii independenți care au depus repertoriul respectiv, despre divergențele identificate pentru reconfirmarea /refacerea declarației de repertoriu, în termen de 15 zile lucrătoare. 1.4.4. În cazul în care nu se primește răspuns (în scris) în termen de 15 zile lucrătoare de la luarea la cunoștință a divergențelor create de repertoriu, reprezentantul UPFR informează în scris, inactivarea fonogramelor aflate în divergență, depuse de producătorul de fonograme. 1.4.5. Dacă producătorul reconfirma apartenența fonogramelor/ videogramelor aflate în divergență, UPFR informează concomitent prin e-mail, atașând fonogramele/videogramele aflate în divergență și pe producătorul care a depus anterior aceleași fonograme/videograme identice cu ale altor producători cu care este în divergență, pentru reconfirmarea fonogramelor."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-05",
+      "title": "Ce documente trebuie depuse de producători",
+      "chunks": [
+        {
+          "page": 6,
+          "section": "1.4.8",
+          "text": "1.4.8. După primirea documentelor care atestă că fonogramele/videogramele aparțin titularului de drept, acestea vor fi analizate și avizate de către avocații UPFR. 1.4.9. Termenul limită pentru care UPFR așteaptă un răspuns, în cazul divergențelor, este de 30 zile calendaristice de la prima notificare, iar lipsa unui răspuns echivalează cu inactivarea fonogramelor din divergență a producătorului care nu răspunde. 1.4.10. Pentru fonogramele/videogramele din repertoriul internațional, în caz de divergență, producătorul care deține drepturile va prezenta o traducere legalizată de la notariat după contractele de reprezentare a drepturilor conexe pe teritoriul României, iar menționarea reprezentării drepturilor conexe trebuie să fie explicită. Se va prezenta și copia după licența în original semnată și ștampilată conform cu originalul. 1.4.11. Lipsa comunicării documentelor justificative în vederea soluționării divergențelor în termenul menționat mai sus, echivalează cu renunțarea la declarația de repertoriu."
+        },
+        {
+          "page": 6,
+          "section": "1.4.12",
+          "text": "1.4.12. Contractele de mandat (în cazul membrilor) sau contractul de gestiune colectivă (în cazul producătorilor care nu sunt membrii UPFR) se semnează doar în cazul în care cel puțin una din fonogramele/videogramele declarate în repertoriu nu este în divergență. 1.4.13. În cazul în care atât primul producător de fonograme, cât și al doilea producător de fonograme prezintă dovezile solicitate, UPFR poate doar să își exprime opinia cu privire la documentația depusă de părți, iar în cazul în care divergențele nu se rezolvă pe cale amiabilă, producătorii se vor adresa instanțelor competente. În acest caz, UPFR va proceda la blocarea sumelor generate ca urmare a divergențelor nesoluționate, până la pronunțarea unei decizii definitive sau soluționarea acestora pe cale amiabilă."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-06",
+      "title": "Termenele de comunicare a rapoartelor",
+      "chunks": [
+        {
+          "page": 6,
+          "section": "1.4.15",
+          "text": "1.4.15. Coproducțiile sunt producțiile cu mai mulți titulari din aceeași categorie de drepturi, dintre care un administrator care comunică UPFR calitatea sa, urmând ca acestuia să i se repartizeze sumele pe coproducțiile respective – fonograme sau videograme, UPFR fiind absolvită de orice pretenție din partea celorlalți coproducători. Întreaga relație UPFR- coproducători cu privire la documentarea repartiției se realizează prin administratorul coproducției sau prin UPFR, în acest din urma caz, fiind necesar acordul administratorului. 1.4.16. Prin administratorul coproducției se înțelege persoana fizică sau juridică care exploatează fonograma sau videograma, el fiind persoana care va comunica către UPFR, toate informațiile în baza cărora se vor calcula remunerațiile generate de fonogramele aflate în coproducție."
+        },
+        {
+          "page": 6,
+          "section": "1.4.17",
+          "text": "1.4.17. In cazul in care este posibil din punct de vedere tehnic al softului de repartiție, UPFR va repartiza direct coproducătorilor drepturile cuvenite în cotele declarate de către administrator pe proprie răspundere la UPFR, administratorul coproducțiilor fiind obligat să declare la UPFR cotele agreate cu ceilalți coproducători și coproducătorii beneficiari, făcând"
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-07",
+      "title": "Criteriile pentru repartizarea veniturilor",
+      "chunks": [
+        {
+          "page": 7,
+          "section": "2.2",
+          "text": "2.2. Rapoartele de monitorizare ale posturilor radio și tv din platforma Vericast BMAT și playlisturile transmise de posturile de radio și tv constituie baza de repartizare a remunerațiilor încasate de către UPFR de la toți utilizatorii. 2.3. Formatul în care trebuie înaintat playlistul este prevăzut de metodologiile în vigoare. Pentru ca playlisturile să poată fi încărcate în softul de repartiție trebuie să fie în format electronic, și să fie însoțite de o adresă de înaintare purtând numele reprezentantului legal, semnătura acestuia și ștampila utilizatorului, adresă prin care va fi confirmată pe propria răspundere veridicitatea informațiilor. 3. Modul de calcul al repartițiilor 3.1. Considerente generale"
+        },
+        {
+          "page": 7,
+          "section": "3.1.1",
+          "text": "3.1.1. Repartizarea remunerațiilor se realizează de către UPFR, potrivit regulilor stabilite în Statutul UPFR, iar modalitatea de calcul și stabilire a sumelor ce urmează să fie repartizate sunt aprobate de către membrii UPFR prin prezentul document, cu respectarea următoarelor principii generale: a) Remunerațiile colectate de UPFR se repartizează titularilor de drepturi, proporțional cu utilizarea reală a fonogramelor/videogramelor, cu excepția cazurilor în care repartizarea proporțională cu utilizarea reală a fonogramelor/videogramelor nu este posibilă; b) Repartizarea remunerațiilor se realizează, de regula, distinct, pe categorii de colectare și tipuri de utilizare, cu excepția cazurilor în care prezentul regulament prevede altfel. 3.1.2. Remunerațiile sunt încasate în beneficiul colectiv al producătorilor și al altor titulari de drepturi conexe gestionate de către UPFR, care pot să nu fie membri UPFR, dar care dețin drepturile conexe în calitate de producători de fonograme și videograme."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-08",
+      "title": "Rolul înregistrărilor în procesul de repartiție",
+      "chunks": [
+        {
+          "page": 8,
+          "section": "3.1.4",
+          "text": "care presupune reluarea întregului proces de repartiție ținând cont de revendicările ulterioare repartițiilor trimestriale ca urmare a declarațiilor de repertoriu, identificării fonogramelor ulterior repartițiilor trimestriale, notificate pe site-ul oficial UPFR la secțiunea “Fonograme în curs de alocare”, rezolvării divergențelor ulterior repartițiilor trimestriale , corecțiile informațiilor rezultate din monitorizările posturilor radio și TV sau documentarea suplimentara a remunerațiilor încasate și a raportării sau a corecțiilor indicatorilor din mediul digital ulterior repartițiilor trimestriale."
+        },
+        {
+          "page": 8,
+          "section": "3.1.5",
+          "text": "3.1.5. Se va reține un procent de 1% din sumele colectate din sursele ce urmează a fi repartizate conform indicatorilor din mediul digital, la care se adaugă remunerațiile nerevendicate de producătorii de fonograme în cadrul repartițiilor trimestriale. Acest procent se consolidează în urma regularizării anuale, realizate conform prevederilor de la punctul 3.1.4, urmând ca pe parcursul a 3 ani de la data notificării, din aceste sume să se remunereze atât fonogramele revendicate ulterior regularizării, cat și raportările de indicatori din mediul digital, pentru producătorii care raportează aceste informații ulterior regularizării anuale, remunerațiile generate fiind plătite ulterior regularizării în funcție de anul pentru care sunt determinate, la fiecare repartitie a anului curent. 3.1.6. Adunarea Generală a Membrilor sau Consiliul Director al UPFR pot stabili termene de repartiție în avans (în cazul unor situații corect argumentate), termene mai lungi sau mai scurte fără a se putea depăși termenul maxim prevăzut de Legea 8/1996 republicată."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-09",
+      "title": "Tratamentul utilizărilor digitale",
+      "chunks": [
+        {
+          "page": 8,
+          "section": "3.2.1",
+          "text": "3.2.1. Remunerațiile colectate de UPFR în timpul unui exercițiu financiar vor fi înregistrate după sursele de colectare, care sunt grupate astfel: o Remunerație echitabilă pentru comunicare publică; o Remunerație cuvenită din reproducerea în scopul radiodifuzării, comunicării publice și punerii la dispoziția publicului; o Remunerație compensatorie pentru copie privată fonograme; o Remunerație echitabila pentru radiodifuzare de tip Radio; o Remunerație echitabila pentru radiodifuzare de tip TV; o Remunerație cuvenită din retransmiterea prin cablu a fonogramelor; o Remunerație cuvenită pentru comunicarea publică pe internet; o Remunerație compensatorie pentru copie privata videograme; o Remunerație cuvenită din retransmiterea prin cablu a videogramelor; o Prejudicii; o Dobândă bancară."
+        },
+        {
+          "page": 8,
+          "section": "3.1.4",
+          "text": "care presupune reluarea întregului proces de repartiție ținând cont de revendicările ulterioare repartițiilor trimestriale ca urmare a declarațiilor de repertoriu, identificării fonogramelor ulterior repartițiilor trimestriale, notificate pe site-ul oficial UPFR la secțiunea “Fonograme în curs de alocare”, rezolvării divergențelor ulterior repartițiilor trimestriale , corecțiile informațiilor rezultate din monitorizările posturilor radio și TV sau documentarea suplimentara a remunerațiilor încasate și a raportării sau a corecțiilor indicatorilor din mediul digital ulterior repartițiilor trimestriale."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-10",
+      "title": "Verificarea datelor raportate de producători",
+      "chunks": [
+        {
+          "page": 9,
+          "section": "3.2.6",
+          "text": "3.2.6. În cazul remunerațiilor achitate de un organism de radio pentru care playlistul nu este furnizat distinct în funcție de remunerația plătită conform metodologiei radio, se vor utiliza informațiile din repertoriul declarat. 3.2.7. În cazul remunerațiilor colectate pentru sursa comunicare publică, sursa copie privată fonograme sursa copie privată videograme și sursa retransmitere cablu fonograme și videograme, sumele încasate se repartizează conform informațiilor disponibile la data repartiției. Având în vedere decalajul intre perioada de raportare a playlisturilor și prelucrarea acestora și perioada de colectare, sumele colectate se vor aloca utilizărilor perioadei precedente de colectare. 3.2.8. Sumele încasate cu titlu de penalități pentru întârzierea plății remunerațiilor se repartizează proporțional cu remunerațiile ce le-au fost repartizate titularilor pentru categoria de utilizatori de la care au fost încasate."
+        },
+        {
+          "page": 9,
+          "section": "3.2.9",
+          "text": "3.2.9. Plata remunerațiilor cuvenite producătorilor de fonograme se face în contul bancar menționat de producători în contractul de mandat încheiat cu UPFR, dacă sunt îndeplinite următoarele obligații, după caz: a) producătorul de fonograme a depus la UPFR o confirmare din partea băncii la care are deschis contul curent, confirmare care atestă veridicitatea informațiilor bancare; in egala măsura, producătorul de fonograme s-a asigurat ca a actualizat datele sale bancare, de contact si de comunicare a corespondentei, in relația cu UPFR."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-11",
+      "title": "Repartizarea către artiștii interpreți",
+      "chunks": [
+        {
+          "page": 10,
+          "section": "3.2.9",
+          "text": "e) pentru producătorul de fonograme care revendică drepturi din listele de fonograme în curs de identificare, acesta a depus, pe lângă declarația pe proprie răspundere, și cererea de efectuare a repartiției, în baza fonogramelor revendicate, după cum se menționează la punctul 3. 3. 6.. f) Pentru producătorul de fonograme care revendică drepturi din listele de fonograme în curs de identificare de tipul spoturilor publicitare, semnalelor, cortinelor, jingle-uri etc, acesta a depus la UPFR documentele din care reiese ca deține drepturile conexe pentru fonogramele revendicate și a primit aviz favorabil din partea departamentului juridic UPFR. În situația în care producătorii sau, după caz, coproducătorii fonogramelor pentru care pretind plata remunerației nu respectă condițiile prevăzute la alineatul precedent, UPFR este in drept a califica remunerația ca nerevendicată, aceasta urmând a fi păstrată timp de 3 ani. 3.3. Analiza playlisturilor"
+        },
+        {
+          "page": 10,
+          "section": "3.3.1",
+          "text": "3.3.1. Se vor analiza în funcție de fiecare sursă de colectare doar acele playlisturi care sunt transmise în format excel și care sunt transmise conform metodologiei în vigoare, și anume pct. 10 lit. a) din Metodologia publicată prin Decizia ORDA nr. 216/2011 în M. Of. nr. 470/05.07.2011 pentru posturile de radio, respectiv pct. 9 lit. a) din Metodologia publicată prin Decizia ORDA nr. 133/2012 în M. Of. nr. 520/26.07.2012 pentru posturile tv si care conțin cel puțin următoarele informații: data difuzării, ora difuzării, minute difuzate, secunde difuzate, titlul piesei, artist. Playlisturile care nu conțin aceste informații nu vor fi analizate. 3.3.2. În cazul în care playlistul transmis de radiodifuzori este incomplet sau nu este conform metodologiei în vigoare, UPFR poate utiliza rapoartele de monitorizare, în măsura în care acestea există, în vederea realizării repartiției."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-12",
+      "title": "Repartizarea către autorii și compozitorii",
+      "chunks": [
+        {
+          "page": 11,
+          "section": "3.3.4",
+          "text": "ului UPFR, precum și pe pagina de Facebook a UPFR, urmând ca titularii de drepturi să notifice UPFR în cazul identificării propriilor fonograme/videograme. 3.3.5. În cazul producătorilor care revendică fonograme de tipul spoturilor publicitare, semnalelor, cortinelor, jingle-uri etc, suplimentar documentelor menționate la punctul 3.2.9, producătorul trebuie să depună și o cerere de efectuare a repartiției, în baza fonogramelor revendicate. 3.3.6. Drepturile conexe rezultate din adaptările fonogramelor în operele audiovizuale vor fi remunerate conform relației contractuale dintre producătorul de fonograme si producătorul operei audiovizuale. 3.4. Monitorizarea posturilor radio și tv 3.4.1. Prin intermediul rapoartelor de monitorizare, UPFR poate verifica playlisturile transmise de utilizatori dacă sunt incomplete. 3.4.2. În cazul playlisturilor care nu sunt conforme cu metodologia în vigoare și nu pot fi prelucrate, iar utilizatorii nu revin asupra acestora în vederea corectării și completării lor, UPFR poate utiliza rapoartele de monitorizare în măsura în care acestea există."
+        },
+        {
+          "page": 11,
+          "section": "3.4.3",
+          "text": "3.4.3. Pentru îmbunătățirea acurateței informațiilor din rapoartele de monitorizare, UPFR colaborează cu producătorii de fonograme, facilitând amprentarea de conținut audio și actualizarea informațiilor deja existente în bazele de date ale platformei de monitorizare. 3.5. Indicatorii din mediul digital 3.5.1. În cazul remunerațiilor colectate din utilizarea fonogramelor comunicate public, comunicate public pe internet, reproducerea acestora, precum și din remunerațiile compensatorii aferente copiei private pentru fonograme si videograme, UPFR utilizează și informații din mediul digital în distribuție. 3.5.2. Sursele digitale luate în considerare în cadrul procesului de repartiție se limitează exclusiv la YouTube."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-13",
+      "title": "Drepturile conexe ale producătorilor",
+      "chunks": [
+        {
+          "page": 11,
+          "section": "3.5.4",
+          "text": "3.5.4. Punctajul alocat în funcție de venituri și vizualizări este un indicator utilizat în sursa YouTube și este calculat după următorul algoritm: ➢ Numărul de vizualizări la nivel de fonogramă se va împărți la 1.000.000, iar rezultatul se va înmulți cu 10, obținându-se astfel un punctaj pentru vizualizări; ➢ Veniturile la nivel de fonogramă (în RON) se vor împărți la echivalentul în RON a 1.500 EURO (utilizând cursul mediu BNR pentru perioada pentru care se face raportarea), iar rezultatul se va înmulți cu 10, obținându-se astfel un punctaj pentru venituri; ➢ Se va face o medie ponderată între punctajul pentru vizualizări și punctajul pentru venituri, fiecare din cele două punctaje fiind ponderate cu 50%; ➢ Pentru diminuarea erorilor de rotunjire, punctajul obținut se va înmulți cu 100 și vor fi eliminate zecimalele."
+        },
+        {
+          "page": 11,
+          "section": "3.3.4",
+          "text": "ului UPFR, precum și pe pagina de Facebook a UPFR, urmând ca titularii de drepturi să notifice UPFR în cazul identificării propriilor fonograme/videograme. 3.3.5. În cazul producătorilor care revendică fonograme de tipul spoturilor publicitare, semnalelor, cortinelor, jingle-uri etc, suplimentar documentelor menționate la punctul 3.2.9, producătorul trebuie să depună și o cerere de efectuare a repartiției, în baza fonogramelor revendicate. 3.3.6. Drepturile conexe rezultate din adaptările fonogramelor în operele audiovizuale vor fi remunerate conform relației contractuale dintre producătorul de fonograme si producătorul operei audiovizuale. 3.4. Monitorizarea posturilor radio și tv 3.4.1. Prin intermediul rapoartelor de monitorizare, UPFR poate verifica playlisturile transmise de utilizatori dacă sunt incomplete. 3.4.2. În cazul playlisturilor care nu sunt conforme cu metodologia în vigoare și nu pot fi prelucrate, iar utilizatorii nu revin asupra acestora în vederea corectării și completării lor, UPFR poate utiliza rapoartele de monitorizare în măsura în care acestea există."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-14",
+      "title": "Procedura de contestare a repartizării",
+      "chunks": [
+        {
+          "page": 12,
+          "section": "3.5.14",
+          "text": "3.5.14. Aceste rapoarte trebuie sa fie însoțite și de o declarație pe proprie răspundere, care atestă veridicitatea informațiilor transmise. 3.5.15. Rapoartele sunt supuse auditului. 3.5.16. În cazul în care titularii de drepturi nu transmit în termenele stabilite informațiile sau indicatorii necesari procesului de repartiție, repartiția va fi efectuată cel târziu la regularizarea din anul următor solicitării. 3.6. Sumele nerevendicate 3.6.1. Sumele nerevendicate rezultate în urma repartiției vor fi păstrate o perioadă de maxim 3 ani de la data notificării, în conturi analitice distincte UPFR, urmând a fi distribuite pe măsura revendicării lor ori, după trecerea acestei perioade, potrivit Statutului UPFR. 3.6.2. Notificarea sumelor nerepartizate sau nerevendicate conform regulilor de Repartiție se face în scris și electronic, inclusiv pe pagina proprie de internet a organismului de gestiune colectivă, în termen de 9 luni de la încheierea exercițiului financiar în care au fost colectate și va conține orice informații care ar putea facilita identificarea titularului de drepturi."
+        },
+        {
+          "page": 12,
+          "section": "3.5.5",
+          "text": "3.5.5. Fiecare producător va raporta trimestrial, în format tabelar, veniturile nete și vizualizările obținute din sursa YouTube. 3.5.6. Veniturile raportate de la punctul 3.5.5. sunt sumele nete generate din utilizarea fonogramelor de pe teritoriul României; din aceste venituri se exclud avansurile și garanțiile minime pe care producătorul le are în raport cu platformele digitale. 3.5.7. În cazul rapoartelor din sursa digitală YouTube, acestea vor conține cel puțin informații conform tabelului de mai jos. Titlul Nume Interpret/Artist Cod ISRC Venit Net (în RON) Număr vizualizări 3.5.8. Fonogramele ale căror venituri nete se raportează conform punctului 3.5.7. nu trebuie să depășească 90% din veniturile nete obținute de un producător din sumele nete generate din sursa YT pe teritoriul Românei (conform 3.5.6.) și trebuie să conțină cel mult 1000 de poziții."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-15",
+      "title": "Transparența și publicarea rapoartelor",
+      "chunks": [
+        {
+          "page": 13,
+          "section": "4.1.1",
+          "text": "iv) Se prezuma ca doar fonogramele puse la dispoziția publicului prin vânzare sau prin mijloace cu fir sau fără fir, în așa fel încât oricine să poată avea acces la ele în locul și la momentul ales în mod individual, pot deveni copie privata si vor fi avute in vedere la repartiția drepturilor din copia privata. Aceste fonograme trebuie sa fie asociate unui act artistic sau /si unui artist interpret sau executant si cuprind interpretări, execuții și alte sunete, altele decât cele realizate în scopul identificării și autopromovării unui post de radiodifuziune sau a unui program al acestuia, sau altele decât fonogramele al căror producător este fie postul de radiodifuziune respectiv, fie un alt producător de fonograme, care a realizat fonograma la comanda postului respectiv de radiodifuziune, sau sunt realizate în scopul difuzării lor pentru promovarea unui produs sau serviciu, aparținând unui terț în raport cu postul de"
+        },
+        {
+          "page": 13,
+          "section": "3.7",
+          "text": "3.7. Dobânzi și Prejudicii Remunerațiile încasate cu titlu de prejudicii, daune, despăgubiri pentru încălcarea drepturilor producătorilor, precum și remunerațiile încasate din dobânzile bancare, sunt repartizate proporțional cu sumele alocate la fiecare perioadă de repartiție. 4. Surse de colectare și reguli de repartizare pentru producătorii de fonograme/videograme 4.1. Sumele rezultate din sursele de colectare pentru fonograme 4. 1. 1. Remunerația compensatorie pentru copie privată Remunerațiile colectate pentru sursa copie privată se repartizează conform prevederilor statutare în baza informațiilor disponibile la data repartiției , astfel: a) 20,04% se repartizează proporțional cu durata fonogramelor identificate din playlisturile radio prevăzute la punctul 5. 2. 2. , ponderată cu audiența măsurată; b) 22,83% se repartizează proporțional cu durata fonogramelor identificate din playlisturile tv prevăzute la punctul 5. 2. 3. , ponderată cu audiența măsurată; c) 57,13% se repartizează conform influenței ascultării fonogramelor din sursa YouTube."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-16",
+      "title": "Utilizarea fonogramelor în mediul online",
+      "chunks": [
+        {
+          "page": 14,
+          "section": "4.1.3",
+          "text": "4.1.3. Remunerația echitabilă pentru comunicarea publică Remunerațiile colectate pentru sursa comunicare publică se repartizează conform prevederilor statutare în baza informațiilor disponibile la data repartiției , astfel: a) 62,90% se repartizează proporțional cu durata fonogramelor identificate din posturile radio prevăzute la punctul 5.2.2, ponderată cu audiența măsurată; b) 17,38% se repartizează proporțional cu durata fonogramelor identificate din posturile tv prevăzute la punctul 5.2.3, ponderată cu audiența măsurată; c) 19.72% se repartizează conform influenței ascultării fonogramelor din sursa YouTube;"
+        },
+        {
+          "page": 14,
+          "section": "4.1.1",
+          "text": "radiodifuziune, ca formă de publicitate a produsului sau serviciului respectiv. 4.1.2. Remunerația echitabilă pentru radiodifuzare 4.1.2.1. Remunerațiile colectate pentru sursa radio se repartizează conform prevederilor din Statutul UPFR, astfel: a) Proporțional cu durata fonogramelor, ponderată cu audiența măsurată, din playlist-urile generate de platforma de monitorizare și/sau playlist-urile transmise de utilizatorii de radiodifuzare, distinct pe fiecare post de radio, pentru perioada pentru care s-a încasat remunerația. b) Proporțional cu durata fonogramelor din playlisturile radio prevăzute la punctul 5.2.2. ponderate cu audiența măsurată pentru următoarele cazuri: i. posturile care nu transmit playlist ii. posturile al căror playlist nu corespunde cu metodologia in vigoare iii. posturile pentru care suma supusă repartizării este mai mică decât 0,0005 lei/secundă (ca fiind raportul dintre suma supusă repartizării și totalul de secunde difuzate)."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-17",
+      "title": "Datele luate în calcul pentru punctaj",
+      "chunks": [
+        {
+          "page": 15,
+          "section": "4.1.5",
+          "text": "4.1.5. Remunerația cuvenită din retransmiterea prin cablu Remunerațiile colectate pentru sursa retransmitere cablu a fonogramelor se repartizează conform prevederilor din Statutul UPFR, în baza informațiilor disponibile la data repartiției, astfel: a) Remunerația distribuită pe fiecare canal, este proporțională cu numărul total de secunde difuzate pe fiecare canal de către radiodifuzorii retransmiși prin cablu, raportați în grilele de programe de către operatorii prin cablu. Posturile radio și TV retransmise de către acești utilizatori de cablu trebuie să emită de pe teritoriul României."
+        },
+        {
+          "page": 15,
+          "section": "4.1.3",
+          "text": "➢ În acest sens, fiecare producător va transmite, rapoartele cu venituri și vizualizări obținute din sursa YouTube, conform indicațiilor de la punctul 3. 5. Dispoziții comune: i) Pot fi supuse repartizării direct proporționale cu durata de utilizare a fonogramelor identificate și remunerațiile încasate de la utilizatorii de fonograme prin comunicare publica pentru care metodologiile nu prevăd obligația utilizatorilor de a furniza raport playlist, inclusiv pentru utilizarea fonogramelor în scop ambiental, numai în cazul în care sunt întrunite cumulativ următoarele condiții: o Utilizatorul transmite playlistul înainte de realizarea repartiției; o Iar suma supusă repartizării este mai mare decât 0,0005 lei/secundă (ca fiind raportul dintre suma supusă repartizării și totalul de secunde difuzate); o Distribuția pentru playlist direct se va realiza în primul trimestrul al anului după încheierea anului financiar. ii) Rapoartele din sursa YouTube, trebuie să fie însoțite și de o declarație pe proprie răspundere, care atestă veridicitatea informațiilor transmise."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-18",
+      "title": "Comunicarea către membrii societății",
+      "chunks": [
+        {
+          "page": 16,
+          "section": "4.2.1",
+          "text": "iii) Regularizarea anuală presupune alocarea tuturor sumelor colectate în anul anterior conform criteriilor de distribuție a remunerațiilor și a penalităților din sursa copie privată videograme, mai puțin un procent de 1% din sumele colectate, pentru situație repartizării sumelor care vor putea fi revendicate in decurs de trei ani de la data notificării. 4.2.2. Remunerația cuvenită din retransmiterea prin cablu a videogramelor Remunerațiile colectate pentru sursa retransmitere cablu videograme se repartizează conform prevederilor din Statutul UPFR, în baza informațiilor disponibile la data repartiției, astfel:"
+        },
+        {
+          "page": 16,
+          "section": "4.1.5",
+          "text": "b) Remunerațiile colectate se repartizează proporțional cu durata fonogramelor, ponderată cu audiența medie orară, din rapoartele de monitorizare pentru toate posturile monitorizate radio și tv raportate în grilele de programe ale operatorilor de cablu. c) Fonogramele din playlisturile de radio, astfel cum sunt menționate in art. 1 din metodologiile de la radio in vigoare, vor fi utilizate proporțional cu sumele colectate conform art. 4 din metodologiile de la radio in vigoare, in trimestrul pentru care se face repartiția. d) Fonogramele din playlisturile tv, așa cum sunt ele menționate în art. 1 din metodologiile tv în vigoare, vor fi utilizate astfel cum sunt menționate la punctul 4.1.2.2. 4.1.6. Remunerația cuvenită din reproducerea în scopul radiodifuzării, comunicării publice și punerii la dispoziția publicului Remunerațiile colectate pentru reproducerea comunicării publice se repartizează conform prevederilor din Statutul UPFR, conform punctului 4.1.3.. 4.2. Sumele rezultate din sursele de colectare pentru videograme 4. 2. 1."
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-19",
+      "title": "Reguli pentru înregistrările audio",
+      "chunks": [
+        {
+          "page": 17,
+          "section": "5.2.2",
+          "text": "5.2.2. Posturile radio cu audiență măsurată: SRR ACTUALITATI, SRR ANTENA SATELOR, SRR CRAIOVA, SRR CULTURAL, SRR IASI FM, SRR MUZICAL, SRR RADIO BUCURESTI, SRR TIMISOARA FM, KISS FM, EUROPA FM, PRO FM, RADIO ZU, MAGIC FM, VIRGIN RADIO, NATIONAL FM, ROCK FM, ROMANTIC FM, ONE WORLD RADIO, DIGI FM, DANCE FM, RADIO GUERRILA, RADIO TRANSILVANIA LBM, IMPULS BUCURESTI, ACCENT FM, FAVORIT FM, RADIO SEVEN, RADIO ITSY BITSY, SPORT TOTAL FM, RFI, DIGI 24 FM. Playlisturile de la aceste posturi de radio sunt cele menționate și utilizate în cadrul repartițiilor de la punctul 4.1.1, litera a), punctul 4.1.2.1, litera b), punctul 4.1.3, litera a), punctul 4.2.1, litera a) în măsura în care pot fi monitorizate. 5.2.3. Posturile tv cu audiență măsurată:"
+        },
+        {
+          "page": 17,
+          "section": "4.2.2",
+          "text": "a) Se repartizează proporțional cu durata videogramelor difuzate pe posturile tv prevăzute la punctul 5.2.4, retransmise prin cablu, raportate în grilele de programe de către operatorii prin cablu, ponderată cu audiența măsurată; 5. Modul de calcul și utilizare a audiențelor și definirea posturilor cu audiența măsurată 5.1. Mod de calcul al audiențelor 5.1.1. Pentru posturile radio de la punctul 5.2.2., audiența este furnizată de ARA, iar indicatorul folosit este audiența medie pe sferturi de oră din timpul săptămânii; 5.1.2. Pentru posturile tv de la punctul 5.2.3 audiența este furnizată de ARMADATA, iar indicatorul utilizat este audiența medie pe sferturi de oră din timpul săptămânii; 5.1.3. Pentru posturile tv de la punctul 5.2.4 audiența este furnizată de ARMADATA, iar indicatorul utilizat este audiența medie pe sferturi de oră din timpul săptămânii; 5.1.4. Pentru posturile radio și TV care nu au audiență măsurată, se va folosi audiența medie minimă. 5.2. Posturi cu audiență măsurată"
+        }
+      ]
+    },
+    {
+      "id": "upfr-fixture-20",
+      "title": "Aplicarea politicii în anul 2026",
+      "chunks": [
+        {
+          "page": 18,
+          "section": "6.1",
+          "text": "neînștiințarea UPFR că drepturile conexe au fost cesionate către o terță parte; b) Săvârșirea mai multor acte care reprezintă abateri grave, indiferent dacă au fost sau nu sancționate anterior constituie abateri disciplinare foarte grave. 6.2. Sancțiuni aplicabile a) Pentru abateri grave pot fi aplicate oricare dintre următoarele sancțiuni disciplinare:"
+        },
+        {
+          "page": 18,
+          "section": "5.2.3",
+          "text": "KISS TV, U TV, MUSIC CHANEL, Mooz RO, ZU TV, ROCK TV, MAGIC TV, ATOMIC TV, H!T MUSIC CHANNEL, FAVORIT TV, HORA TV, ETNO TV, TRADIȚIONAL TV, DISCO MIX, ATOMIC ACADEMY HD, TARAF TV. ➢ Playlisturile de la aceste posturi TV sunt cele menționate și utilizate în cadrul repartițiilor de la punctul 4.1.1, litera b), punctul 4.1.3, litera b), punctul 4.2.1, litera b) în măsura în care pot fi monitorizate. 5.2.4. Posturile tv videograme cu audientă măsurată: KISS TV, U TV, MUSIC CHANNEL, MOOZ RO, ZU TV, ROCK TV, MAGIC TV, ATOMIC TV, H!T MUSIC CHANNEL, FAVORIT TV, HORA TV, ETNO TV, TRADIȚIONAL TV, DISCO MIX, ATOMIC ACADEMY HD, TARAF TV. ➢ Playlisturile de la aceste posturi TV sunt cele menționate și utilizate în cadrul repartițiilor de la punctul 4.2.2, litera a) în măsura în care pot fi monitorizate. 6. ABATERI ȘI SANCTIUNI 6. 1. Abateri disciplinare Abaterile disciplinare pot fi grave sau foarte grave. a) Abaterile disciplinare grave sunt: i. declararea unui repertoriu la UPFR care nu aparține producătorului; ii."
+        }
+      ]
+    }
+  ]
+}

@@ -14,6 +14,7 @@
     "demo:precache": "bun ./scripts/precache-demo.ts",
     "engine:demo": "bun ./scripts/engine-demo.ts",
     "benchmark:ai": "bun ./scripts/benchmark-ai.ts",
+    "benchmark:mock": "bun ./scripts/benchmark-ai.ts --mock",
     "push:test": "bun ./scripts/push-test.ts",
     "backup": "bun ./scripts/backup.ts",
     "backup:restore-drill": "bun ./scripts/restore-drill.ts"
