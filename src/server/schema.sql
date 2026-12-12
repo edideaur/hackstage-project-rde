@@ -152,6 +152,9 @@ CREATE TABLE IF NOT EXISTS proxy_form (
   prepared_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS proxy_form_member_assembly_idx
+  ON proxy_form(member_id, assembly_id);
+
 CREATE TABLE IF NOT EXISTS audit_log (
   id text PRIMARY KEY,
   actor text NOT NULL,

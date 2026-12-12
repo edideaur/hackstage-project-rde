@@ -381,6 +381,77 @@ async function clearIntention(request: Request) {
   });
 }
 
+async function getProxy(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+  const assemblyId = new URL(request.url).searchParams.get('assemblyId') ?? '';
+  if (!assemblyId) return fail('Lipsește adunarea.');
+
+  const rows = await db.query<{holder_name: string; instructions: unknown; prepared_at: string}>(`
+    SELECT holder_name, instructions, prepared_at FROM proxy_form
+    WHERE member_id = $1 AND assembly_id = $2 LIMIT 1
+  `, [member.id, assemblyId]);
+  const row = rows[0];
+  return json({
+    proxy: row ? {
+      holderName: row.holder_name,
+      instructions: typeof row.instructions === 'string' ? JSON.parse(row.instructions) : row.instructions,
+      preparedAt: row.prepared_at,
+    } : null,
+  });
+}
+
+async function saveProxy(request: Request) {
+  const db = await getDatabase();
+  const member = await memberSession(db, request);
+  if (!member) return json({message: 'Trebuie să intri în cont.'}, 401);
+
+  const body = await readJson(request);
+  if (!body) return fail('Cererea nu este validă.');
+  const assemblyId = typeof body.assemblyId === 'string' ? body.assemblyId : '';
+  const holderName = typeof body.holderName === 'string' ? body.holderName.trim().slice(0, 100) : '';
+  if (!assemblyId) return fail('Lipsește adunarea.');
+  if (holderName.length < 2) return fail('Scrie numele mandatarului.');
+
+  const assembly = await db.query<{id: string}>(`
+    SELECT id FROM assembly WHERE id = $1 LIMIT 1
+  `, [assemblyId]);
+  if (assembly.length === 0) return fail('Adunarea nu există.', 404);
+
+  const items = await db.query<{id: string}>(`
+    SELECT id FROM agenda_item WHERE assembly_id = $1 AND status = 'approved'
+  `, [assemblyId]);
+  const allowed = new Set(items.map(item => item.id));
+  const rawInstructions = body.instructions && typeof body.instructions === 'object'
+    ? body.instructions as Record<string, unknown>
+    : {};
+  const instructions: Record<string, string> = {};
+  for (const [itemId, choice] of Object.entries(rawInstructions)) {
+    if (allowed.has(itemId) && (choice === 'for' || choice === 'against' || choice === 'abstain')) {
+      instructions[itemId] = choice;
+    }
+  }
+
+  const rows = await db.query<{prepared_at: string}>(`
+    INSERT INTO proxy_form (id, member_id, assembly_id, holder_name, instructions, prepared_at)
+    VALUES ($1, $2, $3, $4, $5, now())
+    ON CONFLICT (member_id, assembly_id)
+    DO UPDATE SET holder_name = EXCLUDED.holder_name,
+                  instructions = EXCLUDED.instructions,
+                  prepared_at = now()
+    RETURNING prepared_at
+  `, [`proxy_${randomUUID()}`, member.id, assemblyId, holderName, JSON.stringify(instructions)]);
+
+  return json({
+    proxy: {
+      holderName,
+      instructions,
+      preparedAt: rows[0]?.prepared_at,
+    },
+  });
+}
+
 async function deleteAccount(request: Request) {
   const db = await getDatabase();
   const member = await memberSession(db, request);
@@ -395,5 +466,6 @@ export const memberApiRoutes = {
   '/api/member/logout': {POST: signOut},
   '/api/member/memberships': {POST: saveMemberships},
   '/api/member/intention': {PUT: setIntention, DELETE: clearIntention},
+  '/api/member/proxy': {GET: getProxy, PUT: saveProxy},
   '/api/member/account': {DELETE: deleteAccount},
 };

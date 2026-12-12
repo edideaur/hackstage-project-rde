@@ -15,6 +15,7 @@ type AssemblyRow = {
   status: string;
   is_sample: boolean;
   agenda_count: number;
+  proxy_rules?: unknown;
 };
 
 type ProposalRow = {
@@ -106,7 +107,7 @@ async function getAssembly(request: Request) {
   const db = await getDatabase();
   const rows = await db.query<AssemblyRow>(`
     SELECT a.id, a.society_id, s.name AS society_name, a.title, a.date, a.place,
-           a.proxy_deadline, a.proposal_deadline, a.status, a.is_sample,
+           a.proxy_deadline, a.proposal_deadline, a.status, a.is_sample, s.proxy_rules,
            (SELECT count(*)::int FROM agenda_item ai
             WHERE ai.assembly_id = a.id AND ai.status = 'approved') AS agenda_count
     FROM assembly a
@@ -155,6 +156,7 @@ async function getAssembly(request: Request) {
       proposalDeadline: iso(assembly.proposal_deadline),
       status: assembly.status,
       isSample: assembly.is_sample,
+      proxyRules: parseJson<Record<string, unknown>>(assembly.proxy_rules, {}),
     },
     agenda: items.map(item => ({
       id: item.id,

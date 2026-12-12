@@ -12,6 +12,7 @@ import {assembliesPath} from '../../quorum/navigation';
 import {AskDocuments} from '../ask-documents';
 import {BallotGuide} from '../ballot-guide';
 import {memberPaths} from '../navigation';
+import {ProxyForm} from '../proxy-form';
 import {useMemberSession} from '../session';
 import {MemberPage, MetaRow} from '../ui';
 
@@ -41,6 +42,7 @@ type Assembly = {
   proxyDeadline: string | null;
   proposalDeadline: string | null;
   isSample: boolean;
+  proxyRules: {maxMembersPerHolder?: number | null; note?: string; status?: string};
 };
 
 function formatDateTime(value: string | null) {
@@ -194,6 +196,19 @@ export default function AssemblyDetailPage({id}: {id: string}) {
           {label: 'Termen propuneri', value: formatDate(assembly.proposalDeadline)},
         ]} />
       </Card>
+
+      <ProxyForm
+        assemblyId={assembly.id}
+        society={assembly.society.name}
+        proxyDeadline={assembly.proxyDeadline}
+        proxyRules={assembly.proxyRules ?? {}}
+        agenda={agenda.map(item => ({
+          id: item.id,
+          order: item.order,
+          title: item.title,
+          myChoice: item.myChoice,
+        }))}
+      />
 
       <HStack gap={4} wrap="wrap" hAlign="between" vAlign="end" width="100%">
         <VStack gap={1} hAlign="start">
