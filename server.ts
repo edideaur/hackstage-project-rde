@@ -10,6 +10,7 @@ import {ensureDatabase} from './src/server/db';
 import {earningsApiRoutes} from './src/server/earnings-api';
 import {memberApiRoutes} from './src/server/member-api';
 import {publicApiRoutes} from './src/server/public-api';
+import {pushApiRoutes} from './src/server/push-api';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
@@ -148,6 +149,7 @@ const server = Bun.serve({
     ...publicApiRoutes,
     ...askApiRoutes,
     ...earningsApiRoutes,
+    ...pushApiRoutes,
     ...createAdminRoutes(auth),
     '/api/gallery': {GET: () => Response.json(gallery)},
     '/api/workspace/gallery': {

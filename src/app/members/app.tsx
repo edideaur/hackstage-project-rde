@@ -18,6 +18,7 @@ import PrivacyPage from './pages/privacy';
 import ProposalDetailPage from './pages/proposal';
 import ProposalsPage from './pages/proposals';
 import SocietiesPage from './pages/societies';
+import PushSettingsPage from './push-settings';
 import {MemberSessionProvider, useMemberSession} from './session';
 
 const titles: Record<string, string> = {
@@ -30,6 +31,7 @@ const titles: Record<string, string> = {
   earnings: 'Drepturi și plăți',
   join: 'Intră în cont',
   privacy: 'Confidențialitate',
+  push: 'Notificări pe telefon',
   notFound: 'Pagina nu există',
 };
 
@@ -81,6 +83,9 @@ function MembersShell({pathname}: {pathname: string}) {
       break;
     case 'privacy':
       page = <PrivacyPage />;
+      break;
+    case 'push':
+      page = <PushSettingsPage />;
       break;
     default:
       page = <MemberNotFound />;
@@ -138,6 +143,7 @@ function MembersShell({pathname}: {pathname: string}) {
           onClick={() => void handleSignOut()}
         />
       )}
+      {isSignedIn && <SideNavItem label="Notificări pe telefon" icon="info" href={memberPaths.push} />}
       <SideNavItem label="Confidențialitate" icon="info" href={privacyPath} />
       <SideNavItem label="Studio pentru labeluri" icon="upload" href={labelsPath} />
       <SideNavItem label="Acasă Quorum" icon="viewColumns" href="/" />

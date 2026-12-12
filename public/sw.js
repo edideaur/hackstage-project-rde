@@ -94,3 +94,78 @@ function offlinePage() {
   </body>
 </html>`;
 }
+
+// Web push (EDI-50). Every push must show a notification (iOS and Chrome revoke the
+// subscription otherwise), so a malformed payload still produces a generic one.
+self.addEventListener('push', event => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = {};
+  }
+  const title = typeof data.title === 'string' && data.title ? data.title : 'Quorum';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === 'string' ? data.body : '',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      lang: 'ro',
+      tag: typeof data.tag === 'string' ? data.tag : undefined,
+      data: {url: safeMembersPath(data.url)},
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const target = new URL(safeMembersPath(event.notification.data && event.notification.data.url), self.location.origin);
+  event.waitUntil(
+    self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(clients => {
+      const open = clients.find(client => new URL(client.url).origin === target.origin);
+      if (open && 'navigate' in open) {
+        return open.navigate(target.href).then(client => (client || open).focus());
+      }
+      return self.clients.openWindow(target.href);
+    }),
+  );
+});
+
+// The browser rotated the subscription: register the new one if the member is still signed in.
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil(
+    fetch('/api/push/public-key')
+      .then(response => response.json())
+      .then(config => {
+        if (!config.enabled) return null;
+        return self.registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: base64UrlToBytes(config.publicKey),
+        });
+      })
+      .then(subscription => {
+        if (!subscription) return null;
+        return fetch('/api/member/push/subscription', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(subscription.toJSON()),
+        });
+      })
+      .catch(() => {}),
+  );
+});
+
+// Notifications may only open pages inside the members area.
+function safeMembersPath(value) {
+  if (typeof value === 'string' && /^\/members(\/[A-Za-z0-9._~\-/%?=&#]*)?$/.test(value) && !value.includes('//')) {
+    return value;
+  }
+  return '/members';
+}
+
+function base64UrlToBytes(value) {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(value.length / 4) * 4, '=');
+  const raw = atob(padded);
+  return Uint8Array.from(raw, char => char.charCodeAt(0));
+}

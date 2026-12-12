@@ -8,6 +8,8 @@ import {
   societiesPath,
 } from '../quorum/navigation';
 
+export const pushPath = `${membersPath}/push`;
+
 export const memberPaths = {
   home: membersPath,
   societies: societiesPath,
@@ -16,6 +18,7 @@ export const memberPaths = {
   earnings: earningsPath,
   join: joinPath,
   privacy: privacyPath,
+  push: pushPath,
 } as const;
 
 export function assemblyPath(id: string) {
@@ -36,6 +39,7 @@ export type MemberPage =
   | {page: 'earnings'}
   | {page: 'join'}
   | {page: 'privacy'}
+  | {page: 'push'}
   | {page: 'notFound'};
 
 export function matchMemberRoute(pathname: string): MemberPage {
@@ -48,6 +52,7 @@ export function matchMemberRoute(pathname: string): MemberPage {
   if (path === memberPaths.earnings) return {page: 'earnings'};
   if (path === memberPaths.join) return {page: 'join'};
   if (path === memberPaths.privacy) return {page: 'privacy'};
+  if (path === memberPaths.push) return {page: 'push'};
 
   const assembly = path.match(/^\/members\/assemblies\/([^/]+)$/);
   if (assembly) return {page: 'assembly', id: decodeURIComponent(assembly[1])};
