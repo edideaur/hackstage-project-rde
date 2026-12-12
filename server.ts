@@ -17,6 +17,7 @@ import {handleServerError} from './src/server/errors';
 import {memberApiRoutes} from './src/server/member-api';
 import {memberMembershipProofRoutes} from './src/server/member-membership-proof-api';
 import {startProofRetentionSweep} from './src/server/membership-proof';
+import {proxyPdfRoutes} from './src/server/proxy-pdf-api';
 import {publicApiRoutes} from './src/server/public-api';
 import {pushApiRoutes} from './src/server/push-api';
 import {reportApiRoutes} from './src/server/report-api';
@@ -122,6 +123,7 @@ const server = Bun.serve({
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver, demo: demoStatus()})},
     ...memberApiRoutes,
     ...memberMembershipProofRoutes,
+    ...proxyPdfRoutes,
     ...publicApiRoutes,
     ...reportApiRoutes,
     ...askApiRoutes,
