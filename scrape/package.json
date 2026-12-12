@@ -1,0 +1,19 @@
+{
+  "name": "scrape-credidam-pdf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Scrape members lists to CSV from a URL: PDF tables (CREDIDAM, UCMR-ADA) via pdfjs-dist positions, and WordPress members pages (UPFR) via the WP REST API.",
+  "scripts": {
+    "scrape": "bun run scrape-pdf-to-csv.ts",
+    "scrape-web": "bun run scrape-webpage-to-csv.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.5.438"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.0"
+  }
+}
