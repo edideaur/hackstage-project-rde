@@ -1,0 +1,52 @@
+{
+  "id": "/",
+  "name": "Quorum — drepturile tale muzicale",
+  "short_name": "Quorum",
+  "description": "Înțelege deciziile societăților de gestiune și participă: agendă pe înțelesul tău, intenții de vot private și propuneri susținute de membri.",
+  "lang": "ro",
+  "dir": "ltr",
+  "start_url": "/members",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#11100e",
+  "theme_color": "#11100e",
+  "categories": ["education", "productivity", "government"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Următoarea adunare",
+      "short_name": "Adunări",
+      "url": "/members/assemblies"
+    },
+    {
+      "name": "Propuneri",
+      "short_name": "Propuneri",
+      "url": "/members/proposals"
+    }
+  ]
+}

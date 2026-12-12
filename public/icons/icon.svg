@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Quorum">
+  <rect width="512" height="512" rx="112" fill="#11100e"/>
+  <g fill="none" stroke="#f4f1ea" stroke-width="18">
+    <circle cx="256" cy="194" r="82"/>
+    <circle cx="194" cy="286" r="82"/>
+    <circle cx="318" cy="286" r="82"/>
+  </g>
+  <circle cx="256" cy="194" r="22" fill="#e9c46a"/>
+</svg>

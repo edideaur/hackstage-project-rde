@@ -15,6 +15,7 @@ import {isWorkspacePath, signInDestination, signInPath} from './gallery-navigati
 import AdminApp from './src/app/admin/app';
 import LoginCard from './src/app/login-card/page';
 import MembersApp from './src/app/members/app';
+import {installPwaHead, registerServiceWorker} from './src/app/pwa';
 import QuorumLanding from './src/app/quorum/landing';
 import {getQuorumWorkspace, isAdminPath, isMemberPath} from './src/app/quorum/navigation';
 import QuorumWorkspacePage from './src/app/quorum/page';
@@ -57,6 +58,9 @@ function AppRoutes() {
     </InternationalizationProvider>
   );
 }
+
+installPwaHead();
+registerServiceWorker();
 
 createRoot(document.getElementById('root')!, {
   onUncaughtError: reactErrorHandler(),

@@ -17,6 +17,88 @@ const gallery = galleryAssets.map(({file, ...image}) => image);
 const assetRoutes = Object.fromEntries(
   galleryAssets.map(({src, file}) => [src, new Response(Bun.file(file))]),
 );
+const publicFile = (path: string, type: string, cache = 'public, max-age=3600') =>
+  new Response(Bun.file(path), {headers: {'Content-Type': type, 'Cache-Control': cache}});
+const publicRoutes = {
+  '/manifest.webmanifest': publicFile('public/manifest.webmanifest', 'application/manifest+json'),
+  '/sw.js': publicFile('public/sw.js', 'text/javascript; charset=utf-8', 'no-cache'),
+  '/icons/icon.svg': publicFile('public/icons/icon.svg', 'image/svg+xml', 'public, max-age=86400'),
+  '/icons/icon-192.png': publicFile('public/icons/icon-192.png', 'image/png', 'public, max-age=86400'),
+  '/icons/icon-512.png': publicFile('public/icons/icon-512.png', 'image/png', 'public, max-age=86400'),
+  '/icons/icon-maskable-512.png': publicFile('public/icons/icon-maskable-512.png', 'image/png', 'public, max-age=86400'),
+  '/icons/apple-touch-icon.png': publicFile('public/icons/apple-touch-icon.png', 'image/png', 'public, max-age=86400'),
+};
+
+function escapeHtml(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+async function shareMeta(pathname: string, baseUrl: URL) {
+  const proposal = pathname.match(/^\/members\/proposals\/([^/]+)$/);
+  if (proposal) {
+    const rows = await database.query<{title: string; summary: string; society: string}>(`
+      SELECT p.title, p.summary, s.name AS society
+      FROM proposal p JOIN society s ON s.id = p.society_id
+      WHERE p.id = $1 LIMIT 1
+    `, [decodeURIComponent(proposal[1])]);
+    const row = rows[0];
+    if (!row) return null;
+    return {
+      title: row.title,
+      description: `${row.society} · ${row.summary}`,
+      image: new URL('/icons/icon-512.png', baseUrl).href,
+    };
+  }
+
+  const assembly = pathname.match(/^\/members\/assemblies\/([^/]+)$/);
+  if (assembly) {
+    const rows = await database.query<{title: string; place: string; date: string; society: string}>(`
+      SELECT a.title, a.place, a.date, s.name AS society
+      FROM assembly a JOIN society s ON s.id = a.society_id
+      WHERE a.id = $1 LIMIT 1
+    `, [decodeURIComponent(assembly[1])]);
+    const row = rows[0];
+    if (!row) return null;
+    const date = new Intl.DateTimeFormat('ro-RO', {
+      day: 'numeric', month: 'long', year: 'numeric',
+    }).format(new Date(row.date));
+    return {
+      title: row.title,
+      description: `${row.society} · ${date} · ${row.place}`,
+      image: new URL('/icons/icon-512.png', baseUrl).href,
+    };
+  }
+
+  return null;
+}
+
+function injectShareMeta(html: string, meta: {title: string; description: string; image: string}) {
+  const title = escapeHtml(meta.title);
+  const description = escapeHtml(meta.description);
+  return html
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${title} · Quorum</title>`)
+    .replace(
+      /<meta\s+property="og:title"[^>]*>/i,
+      `<meta property="og:title" content="${title}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:description"[^>]*>/i,
+      `<meta property="og:description" content="${description}" />`,
+    )
+    .replace(
+      /<meta\s+name="description"[^>]*>/i,
+      `<meta name="description" content="${description}" />`,
+    )
+    .replace(
+      /<meta\s+property="og:image"[^>]*>/i,
+      `<meta property="og:image" content="${escapeHtml(meta.image)}" />`,
+    );
+}
 const productRoutes = Object.fromEntries(
   gallery.flatMap(({slug}) => [
     [productDetailPath(slug), index],
@@ -52,12 +134,12 @@ const server = Bun.serve({
   routes: {
     '/': index,
     [membersPath]: index,
-    [`${membersPath}/*`]: index,
     [adminPath]: index,
     [`${adminPath}/*`]: index,
     [publicGalleryPath]: index,
     [signInPath]: index,
     [workspacePath]: index,
+    ...publicRoutes,
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver})},
     ...memberApiRoutes,
     ...createAdminRoutes(auth),
@@ -79,6 +161,19 @@ const server = Bun.serve({
   },
   async fetch(request, server) {
     const {pathname} = new URL(request.url);
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      pathname.startsWith(`${membersPath}/`)
+    ) {
+      const entry = await fetch(new URL('/', server.url), {method: request.method});
+      let html = await entry.text();
+      const meta = await shareMeta(pathname, server.url);
+      if (meta) html = injectShareMeta(html, meta);
+      return new Response(html, {
+        headers: {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache'},
+      });
+    }
+
     if (
       (request.method === 'GET' || request.method === 'HEAD') &&
       (pathname.startsWith(productDetailPrefix) || pathname.startsWith(`${workspacePath}${productDetailPrefix}`))
