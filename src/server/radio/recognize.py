@@ -13,24 +13,18 @@ from shazamio.client import HTTPClient
 from shazamio.exceptions import RateLimited
 
 
-STREAM = (
-    "https://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/"
-    "bbc_radio_two.isml/bbc_radio_two-audio%3d96000.norewind.m3u8"
-)
-
-
 async def identify():
     with TemporaryDirectory() as directory:
         sample = Path(directory) / "sample.wav"
         subprocess.run(
             [
                 "ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin",
-                "-live_start_index", "-2", "-i", STREAM, "-t", "12", "-vn",
+                "-live_start_index", "-2", "-i", os.environ["RADIO_STREAM_URL"], "-t", "8", "-vn",
                 "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(sample),
             ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            timeout=18,
+            timeout=5,
             check=True,
         )
         audio = sample.read_bytes()
@@ -39,7 +33,7 @@ async def identify():
         Shazam(http_client=http) as shazam,
     ):
         proxy = os.environ.get("RADIO_PROXY")
-        result = await asyncio.wait_for(shazam.recognize(audio, proxy=proxy), timeout=8)
+        result = await asyncio.wait_for(shazam.recognize(audio, proxy=proxy), timeout=4)
     track = result.get("track") or {}
     title = track.get("title")
     if not title:

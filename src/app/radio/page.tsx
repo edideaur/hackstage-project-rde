@@ -6,8 +6,9 @@ import {Heading, Text} from '@astryxdesign/core/Text';
 import {useEffect, useState} from 'react';
 import {useRouteViewport} from '../../../gallery-route-viewport';
 import {radioApiPath, radioCheckIntervalMs, type RadioSnapshot} from '../../shared/radio';
+import RadioPlayer from './player';
 
-const readEveryMs = 5_000;
+const readEveryMs = 2_500;
 const statuses = {
   waiting: {title: 'Listening for a song…', dot: 'accent'},
   matched: {title: 'Song identified', dot: 'success'},
@@ -73,6 +74,8 @@ export default function RadioPage() {
                     {track.artist && <Text as="p" type="large">{track.artist}</Text>}
                   </VStack>}
                 </VStack>
+                <Divider />
+                <RadioPlayer />
                 <Divider />
                 <HStack gap={2} hAlign="between" vAlign="center" wrap="wrap">
                   <Text color="secondary">Shazam checks every {radioCheckIntervalMs / 1000} seconds.</Text>

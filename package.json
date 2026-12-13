@@ -31,6 +31,7 @@
     "@sentry/react": "^11.27.0",
     "@stylexjs/stylex": "^0.19.2",
     "better-auth": "^1.7.30",
+    "hls.js": "^1.7.5",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",

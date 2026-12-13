@@ -35,7 +35,7 @@ import {royaltyAvailable} from './src/server/royalty/db';
 import {seedRoyaltyCivicDemo} from './src/server/royalty/demo';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
 import {submissionPackApiRoutes} from './src/server/submission-pack-api';
-import {radioPath} from './src/shared/radio';
+import {radioPath, radioStreamUrl} from './src/shared/radio';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
@@ -46,11 +46,13 @@ startRetentionSweep(database);
 startEmailWorker(database); // no-op unless EMAIL_WORKER=1
 const auth = await createAuth(hostname, development);
 const noCache = {'Cache-Control': 'no-store'};
+const radioStreamOrigin = new URL(radioStreamUrl).origin;
 const security = createSecurity({
   production: !development,
   allowedOrigins: [Bun.env.BETTER_AUTH_URL, ...(Bun.env.APP_ORIGIN?.split(',') ?? [])].flatMap(value => value?.trim() ?? []),
   proxyIpHeader: Bun.env.TRUSTED_PROXY_IP_HEADER?.trim().toLowerCase() || undefined,
-  connectSrc: Bun.env.CSP_CONNECT_SRC?.split(/\s+/).filter(Boolean),
+  connectSrc: [radioStreamOrigin, ...(Bun.env.CSP_CONNECT_SRC?.split(/\s+/).filter(Boolean) ?? [])],
+  mediaSrc: [radioStreamOrigin, 'blob:'],
   // Local development and the test harness opt out; production keeps them on.
   rateLimits: Bun.env.SECURITY_RATE_LIMITS !== 'off',
 });

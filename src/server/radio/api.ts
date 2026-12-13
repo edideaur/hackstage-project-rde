@@ -1,8 +1,8 @@
 import {clearInterval, setInterval} from 'node:timers';
-import {radioCheckIntervalMs, type RadioResult, type RadioSnapshot} from '../../shared/radio';
+import {radioCheckIntervalMs, radioStreamUrl, type RadioResult, type RadioSnapshot} from '../../shared/radio';
 import recognizeSource from './recognize.py' with {type: 'text'};
 
-const idleAfterMs = radioCheckIntervalMs * 3;
+const idleAfterMs = 90_000;
 const waiting: RadioSnapshot = {status: 'waiting', track: null, checkedAt: null};
 const unavailable: RadioResult = {status: 'unavailable', track: null};
 const proxyUrl = Bun.env.RADIO_PROXY?.trim();
@@ -21,10 +21,11 @@ async function recognize(): Promise<RadioResult> {
       PYTHONPATH: Bun.env.PYTHONPATH,
       SSL_CERT_FILE: Bun.env.SSL_CERT_FILE,
       RADIO_PROXY: proxyUrl,
+      RADIO_STREAM_URL: radioStreamUrl,
     },
     stdout: 'pipe',
     stderr: 'ignore',
-    timeout: 27_000,
+    timeout: radioCheckIntervalMs - 250,
   });
   const [code, output] = await Promise.all([process.exited, new Response(process.stdout).text()]);
   if (code !== 0) return unavailable;

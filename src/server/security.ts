@@ -15,12 +15,14 @@ export type HeaderOptions = {
   production: boolean;
   /** Extra origins the browser may call (error reporting, etc.), e.g. https://sentry.example. */
   connectSrc?: string[];
+  /** Extra sources permitted for audio and video playback. */
+  mediaSrc?: string[];
 };
 
 // Frontend error reporting (sentry/frontend.ts) posts to this origin.
 const defaultConnectSrc = ['https://rustrak.edideaur.works'];
 
-export function buildSecurityHeaders({production, connectSrc = []}: HeaderOptions): Record<string, string> {
+export function buildSecurityHeaders({production, connectSrc = [], mediaSrc}: HeaderOptions): Record<string, string> {
   const connect = ["'self'", ...defaultConnectSrc, ...connectSrc];
   // Astryx/StyleX inject style rules at runtime, so inline styles must stay
   // allowed. Scripts are bundled files only in production; the dev server
@@ -32,6 +34,7 @@ export function buildSecurityHeaders({production, connectSrc = []}: HeaderOption
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
     `connect-src ${(production ? connect : [...connect, 'ws:', 'wss:']).join(' ')}`,
+    ...(mediaSrc?.length ? [`media-src 'self' ${mediaSrc.join(' ')}`] : []),
     "manifest-src 'self'",
     "worker-src 'self'",
     "object-src 'none'",
@@ -264,15 +267,13 @@ function readCookie(request: Request, name: string) {
 // Request guard
 // ---------------------------------------------------------------------------
 
-export type SecurityOptions = {
-  production: boolean;
+export type SecurityOptions = HeaderOptions & {
   /** Origins (https://app.example) that may send state-changing requests, besides the request's own host. */
   allowedOrigins?: string[];
   /** Paths exempt from the CSRF check, in addition to `csrfExemptPaths`. */
   csrfExempt?: readonly string[];
   /** Header set by a trusted reverse proxy that carries the real client IP. Leave unset when not behind one. */
   proxyIpHeader?: string;
-  connectSrc?: string[];
   /** Set false for local development and the test harness; CSRF and headers stay on. */
   rateLimits?: boolean;
   now?: () => number;
@@ -288,7 +289,7 @@ function tooMany(message: string, retryAfterMs: number, headers: Record<string, 
 
 export function createSecurity(options: SecurityOptions) {
   const now = options.now ?? Date.now;
-  const headers = buildSecurityHeaders({production: options.production, connectSrc: options.connectSrc});
+  const headers = buildSecurityHeaders(options);
   const allowedOrigins = new Set(
     (options.allowedOrigins ?? []).flatMap(value => {
       try {
