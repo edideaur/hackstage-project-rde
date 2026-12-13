@@ -198,9 +198,8 @@ export function sessionCookieHeader(token: string, maxAge = sessionMaxAgeSeconds
 
 export type RequestMember = MemberRow;
 
-export async function getRequestMember(request: Request) {
-  const db = await getDatabase();
-  return memberSession(db, request);
+export async function getRequestMember(request: Request, db?: Database) {
+  return memberSession(db ?? await getDatabase(), request);
 }
 
 async function memberSession(db: Database, request: Request) {

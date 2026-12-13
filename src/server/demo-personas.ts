@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import type {DemoLaunch, DemoPersona} from '../shared/demo-personas';
 import type {MoneyData, Workspace, WorkspaceKind} from '../shared/royalty';
 import {transact, type Database} from './db';
+import {seedDemoOperator} from './demo/operator';
 import {startSessionWithDatabase} from './member-api';
 import {inWorkspaceSession} from './royalty/db';
 import {
@@ -18,7 +19,7 @@ const statementFile = 'SYNTHETIC_rosong_2025.csv';
 const artistFile = 'SYNTHETIC_rosong_nova_lune.csv';
 const roSongProposal = 'rosong-foreign-statements';
 
-const people: Record<DemoPersona, {name: string; workspace: string; kind: WorkspaceKind}> = {
+const people: Record<Exclude<DemoPersona, 'operator'>, {name: string; workspace: string; kind: WorkspaceKind}> = {
   member: {name: 'Mara Ionescu · demo', workspace: 'Personal', kind: 'artist_self'},
   artist: {name: 'Nova Lune · demo', workspace: 'Personal', kind: 'artist_self'},
   label: {name: 'Ioana Ionescu · demo', workspace: 'Lumen Records', kind: 'label'},
@@ -61,8 +62,8 @@ export function sampleDashboard(): MoneyData {
 }
 
 export async function launchDemoPersona(db: Database, request: Request, persona: DemoPersona) {
-  const profile = people[persona];
-  await seedRoyaltyCivicDemo(db);
+  const profile = persona === 'operator' ? null : people[persona];
+  if (profile) await seedRoyaltyCivicDemo(db);
   // An existing signed-in account is never modified when opening a demo.
   const headers = new Headers({'Content-Type': 'application/json'});
   const language = request.headers.get('Accept-Language');
@@ -71,14 +72,22 @@ export async function launchDemoPersona(db: Database, request: Request, persona:
     method: 'POST',
     headers,
     body: JSON.stringify({
-      name: profile.name, consent: true,
-      societies: persona === 'proposer' ? ['rosong'] : ['upfr', 'ucmr-ada', 'credidam'],
+      name: profile?.name ?? 'Operator · demo', consent: true,
+      societies: persona === 'operator' ? [] : persona === 'proposer' ? ['rosong'] : ['upfr', 'ucmr-ada', 'credidam'],
     }),
   }));
   if (!onboarding.ok) return onboarding;
   const {member: {id: memberId}} = await onboarding.json() as {member: {id: string}};
+  const cookie = onboarding.headers.get('Set-Cookie');
+  const launch = (body: DemoLaunch) => Response.json(body, {
+    headers: {'Cache-Control': 'no-store', ...(cookie ? {'Set-Cookie': cookie} : {})},
+  });
 
   try {
+    if (!profile) {
+      await seedDemoOperator(db, memberId);
+      return launch({memberId, path: '/members/demo/operator'});
+    }
     if (persona === 'proposer') {
       await transact(db, async tx => {
         await tx.query(`
@@ -119,11 +128,9 @@ export async function launchDemoPersona(db: Database, request: Request, persona:
       return id;
     });
 
-    const launch: DemoLaunch = {
+    return launch({
       memberId, workspaceId, path: persona === 'proposer' ? '/members/proposals/new' : '/members',
-    };
-    const cookie = onboarding.headers.get('Set-Cookie');
-    return Response.json(launch, {headers: {'Cache-Control': 'no-store', ...(cookie ? {'Set-Cookie': cookie} : {})}});
+    });
   } catch (error) {
     await transact(db, async tx => {
       await tx.query("DELETE FROM proposal WHERE proposer_id = $1 AND society_id = 'rosong' AND is_sample AND status = 'draft'", [memberId]);

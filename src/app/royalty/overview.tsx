@@ -71,7 +71,10 @@ export function MoneyOverview({data, guest = false}: {data: MoneyData; guest?: b
               {label: copy.t('money.received'), value: amount(copy, figures.receivedBani)},
               {label: copy.t('money.stake'), value: amount(copy, figures.atStakeBani)},
             ]} />
-            <Link href={sourcesHref}>{copy.t('money.evidence')}</Link>
+            <HStack gap={3} wrap="wrap">
+              <Link href={sourcesHref}>{copy.t('money.evidence')}</Link>
+              <Link href={guest ? '#demo-songs' : memberPaths.songs}>{copy.t('money.allSongs')}</Link>
+            </HStack>
           </VStack>
         </Card>
       </VStack>

@@ -10,7 +10,6 @@ import {Center} from '@astryxdesign/core/Center';
 import {Divider} from '@astryxdesign/core/Divider';
 import {useAnnounce} from '@astryxdesign/core/hooks';
 import {HStack, VStack} from '@astryxdesign/core/Layout';
-import {List, ListItem} from '@astryxdesign/core/List';
 import {Heading, Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {useEffect, useState} from 'react';
@@ -21,7 +20,7 @@ import {useRouteViewport} from '../../../gallery-route-viewport';
 import {demoPersonas, type DemoPersona} from '../../shared/demo-personas';
 import {memberPaths} from '../members/navigation';
 import {QuorumLogo} from '../quorum/logo';
-import {assembliesPath, membersPath} from '../quorum/navigation';
+import {membersPath} from '../quorum/navigation';
 import {openDemoPersona} from '../royalty/data';
 import {usePageEntrance} from '../use-page-entrance';
 
@@ -70,10 +69,11 @@ const galleryErrors: Partial<Record<number, string>> = {
 const demoLabels: Record<DemoPersona, string> = {
   member: 'Intră ca membru demo',
   artist: 'Artist · Nova Lune',
-  label: 'Casă de discuri · Lumen',
+  label: 'Intră ca label demo · Lumen Records',
   publisher: 'Editor muzical',
   analyst: 'Analist · Lumen',
   proposer: 'Membru propunător',
+  operator: 'Intră ca operator demo',
 };
 
 export default function LoginCard({destination, isGalleryLogin}: {
@@ -88,13 +88,11 @@ export default function LoginCard({destination, isGalleryLogin}: {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [isSigningIn, setIsSigningIn] = useState(false);
-  const [showOperatorDemo, setShowOperatorDemo] = useState(false);
   const [demo, setDemo] = useState<{
     enabled: boolean;
     admin?: {email: string; password: string};
     member: {name: string; societies: string[]};
     hasPersonas?: boolean;
-    operatorReview?: {title: string; summary: string; source: string}[];
   } | null>(null);
   useRouteViewport(`${copy.submit} · ${copy.brand}`);
 
@@ -179,7 +177,7 @@ export default function LoginCard({destination, isGalleryLogin}: {
     setIsSigningIn(false);
   }
 
-  async function signInAsDemoMember(persona: DemoPersona) {
+  async function signInAsDemo(persona: DemoPersona) {
     if (!demo || isSigningIn) return;
     setMessage('');
     setIsSigningIn(true);
@@ -206,8 +204,8 @@ export default function LoginCard({destination, isGalleryLogin}: {
         return;
       }
       window.location.assign(membersPath);
-    } catch {
-      showSignInError(copy.unavailable);
+    } catch (error) {
+      showSignInError(error instanceof Error && error.message ? error.message : copy.unavailable);
       setIsSigningIn(false);
     }
   }
@@ -242,30 +240,12 @@ export default function LoginCard({destination, isGalleryLogin}: {
                     {(demo.hasPersonas ? demoPersonas : ['member'] as const).map(persona => (
                       <Button key={persona} label={demoLabels[persona]}
                         variant={persona === 'member' ? 'primary' : 'secondary'}
-                        onClick={() => void signInAsDemoMember(persona)} isDisabled={isSigningIn} />
+                         onClick={() => void signInAsDemo(persona)} isDisabled={isSigningIn} />
                     ))}
                     {demo.hasPersonas && <Button label="Vizitator · fără cont" href={memberPaths.moneyDemo} />}
-                    <Button label={demo.admin ? 'Intră ca operator demo' : 'Deschide demo operator'}
-                      onClick={demo.admin ? () => void signInAsDemoAdmin() : () => setShowOperatorDemo(value => !value)}
-                      aria-expanded={demo.admin ? undefined : showOperatorDemo} isDisabled={isSigningIn} />
+                    {demo.admin && <Button label="Operator local (administrare)"
+                      onClick={() => void signInAsDemoAdmin()} isDisabled={isSigningIn} />}
                   </HStack>
-                  {showOperatorDemo && !demo.admin && (
-                    <Card padding={4}>
-                      <VStack gap={3} hAlign="start">
-                        <Heading level={2}>Demo operator · doar citire</Heading>
-                        <Text>Exemplu de coadă de revizuire, cu rezumate aprobate pe baza politicii publice UPFR.</Text>
-                        {demo.operatorReview && <List hasDividers>
-                          {demo.operatorReview.map(item => <ListItem key={item.title}
-                            label={<Text weight="semibold">{item.title}</Text>}
-                            description={<VStack gap={1}>
-                              <Text>{item.summary}</Text>
-                              <Text color="secondary">{item.source}</Text>
-                            </VStack>} />)}
-                        </List>}
-                        <Button label="Vezi rezumatele și citatele" href={`${assembliesPath}/upfr-aga-2026`} />
-                      </VStack>
-                    </Card>
-                  )}
                   <Divider label="Autentificare operator" />
                 </VStack>
               )}

@@ -1,10 +1,10 @@
-// The hosted demo can offer ordinary member onboarding. Only the credential-less
-// local demo exposes the operator account seeded by Better Auth.
+// The hosted operator demo uses session-scoped copies of sample reviews.
+// Only the credential-less local demo exposes the Better Auth operator.
 import type {IpServer} from './audit';
 import {isDemoPersona} from '../shared/demo-personas';
 import type {Database} from './db';
+import {createDemoOperatorReview} from './demo/operator';
 import {launchDemoPersona, sampleDashboard} from './demo-personas';
-import {demoSummaries} from './demo-mode';
 
 const noStore = {'Cache-Control': 'no-store'};
 
@@ -13,10 +13,10 @@ export type DemoAccount = {
   admin?: {email: string; password: string};
   member: {name: string; societies: string[]};
   hasPersonas?: boolean;
-  operatorReview?: {title: string; summary: string; source: string}[];
 };
 
 export function createDemoRoutes(localDemo: boolean, hostedMemberDemo = false, demoDatabase?: Database) {
+  const operator = createDemoOperatorReview(demoDatabase);
   return {
     '/api/demo/accounts': {
       GET: () => {
@@ -27,12 +27,7 @@ export function createDemoRoutes(localDemo: boolean, hostedMemberDemo = false, d
           enabled: true,
           ...(localDemo ? {admin: {email: 'demo@everyday.gallery', password: 'gallery-preview'}} : {}),
           member: {name: 'Membru demo', societies: ['upfr', 'ucmr-ada', 'credidam']},
-          ...(demoDatabase ? {
-            hasPersonas: true,
-            operatorReview: demoSummaries.items.map(item => ({
-              title: item.title, summary: item.summary_short, source: item.source.documentTitle,
-            })),
-          } : {}),
+          ...(demoDatabase ? {hasPersonas: true} : {}),
         };
         return Response.json(body, {headers: noStore});
       },
@@ -42,6 +37,7 @@ export function createDemoRoutes(localDemo: boolean, hostedMemberDemo = false, d
         ? Response.json(sampleDashboard(), {headers: noStore})
         : Response.json({enabled: false}, {status: 404, headers: noStore}),
     },
+    '/api/demo/operator/review': {GET: operator.GET, PATCH: operator.PATCH},
     '/api/demo/start': {
       POST: async (request: Request) => {
         if (!demoDatabase) return Response.json({enabled: false}, {status: 404, headers: noStore});

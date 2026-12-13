@@ -1,5 +1,6 @@
 import {PGlite} from '@electric-sql/pglite';
 import schemaSql from './schema.sql' with {type: 'text'};
+import demoOperatorSql from './demo/migrations/001-operator.sql' with {type: 'text'};
 import royaltySql from './royalty/migrations/001-royalty.sql' with {type: 'text'};
 import royaltyJsonSql from './royalty/migrations/002-royalty-json.sql' with {type: 'text'};
 import {seedDatabase} from './seed';
@@ -85,6 +86,7 @@ export async function ensureDatabase(): Promise<Database> {
     await tx.query('SELECT pg_advisory_xact_lock(27012)');
     await tx.exec(royaltySql);
     await tx.exec(royaltyJsonSql);
+    await tx.exec(demoOperatorSql);
   });
   await seedDatabase(db);
   return db;

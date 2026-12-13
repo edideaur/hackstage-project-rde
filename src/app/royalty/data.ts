@@ -13,7 +13,9 @@ export async function openDemoPersona(persona: DemoPersona, language?: string) {
   const data = await response.json();
   if (!response.ok) throw new ApiError(data?.message ?? '', response.status);
   const launch = data as DemoLaunch;
-  try { sessionStorage.setItem(workspacePreferenceKey(launch.memberId), launch.workspaceId); } catch { /* Optional preference. */ }
+  if (launch.workspaceId) {
+    try { sessionStorage.setItem(workspacePreferenceKey(launch.memberId), launch.workspaceId); } catch { /* Optional preference. */ }
+  }
   window.location.assign(launch.path);
 }
 

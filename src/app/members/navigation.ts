@@ -20,6 +20,7 @@ export const memberPaths = {
   moneySettings: `${membersPath}/money/settings`,
   moneySources: `${membersPath}/money/sources`,
   moneyDemo: `${membersPath}/demo`,
+  demoOperator: `${membersPath}/demo/operator`,
   societies: societiesPath,
   assemblies: assembliesPath,
   proposals: proposalsPath,
@@ -51,6 +52,7 @@ export type MemberPage =
   | {page: 'moneySettings'}
   | {page: 'moneySources'}
   | {page: 'moneyDemo'; songId?: string; sources?: boolean}
+  | {page: 'demoOperator'}
   | {page: 'societies'}
   | {page: 'assemblies'}
   | {page: 'assembly'; id: string}
@@ -76,6 +78,7 @@ export function matchMemberRoute(pathname: string): MemberPage {
   if (path === memberPaths.issues) return {page: 'issues'};
   if (path === memberPaths.moneySettings) return {page: 'moneySettings'};
   if (path === memberPaths.moneySources) return {page: 'moneySources'};
+  if (path === memberPaths.demoOperator) return {page: 'demoOperator'};
   if (path === memberPaths.moneyDemo || path === `${memberPaths.moneyDemo}/sources`) {
     return {page: 'moneyDemo', sources: path.endsWith('/sources')};
   }

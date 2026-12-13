@@ -42,7 +42,10 @@ describe('demo account shortcuts', () => {
       const routes = createDemoRoutes(false, true, db);
       const sample = await routes['/api/demo/sample'].GET();
       expect(sample.status).toBe(200);
-      expect((await sample.json()).comparisons.find((row: {workId: string}) => row.workId === 'W02').receivedBani).toBe(0);
+      const sampleData = await sample.json();
+      expect(sampleData.comparisons.find((row: {workId: string}) => row.workId === 'W02').receivedBani).toBe(0);
+      expect(sampleData.works).toHaveLength(17);
+      expect(new Set(sampleData.comparisons.map((row: {country: string}) => row.country)).size).toBe(15);
       expect(createDemoRoutes(false)['/api/demo/sample'].GET().status).toBe(404);
 
       const launch = async (persona: string, previousCookie?: string) => {
@@ -55,6 +58,10 @@ describe('demo account shortcuts', () => {
         return {...await response.json() as DemoLaunch, cookie: response.headers.get('Set-Cookie')!.split(';')[0]};
       };
       const artist = await launch('artist');
+      const label = await launch('label');
+      expect(await db.query('SELECT name, kind FROM workspace WHERE id = $1', [label.workspaceId])).toEqual([
+        {name: 'Lumen Records', kind: 'label'},
+      ]);
       const analyst = await launch('analyst', artist.cookie);
       expect(analyst.memberId).not.toBe(artist.memberId);
       expect(await db.query('SELECT role FROM workspace_member WHERE workspace_id = $1 AND member_id = $2',
@@ -65,6 +72,25 @@ describe('demo account shortcuts', () => {
       expect(proposer.path).toBe('/members/proposals/new');
       expect(await db.query('SELECT society_id FROM membership WHERE member_id = $1 AND status = $2',
         [proposer.memberId, 'verified'])).toEqual([{society_id: 'rosong'}]);
+
+      const operator = await launch('operator');
+      const otherOperator = await launch('operator', operator.cookie);
+      expect(operator.path).toBe('/members/demo/operator');
+      const review = routes['/api/demo/operator/review'];
+      const reviewUrl = 'http://localhost/api/demo/operator/review';
+      const queue = async (cookie: string) => review.GET(new Request(reviewUrl, {headers: {Cookie: cookie}}));
+      expect((await queue(artist.cookie)).status).toBe(403);
+      const first = (await (await queue(operator.cookie)).json()).items[0];
+      const update = (cookie: string) => review.PATCH(new Request(reviewUrl, {
+        method: 'PATCH',
+        headers: {'Content-Type': 'application/json', Cookie: cookie},
+        body: JSON.stringify({id: first.id, revision: first.revision, action: 'approve', summary: 'Rezumat verificat pentru demonstrație.'}),
+      }));
+      expect((await update(artist.cookie)).status).toBe(403);
+      expect((await update(operator.cookie)).status).toBe(200);
+      expect((await update(operator.cookie)).status).toBe(409);
+      expect((await (await queue(operator.cookie)).json()).items[0].status).toBe('approved');
+      expect((await (await queue(otherOperator.cookie)).json()).items[0]).toEqual(first);
     } finally {
       await db.close();
     }

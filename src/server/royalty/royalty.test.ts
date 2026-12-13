@@ -75,7 +75,7 @@ test('demo API reconciles CSV/PDF, diagnoses seven issue types, and scopes shari
   const pdfFile = new File([await pdf.arrayBuffer()], 'demo.pdf', {type: 'application/pdf'});
   const parsedPdf = await readImport(pdfFile, 'statement');
   expect(parsedPdf.review.errors).toEqual([]);
-  expect(parsedPdf.review.totalBani).toBe(912_000);
+  expect(parsedPdf.review.totalBani).toBe(1_295_500);
   expect(parsedPdf.synthetic).toBe(true);
 
   async function upload(actor: string, workspace: string, kind: string, file: File) {
@@ -132,14 +132,14 @@ test('demo API reconciles CSV/PDF, diagnoses seven issue types, and scopes shari
 
   expect((await connection.POST(request('/api/royalty/connection', 'POST', artist, {workspaceId: personalId}))).status).toBe(200);
   const before = await (await getDashboard(artist, personalId)).json() as MoneyData;
-  expect(before.usage).toHaveLength(2);
+  expect(before.usage).toHaveLength(6);
   expect(before.usage.every(row => row.labelBani === null)).toBe(true);
   expect(before.comparisons).toHaveLength(0);
   await confirm(artist, personalId, 'statement', new File([demoArtistStatement], 'nova.csv'));
   const after = await (await getDashboard(artist, personalId)).json() as MoneyData;
   expect(after.comparisons.find(row => row.workId === 'W02')?.expectedBani).toBe(592_800);
   const summary = await routes['/api/royalty/member-summary'].GET(request('/api/royalty/member-summary', 'GET', artist));
-  expect((await summary.json()).summary.receivedBani).toBe(167_000);
+  expect((await summary.json()).summary.receivedBani).toBe(236_875);
   expect((await imports.DELETE(request('/api/royalty/imports', 'DELETE', owner, {workspaceId, importId: statementId}))).status).toBe(200);
   const removed = await (await getDashboard(owner, workspaceId)).json() as MoneyData;
   expect(removed.statements).toEqual([]);
@@ -148,7 +148,7 @@ test('demo API reconciles CSV/PDF, diagnoses seven issue types, and scopes shari
 });
 
 test('rejects unreconciled statements and does not model missing money as zero', () => {
-  expect(parseImport(demoStatement.replace('9120.00', '9121.00'), 'statement').review.errors).not.toEqual([]);
+  expect(parseImport(demoStatement.replace('12955.00', '12956.00'), 'statement').review.errors).not.toEqual([]);
   expect(parseImport(demoStatement.replace('W01,,', '"W01,,'), 'statement').review.errors).not.toEqual([]);
 });
 
