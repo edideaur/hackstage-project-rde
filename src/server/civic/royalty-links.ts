@@ -12,7 +12,7 @@ export async function proposalsForIssueType(db: Database, types: IssueType[]) {
       AND p.status IN ('open','closed')
     LEFT JOIN public.agenda_item ai ON ai.id = f.agenda_item_id AND ai.status = 'approved'
     LEFT JOIN public.assembly a ON a.id = ai.assembly_id AND a.society_id = f.society_id AND a.status <> 'draft'
-    WHERE f.issue_type = ANY(ARRAY(SELECT jsonb_array_elements_text($1::jsonb)))
+    WHERE f.issue_type = ANY(ARRAY(SELECT jsonb_array_elements_text($1::text::jsonb)))
       AND (p.id IS NOT NULL OR a.id IS NOT NULL)
     ORDER BY f.id
   `, [JSON.stringify(types)]);

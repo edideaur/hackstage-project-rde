@@ -116,12 +116,12 @@ async function recompute(tx: QuerySession, workspace: Workspace) {
   await tx.query('DELETE FROM royalty.expectation WHERE workspace_id = $1', [id]);
   await tx.query(`
     INSERT INTO royalty.expectation (workspace_id,work_id,country,period,detail)
-    SELECT $1,d->>'workId',d->>'country',d->>'period',d FROM jsonb_array_elements($2::jsonb) d
+    SELECT $1,d->>'workId',d->>'country',d->>'period',d FROM jsonb_array_elements($2::text::jsonb) d
   `, [id, JSON.stringify(comparisons)]);
   await tx.query(`
     INSERT INTO royalty.issue (workspace_id,id,type,work_id,society_id,country,period,at_stake_bani,evidence)
     SELECT $1,id,type,"workId","societyId",country,period,"atStakeBani",evidence
-    FROM jsonb_to_recordset($2::jsonb) AS i(
+    FROM jsonb_to_recordset($2::text::jsonb) AS i(
       id text,type text,"workId" text,"societyId" text,country text,period text,"atStakeBani" bigint,evidence jsonb)
   `, [id, JSON.stringify(issues)]);
 }
@@ -130,7 +130,7 @@ async function insertWorks(tx: QuerySession, id: string, importId: string | null
   await tx.query(`
     INSERT INTO royalty.work (workspace_id,id,title,iswc,society_id,share,import_id)
     SELECT $1,id,title,iswc,"societyId",share,$2
-    FROM jsonb_to_recordset($3::jsonb) AS w(id text,title text,iswc text,"societyId" text,share numeric)
+    FROM jsonb_to_recordset($3::text::jsonb) AS w(id text,title text,iswc text,"societyId" text,share numeric)
   `, [id, importId, JSON.stringify(works)]);
 }
 
@@ -148,7 +148,7 @@ export async function saveReview(tx: QuerySession, workspace: Workspace, actor: 
   const importId = randomUUID();
   await tx.query(`
     INSERT INTO royalty.import_file(workspace_id,id,name,kind,checksum,status,review,synthetic)
-    VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8)
+    VALUES ($1,$2,$3,$4,$5,$6,$7::text::jsonb,$8)
   `, [id, importId, name.slice(0, 160), kind, parsed.checksum, parsed.review.errors.length ? 'failed' : 'review',
     JSON.stringify(parsed.review), parsed.synthetic]);
   await royaltyAudit(tx, actor, 'import.upload', importId);
@@ -179,7 +179,7 @@ export async function changeImport(tx: QuerySession, workspace: Workspace, actor
         INSERT INTO royalty.statement_line(workspace_id,import_id,row_number,work_ref,title,iswc,society_id,country,period,
           paid_bani,reported_share,source_quote)
         SELECT $1,$2,row,"workRef",title,iswc,"societyId",country,period,"paidBani","reportedShare","sourceQuote"
-        FROM jsonb_to_recordset($3::jsonb) AS s(row int,"workRef" text,title text,iswc text,"societyId" text,country text,
+        FROM jsonb_to_recordset($3::text::jsonb) AS s(row int,"workRef" text,title text,iswc text,"societyId" text,country text,
           period text,"paidBani" bigint,"reportedShare" numeric,"sourceQuote" text)
       `, [id, importId, JSON.stringify(entry.review.lines)]);
     }
@@ -196,19 +196,19 @@ export async function connectDemo(tx: QuerySession, workspace: Workspace, actor:
   const connection = demoConnection(kind);
   await tx.query(`
     INSERT INTO royalty.yt_connection (workspace_id, account, kind, capabilities, synthetic)
-    VALUES ($1, $2, $3, $4::jsonb, true) ON CONFLICT (workspace_id) DO NOTHING
+    VALUES ($1, $2, $3, $4::text::jsonb, true) ON CONFLICT (workspace_id) DO NOTHING
   `, [id, connection.account, connection.kind, JSON.stringify(connection.capabilities)]);
   const usage = demoUsageFor(kind);
   await tx.query(`
     INSERT INTO royalty.yt_usage_month (workspace_id,id,work_ref,month,country,views,label_bani,covered,conflict,ugc_views)
     SELECT $1,id,"workRef",month,country,views,"labelBani",covered,conflict,"ugcViews"
-    FROM jsonb_to_recordset($2::jsonb) AS u(id text,"workRef" text,month date,country text,views bigint,"labelBani" bigint,
+    FROM jsonb_to_recordset($2::text::jsonb) AS u(id text,"workRef" text,month date,country text,views bigint,"labelBani" bigint,
       covered boolean,conflict boolean,"ugcViews" bigint) ON CONFLICT DO NOTHING
   `, [id, JSON.stringify(usage)]);
   await tx.query(`
     INSERT INTO royalty.country_assumption (workspace_id,country,rate_bani_per_thousand,commission,lag_months,source,confidence)
     SELECT $1,country,rate,commission,"lagMonths",source,confidence
-    FROM jsonb_to_recordset($2::jsonb) AS a(country text,rate numeric,commission numeric,"lagMonths" int,source text,confidence text)
+    FROM jsonb_to_recordset($2::text::jsonb) AS a(country text,rate numeric,commission numeric,"lagMonths" int,source text,confidence text)
     ON CONFLICT DO NOTHING
   `, [id, JSON.stringify(demoAssumptions)]);
   await recompute(tx, workspace);
