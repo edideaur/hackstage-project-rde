@@ -26,6 +26,7 @@ import {proxyDeliveryRoutes} from './src/server/proxy-delivery';
 import {proxyPdfRoutes} from './src/server/proxy-pdf-api';
 import {publicApiRoutes} from './src/server/public-api';
 import {pushApiRoutes} from './src/server/push-api';
+import {createRadioApiRoutes} from './src/server/radio/api';
 import {reportApiRoutes} from './src/server/report-api';
 import {createSecurity, securityWarnings} from './src/server/security';
 import {startRetentionSweep} from './src/server/retention';
@@ -34,6 +35,7 @@ import {royaltyAvailable} from './src/server/royalty/db';
 import {seedRoyaltyCivicDemo} from './src/server/royalty/demo';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
 import {submissionPackApiRoutes} from './src/server/submission-pack-api';
+import {radioPath} from './src/shared/radio';
 
 const hostname = Bun.env.HOST ?? '127.0.0.1';
 const development = Bun.env.NODE_ENV === 'development';
@@ -138,6 +140,7 @@ const server = Bun.serve(security.serveOptions({
   error: error => handleServerError(error),
   routes: {
     '/': index,
+    [radioPath]: index,
     [membersPath]: index,
     [adminPath]: index,
     [`${adminPath}/*`]: index,
@@ -167,6 +170,7 @@ const server = Bun.serve(security.serveOptions({
     ...proxyDeliveryRoutes,
     ...esignApiRoutes,
     ...publicApiRoutes,
+    ...createRadioApiRoutes(),
     ...reportApiRoutes,
     ...askApiRoutes,
     ...earningsApiRoutes,

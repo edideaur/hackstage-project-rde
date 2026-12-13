@@ -21,6 +21,8 @@ import ProxyConfirmPage from './src/app/proxy/confirm';
 import QuorumLanding from './src/app/quorum/landing';
 import {getQuorumWorkspace, isAdminPath, isMemberPath, proxyConfirmPath} from './src/app/quorum/navigation';
 import QuorumWorkspacePage from './src/app/quorum/page';
+import RadioPage from './src/app/radio/page';
+import {radioPath} from './src/shared/radio';
 
 const themeMode = themeModes[defaultThemeSlug];
 const catalogs = {'ro-RO': roRO};
@@ -48,6 +50,8 @@ function AppRoutes() {
     page = <LoginCard key={destination} destination={destination} isGalleryLogin={isGalleryLogin} />;
   } else if (pathname === '/') {
     page = <QuorumLanding />;
+  } else if (pathname === radioPath) {
+    page = <RadioPage />;
   } else if (pathname === proxyConfirmPath) {
     page = <ProxyConfirmPage />;
   } else if (isAdminPath(pathname)) {

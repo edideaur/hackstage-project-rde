@@ -47,6 +47,7 @@ jobs:
           RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
           DEPLOY_API_KEY: ${{ secrets.DEPLOY_API_KEY }}
           DEPLOY_SSH_KNOWN_HOSTS: ${{ vars.DEPLOY_SSH_KNOWN_HOSTS }}
+          RADIO_PROXY: ${{ secrets.RADIO_PROXY }}
           TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_ID }}
           TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CLOUDFLARE_ACCESS_CLIENT_SECRET }}
         run: |
@@ -64,7 +65,12 @@ jobs:
           trap 'rm -rf -- "$ssh_dir"' EXIT
           printf '%s\n' "$DEPLOY_API_KEY" > "$ssh_dir/key"
           printf '%s\n' "$DEPLOY_SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
-          unset DEPLOY_API_KEY GH_TOKEN
+          if [[ -n ${RADIO_PROXY:-} ]]; then
+            [[ "$RADIO_PROXY" != *$'\n'* && "$RADIO_PROXY" != *$'\r'* ]]
+            printf 'RADIO_PROXY=%s\n' "$RADIO_PROXY" > "$ssh_dir/radio.env"
+            tar --append --file "$RUNNER_TEMP/quorum-release/quorum-release.tar" -C "$ssh_dir" radio.env
+          fi
+          unset DEPLOY_API_KEY GH_TOKEN RADIO_PROXY
 
           remote_command=$(cat <<'EOF'
           set -eu

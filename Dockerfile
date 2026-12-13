@@ -15,18 +15,22 @@
 # only under /var/lib/quorum (a volume) and /tmp (tmpfs), so the root filesystem
 # can be mounted read-only.
 
-FROM oven/bun:1.4.5-alpine AS deps
+FROM docker.io/oven/bun:1.4.5-alpine AS deps
 
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 
-FROM oven/bun:1.4.5-alpine AS runtime
+FROM docker.io/oven/bun:1.4.5-alpine AS runtime
 
 # ca-certificates is needed for outbound HTTPS (Sentry, Resend, an LLM endpoint).
 # The fixed UID/GID makes volume ownership predictable on the host.
 RUN apk upgrade --no-cache \
-  && apk add --no-cache ca-certificates \
+  && apk add --no-cache ca-certificates ffmpeg python3 \
+  && apk add --no-cache --virtual .radio-build py3-pip \
+  && python3 -m venv --without-pip /opt/quorum-radio \
+  && python3 -m pip --python /opt/quorum-radio/bin/python install --no-cache-dir --only-binary=:all: shazamio==0.9.0 \
+  && apk del .radio-build \
   && addgroup -S -g 10001 quorum \
   && adduser -S -D -H -u 10001 -G quorum -h /app -s /sbin/nologin quorum \
   && mkdir -p /var/lib/quorum \
@@ -46,6 +50,7 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
     HOME=/tmp \
+    RADIO_PYTHON=/opt/quorum-radio/bin/python \
     PGLITE_DATA_DIR=/var/lib/quorum/pglite \
     PROOF_STORAGE_DIR=/var/lib/quorum/proofs
 

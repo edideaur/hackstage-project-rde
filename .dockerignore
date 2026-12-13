@@ -6,6 +6,7 @@ dist
 .env
 .env.*
 .env.example
+.radio.env
 deploy/*.env
 deploy/*.env.example
 data/quorum-db
@@ -22,3 +23,4 @@ quorum-auth.sqlite*
 coverage
 *.log
 .DS_Store
+radio-test/

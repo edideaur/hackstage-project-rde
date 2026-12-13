@@ -89,6 +89,10 @@ if [[ -f $state ]]; then
 fi
 
 mkdir -p "$root/deploy" "$root/releases/$revision"
+if [[ -f "$stage/radio.env" ]]; then
+  install -m 600 "$stage/radio.env" "$stage/radio.env.install"
+  mv -f -- "$stage/radio.env.install" "$root/.radio.env"
+fi
 install -m 600 "$stage/docker-compose.yml" "$root/releases/$revision/docker-compose.yml"
 install -m 600 "$stage/deploy/postgres-init.sql" "$root/releases/$revision/postgres-init.sql"
 docker image inspect "quorum:$revision" > /dev/null
