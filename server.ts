@@ -30,6 +30,7 @@ import {reportApiRoutes} from './src/server/report-api';
 import {createSecurity, securityWarnings} from './src/server/security';
 import {startRetentionSweep} from './src/server/retention';
 import {createRoyaltyRoutes, originIssueType} from './src/server/royalty/api';
+import {royaltyAvailable} from './src/server/royalty/db';
 import {seedRoyaltyCivicDemo} from './src/server/royalty/demo';
 import {injectShareMeta, shareMetaForPath} from './src/server/share-meta';
 import {submissionPackApiRoutes} from './src/server/submission-pack-api';
@@ -148,7 +149,8 @@ const server = Bun.serve(security.serveOptions({
     '/api/health': {GET: () => Response.json({status: 'ok', database: database.driver, demo: demoStatus()})},
     ...memberApiRoutes,
     ...memberMembershipProofRoutes,
-    ...createDemoRoutes(isLocalDemo(hostname, development), royaltyDemo || isDemoMode()),
+    ...createDemoRoutes(isLocalDemo(hostname, development), royaltyDemo || isDemoMode(),
+      royaltyDemo && royaltyAvailable(database) ? database : undefined),
     ...createProposerRoutes((memberId, value, societyId) => originIssueType(database, memberId, value, societyId)),
     ...createRoyaltyRoutes({
       db: database,

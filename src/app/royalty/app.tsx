@@ -13,7 +13,7 @@ import {memberPaths} from '../members/navigation';
 import {useMemberSession} from '../members/session';
 import {MemberPage} from '../members/ui';
 import {IssueList, SongDetail, Songs, Sources} from './catalogue';
-import {royaltyRequest} from './data';
+import {royaltyRequest, workspacePreferenceKey} from './data';
 import {MoneyOverview} from './overview';
 import {MoneySettings} from './settings';
 
@@ -39,7 +39,7 @@ function WorkspaceArea({memberId, view, songId}: {memberId: string; view: View; 
   const navigate = useNavigate();
   const {search} = useLocation();
   const personalRequested = new URLSearchParams(search).get('context') === 'personal';
-  const storageKey = `quorum_workspace:${memberId}`;
+  const storageKey = workspacePreferenceKey(memberId);
   const [inventory, setInventory] = useState<Workspaces>();
   const [workspaceId, setWorkspaceId] = useState<string>(() => sessionStorage.getItem(storageKey) ?? '');
   const [data, setData] = useState<MoneyData>();
@@ -115,7 +115,8 @@ function WorkspaceArea({memberId, view, songId}: {memberId: string; view: View; 
     actions={inventory && <HStack gap={2} vAlign="center" wrap="wrap" aria-label={copy.t('money.workspace')}>
       <Selector label={copy.t('money.workspace')} isLabelHidden value={workspaceId || undefined}
         options={inventory.workspaces.map(workspace => ({value: workspace.id,
-          label: workspace.kind === 'artist_self' ? copy.t('money.personal') : workspace.name}))}
+          label: workspace.kind === 'artist_self' ? copy.t('money.personal')
+            : `${workspace.name} · ${copy.t(workspace.role === 'owner' ? 'money.ownerRole' : 'money.analystRole')}`}))}
         onChange={id => { if (id) choose(id); }} />
       {view !== 'settings' && <Button label={copy.t('money.openSettings')} href={memberPaths.moneySettings} />}
       <Button label={copy.t('money.create')} variant="ghost" aria-expanded={showCreate} onClick={() => setShowCreate(!showCreate)} />

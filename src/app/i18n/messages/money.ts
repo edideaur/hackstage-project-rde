@@ -1,5 +1,7 @@
 export const moneyRo = {
   'money.title': 'Bani',
+  'money.preview': 'Demonstrație pentru vizitatori',
+  'money.previewDescription': 'Explorează în mod demonstrativ datele Lumen Records: vizualizări, extrase și problemele de repartizare. Poți deschide orice piesă și verifica sursele fără cont.',
   'money.retry': 'Încearcă din nou',
   'money.songs': 'Piese',
   'money.issues': 'Probleme',
@@ -9,6 +11,8 @@ export const moneyRo = {
   'money.description': 'Cât ar fi putut genera piesele tale în străinătate și cât apare în extrasele societății.',
   'money.workspace': 'Spațiu de lucru',
   'money.personal': 'Personal',
+  'money.ownerRole': 'Proprietar',
+  'money.analystRole': 'Analist',
   'money.create': 'Creează un spațiu de lucru',
   'money.name': 'Numele spațiului',
   'money.kind': 'Tipul spațiului',
@@ -116,6 +120,8 @@ export const moneyRo = {
 
 export const moneyEn: Record<keyof typeof moneyRo, string> = {
   'money.title': 'Money',
+  'money.preview': 'Guest demo',
+  'money.previewDescription': 'Explore sample data for Lumen Records: views, statements and royalty issues. Open any song and inspect the sources without an account.',
   'money.retry': 'Try again',
   'money.songs': 'Songs',
   'money.issues': 'Issues',
@@ -125,6 +131,8 @@ export const moneyEn: Record<keyof typeof moneyRo, string> = {
   'money.description': 'What your songs may have earned abroad and what appears on your society statements.',
   'money.workspace': 'Workspace',
   'money.personal': 'Personal',
+  'money.ownerRole': 'Owner',
+  'money.analystRole': 'Analyst',
   'money.create': 'Create a workspace',
   'money.name': 'Workspace name',
   'money.kind': 'Workspace type',

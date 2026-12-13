@@ -11,6 +11,7 @@ import {useEffect, useState} from 'react';
 import {useNavigate} from 'react-router';
 import {privacyPath} from '../../quorum/navigation';
 import {useCopy} from '../../i18n/provider';
+import {openDemoPersona} from '../../royalty/data';
 import {MembershipStatus} from '../membership-proof';
 import {memberPaths} from '../navigation';
 import {useMemberSession} from '../session';
@@ -39,7 +40,7 @@ export default function JoinPage() {
   const [confirmation, setConfirmation] = useState('');
   const [deleteError, setDeleteError] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
-  const [demo, setDemo] = useState<{enabled: boolean; member: {name: string; societies: string[]}} | null>(null);
+  const [demo, setDemo] = useState<{enabled: boolean; hasPersonas?: boolean; member: {name: string; societies: string[]}} | null>(null);
   const confirmWord = copy.t('join.confirmWord');
 
   useEffect(() => {
@@ -60,6 +61,10 @@ export default function JoinPage() {
     setError('');
     setIsBusy(true);
     try {
+      if (demo.hasPersonas) {
+        await openDemoPersona('member', copy.language);
+        return;
+      }
       await startSession({
         name: demo.member.name,
         consent: true,

@@ -37,8 +37,9 @@ function overviewTotals(rows: Comparison[], statements: StatementSource[]): Head
     ? statements.reduce((total, line) => total + line.paidBani, 0) : null};
 }
 
-export function MoneyOverview({data}: {data: MoneyData}) {
+export function MoneyOverview({data, guest = false}: {data: MoneyData; guest?: boolean}) {
   const copy = useCopy();
+  const sourcesHref = guest ? `${memberPaths.moneyDemo}/sources` : memberPaths.moneySources;
   const [selectedYear, setSelectedYear] = useState<string>();
   const yearOf = (period: string) => period.slice(0, 4);
   const years = [...new Set([...data.comparisons, ...data.statements.filter(row => row.country !== 'RO')]
@@ -70,7 +71,7 @@ export function MoneyOverview({data}: {data: MoneyData}) {
               {label: copy.t('money.received'), value: amount(copy, figures.receivedBani)},
               {label: copy.t('money.stake'), value: amount(copy, figures.atStakeBani)},
             ]} />
-            <Link href={memberPaths.moneySources}>{copy.t('money.evidence')}</Link>
+            <Link href={sourcesHref}>{copy.t('money.evidence')}</Link>
           </VStack>
         </Card>
       </VStack>
@@ -79,20 +80,21 @@ export function MoneyOverview({data}: {data: MoneyData}) {
         : !rows.length && !statements.length ? copy.t('money.noData') : copy.t('money.amountHint')}</Text>
 
       <Grid columns={{minWidth: 320, max: 2, repeat: 'fit'}} gap={4}>
-        {countries.length > 0 && <Breakdown title={copy.t('money.countries')} rows={countries.map(country => ({
+        {countries.length > 0 && <Breakdown sourcesHref={sourcesHref} title={copy.t('money.countries')} rows={countries.map(country => ({
           id: country ?? '-', label: countryName(copy, country),
           ...overviewTotals(rows.filter(row => row.country === country), statements.filter(row => row.country === country)),
         }))} />}
-        {societies.length > 0 && <Breakdown title={copy.t('money.societies')} rows={societies.map(id => ({
+        {societies.length > 0 && <Breakdown sourcesHref={sourcesHref} title={copy.t('money.societies')} rows={societies.map(id => ({
           id, label: societyName(id), ...overviewTotals(rows.filter(row => row.societyId === id), statements.filter(row => row.societyId === id)),
         }))} />}
       </Grid>
       <Divider />
       {top.length > 0 && <VStack gap={3}>
-        <SectionHeading title={copy.t('money.top')} action={<Button label={copy.t('money.allSongs')} href={memberPaths.songs} />} />
+        <SectionHeading title={copy.t('money.top')}
+          action={<Button label={copy.t('money.allSongs')} href={guest ? '#demo-songs' : memberPaths.songs} />} />
         <List hasDividers>
           {top.map(work => <ListItem key={work.id}
-            label={<Link href={songPath(work.id)} weight="semibold">{work.id} · {work.title}</Link>}
+            label={<Link href={guest ? `${memberPaths.moneyDemo}/songs/${work.id}` : songPath(work.id)} weight="semibold">{work.id} · {work.title}</Link>}
             endContent={<Text weight="semibold">{amount(copy, work.atStakeBani)}</Text>} />)}
         </List>
       </VStack>}
@@ -106,12 +108,12 @@ export function MoneyOverview({data}: {data: MoneyData}) {
   );
 }
 
-function Breakdown({title, rows}: {title: string; rows: Array<Headline & {id: string; label: string}>}) {
+function Breakdown({title, rows, sourcesHref}: {title: string; rows: Array<Headline & {id: string; label: string}>; sourcesHref: string}) {
   const copy = useCopy();
   return <VStack gap={3}>
     <Heading level={2}>{title}</Heading>
     <Table data={rows} idKey="id" density="compact" columns={[
-      {key: 'label', header: title, renderCell: row => <Link href={memberPaths.moneySources}>{row.label}</Link>},
+      {key: 'label', header: title, renderCell: row => <Link href={sourcesHref}>{row.label}</Link>},
       {key: 'expectedBani', header: copy.t('money.foreignEstimate'), renderCell: row => amount(copy, row.expectedBani)},
       {key: 'receivedBani', header: copy.t('money.received'), renderCell: row => amount(copy, row.receivedBani)},
     ]} />

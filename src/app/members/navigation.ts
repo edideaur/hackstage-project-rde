@@ -19,6 +19,7 @@ export const memberPaths = {
   issues: `${membersPath}/issues`,
   moneySettings: `${membersPath}/money/settings`,
   moneySources: `${membersPath}/money/sources`,
+  moneyDemo: `${membersPath}/demo`,
   societies: societiesPath,
   assemblies: assembliesPath,
   proposals: proposalsPath,
@@ -49,6 +50,7 @@ export type MemberPage =
   | {page: 'issues'}
   | {page: 'moneySettings'}
   | {page: 'moneySources'}
+  | {page: 'moneyDemo'; songId?: string; sources?: boolean}
   | {page: 'societies'}
   | {page: 'assemblies'}
   | {page: 'assembly'; id: string}
@@ -74,6 +76,9 @@ export function matchMemberRoute(pathname: string): MemberPage {
   if (path === memberPaths.issues) return {page: 'issues'};
   if (path === memberPaths.moneySettings) return {page: 'moneySettings'};
   if (path === memberPaths.moneySources) return {page: 'moneySources'};
+  if (path === memberPaths.moneyDemo || path === `${memberPaths.moneyDemo}/sources`) {
+    return {page: 'moneyDemo', sources: path.endsWith('/sources')};
+  }
   if (path === memberPaths.societies) return {page: 'societies'};
   if (path === memberPaths.assemblies) return {page: 'assemblies'};
   if (path === memberPaths.proposals) return {page: 'proposals'};
@@ -89,6 +94,8 @@ export function matchMemberRoute(pathname: string): MemberPage {
 
   const song = path.match(/^\/members\/songs\/([A-Za-z0-9][A-Za-z0-9_.-]{0,79})$/);
   if (song) return {page: 'song', id: song[1]};
+  const sampleSong = path.match(/^\/members\/demo\/songs\/([A-Za-z0-9][A-Za-z0-9_.-]{0,79})$/);
+  if (sampleSong) return {page: 'moneyDemo', songId: sampleSong[1]};
 
   const assembly = path.match(/^\/members\/assemblies\/([^/]+)$/);
   if (assembly) return {page: 'assembly', id: decodeURIComponent(assembly[1])};

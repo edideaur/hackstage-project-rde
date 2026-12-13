@@ -215,6 +215,7 @@ export const csrfExemptPaths = ['/api/email/webhook'] as const;
 // Keep this table in sync with docs/security.md.
 export const rateRules: readonly RateRule[] = [
   {name: 'member-session', methods: ['POST'], path: '/api/member/session', scope: 'ip', limit: 30, windowMs: 10 * minute},
+  {name: 'demo-session', methods: ['POST'], path: '/api/demo/start', scope: 'ip', limit: 30, windowMs: 10 * minute},
   {name: 'ask-session', methods: ['POST'], path: '/api/ask', scope: 'session', limit: 40, windowMs: 10 * minute},
   {name: 'ask-ip', methods: ['POST'], path: '/api/ask', scope: 'ip', limit: 300, windowMs: 10 * minute},
   {name: 'backing-session', methods: ['PUT', 'DELETE'], path: '/api/member/backing', scope: 'session', limit: 60, windowMs: minute},

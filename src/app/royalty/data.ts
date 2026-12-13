@@ -1,4 +1,21 @@
+import type {DemoLaunch, DemoPersona} from '../../shared/demo-personas';
 import {ApiError} from '../i18n/api-error';
+
+export const workspacePreferenceKey = (memberId: string) => `quorum_workspace:${memberId}`;
+
+export async function openDemoPersona(persona: DemoPersona, language?: string) {
+  const response = await fetch('/api/demo/start', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json', ...(language ? {'Accept-Language': language} : {})},
+    body: JSON.stringify({persona}),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new ApiError(data?.message ?? '', response.status);
+  const launch = data as DemoLaunch;
+  try { sessionStorage.setItem(workspacePreferenceKey(launch.memberId), launch.workspaceId); } catch { /* Optional preference. */ }
+  window.location.assign(launch.path);
+}
 
 const root = '/api/royalty';
 export async function royaltyRequest<T>(path: string, method = 'GET', body?: unknown, signal?: AbortSignal): Promise<T> {

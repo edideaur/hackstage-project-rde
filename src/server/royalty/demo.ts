@@ -55,6 +55,12 @@ export const demoAssumptions: Assumption[] = [
 
 export const demoAsOf = new Date('2026-12-12T00:00:00Z');
 
+export function demoUsageFor(kind: WorkspaceKind) {
+  if (kind === 'label') return demoUsage;
+  const rows = kind === 'artist_self' ? demoUsage.slice(0, 2) : demoUsage;
+  return rows.map(row => ({...row, labelBani: null}));
+}
+
 export function demoConnection(kind: WorkspaceKind): Connection {
   if (kind === 'artist_self') {
     return {account: 'artist@novalune.example', kind: 'channel',

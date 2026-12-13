@@ -15,7 +15,7 @@ import {MetaRow} from '../members/ui';
 import {royaltyRequest} from './data';
 import {amount, countryName, societyName, songPath} from './overview';
 
-export function Songs({data}: {data: MoneyData}) {
+export function Songs({data, guest = false}: {data: MoneyData; guest?: boolean}) {
   const copy = useCopy();
   const {works, comparisons, sharedWorks} = data;
   const songs = works.map(work => {
@@ -24,7 +24,8 @@ export function Songs({data}: {data: MoneyData}) {
   });
   return <VStack gap={6} width="100%">
     {songs.length === 0 ? <Text>{copy.t('money.noSongs')}</Text> : <Table data={songs} idKey="id" density="compact" hasHover columns={[
-      {key: 'title', header: copy.t('money.work'), renderCell: song => <Link href={songPath(song.id)}>{song.id} · {song.title}</Link>},
+      {key: 'title', header: copy.t('money.work'), renderCell: song =>
+        <Link href={guest ? `${memberPaths.moneyDemo}/songs/${song.id}` : songPath(song.id)}>{song.id} · {song.title}</Link>},
       {key: 'views', header: copy.t('money.views'), renderCell: song => copy.number(song.views)},
       ...(data.workspace.kind === 'artist_self' ? [] : [{
         key: 'labelBani' as const, header: copy.t('money.labelRevenue'),
@@ -48,7 +49,7 @@ export function Songs({data}: {data: MoneyData}) {
   </VStack>;
 }
 
-export function SongDetail({data, id}: {data: MoneyData; id: string}) {
+export function SongDetail({data, id, guest = false}: {data: MoneyData; id: string; guest?: boolean}) {
   const copy = useCopy();
   const work = data.works.find(entry => entry.id === id);
   if (!work) return <Text>{copy.t('error.notFound')}</Text>;
@@ -63,7 +64,7 @@ export function SongDetail({data, id}: {data: MoneyData; id: string}) {
       <Heading level={2}>{copy.t('money.quarters')}</Heading>
       <Comparisons rows={rows} />
     </VStack>
-    <IssueList data={data} workId={id} />
+    <IssueList data={data} workId={id} guest={guest} />
   </VStack>;
 }
 
@@ -151,18 +152,18 @@ export function Sources({data}: {data: MoneyData}) {
   </VStack>;
 }
 
-export function IssueList({data, workId}: {data: MoneyData; workId?: string}) {
+export function IssueList({data, workId, guest = false}: {data: MoneyData; workId?: string; guest?: boolean}) {
   const copy = useCopy();
   const issues = workId ? data.issues.filter(issue => issue.workId === workId) : data.issues;
   return <VStack gap={3} width="100%">
     {workId && <Heading level={2}>{copy.t('money.issues')}</Heading>}
     {!issues.length ? <Text color="secondary">{copy.t('money.noIssues')}</Text> : workId
-      ? issues.map(issue => <Card key={issue.id} width="100%" padding={5}><IssueDetail data={data} issue={issue} /></Card>)
+      ? issues.map(issue => <Card key={issue.id} width="100%" padding={5}><IssueDetail data={data} issue={issue} guest={guest} /></Card>)
       : <List hasDividers>{issues.map(issue => <ListItem key={issue.id} label={<IssueDetail data={data} issue={issue} />} />)}</List>}
   </VStack>;
 }
 
-function IssueDetail({data, issue}: {data: MoneyData; issue: Issue}) {
+function IssueDetail({data, issue, guest = false}: {data: MoneyData; issue: Issue; guest?: boolean}) {
   const copy = useCopy();
   const navigate = useNavigate();
   const [draft, setDraft] = useState('');
@@ -184,12 +185,12 @@ function IssueDetail({data, issue}: {data: MoneyData; issue: Issue}) {
     <VStack gap={1} width="100%">
       <Heading level={3}>{copy.t(`money.issue.${issue.type}`)}</Heading>
       <Text color="secondary">{countryName(copy, issue.country)} · {issue.period} · {societyName(issue.societyId)}</Text>
-      {issue.evidence.work && <Link href={songPath(issue.evidence.work.id)}>{issue.evidence.work.id} · {issue.evidence.work.title}</Link>}
+      {issue.evidence.work && !guest && <Link href={songPath(issue.evidence.work.id)}>{issue.evidence.work.id} · {issue.evidence.work.title}</Link>}
       {issue.atStakeBani !== null && <Text weight="semibold">{copy.t('money.stake')} · {amount(copy, issue.atStakeBani)}</Text>}
     </VStack>
     <Text as="p">{copy.t(`money.fix.${issue.type}`)}</Text>
     <SourceRows evidence={issue.evidence} />
-    <Button label={copy.t('money.claim')} onClick={() => void getDraft()} isDisabled={busy} />
+    {!guest && <Button label={copy.t('money.claim')} onClick={() => void getDraft()} isDisabled={busy} />}
     {error && <Text role="alert">{error}</Text>}
     {draft && <VStack gap={2} width="100%">
       <TextArea label={copy.t('money.draft')} description={copy.t('money.draftOnly')} value={draft} onChange={setDraft} width="100%" />
@@ -198,7 +199,7 @@ function IssueDetail({data, issue}: {data: MoneyData; issue: Issue}) {
       }} />
       {notice && <Text role="status">{notice}</Text>}
     </VStack>}
-    <VStack gap={2} hAlign="start">
+    {!guest && <VStack gap={2} hAlign="start">
       {links.length > 0 && <Text weight="semibold">{copy.t('money.fix')}</Text>}
       {links.map(({proposalId, assemblyId, agendaItemId, explanation}) => <VStack key={`${proposalId}:${agendaItemId}`} gap={1}>
         <Text color="secondary">{explanation}</Text>
@@ -208,6 +209,6 @@ function IssueDetail({data, issue}: {data: MoneyData; issue: Issue}) {
       <Button label={copy.t('money.startProposal')} variant="ghost" onClick={() => void navigate(memberPaths.proposalNew, {
         state: {originIssue: issueRef, societyId: issue.societyId},
       })} />
-    </VStack>
+    </VStack>}
   </VStack>;
 }

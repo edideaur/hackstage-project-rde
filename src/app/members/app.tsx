@@ -14,6 +14,7 @@ import type {MessageKey} from '../i18n/messages/ro';
 import {labelsPath, privacyPath} from '../quorum/navigation';
 import {isNavigationSelected, matchMemberRoute, memberNavigation, memberPaths, moneyNavigation, type MemberPage} from './navigation';
 import MoneyApp from '../royalty/app';
+import GuestMoneyPreview from '../royalty/guest';
 import AssemblyDetailPage from './pages/assembly';
 import AssembliesPage from './pages/assemblies';
 import CookiesPage from './pages/cookies';
@@ -41,6 +42,7 @@ const titleKeys: Record<MemberPage['page'], MessageKey> = {
   issues: 'money.issues',
   moneySettings: 'money.settings',
   moneySources: 'money.sources',
+  moneyDemo: 'money.preview',
   societies: 'app.titleSocieties',
   assemblies: 'app.titleAssemblies',
   assembly: 'app.titleAssembly',
@@ -116,6 +118,9 @@ function MembersShellContent({pathname}: {pathname: string}) {
     case 'moneySettings':
     case 'moneySources':
       page = <MoneyApp view={route.page === 'moneySettings' ? 'settings' : 'sources'} />;
+      break;
+    case 'moneyDemo':
+      page = <GuestMoneyPreview songId={route.songId} sources={route.sources} />;
       break;
     case 'societies':
       page = <SocietiesPage />;

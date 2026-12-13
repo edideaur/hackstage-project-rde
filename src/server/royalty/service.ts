@@ -3,7 +3,7 @@ import {totals, type Assumption, type Comparison, type Connection, type ImportSu
   type MoneyData, type StatementSource, type Usage, type Work, type Workspace, type WorkspaceKind} from '../../shared/royalty';
 import type {Database, QuerySession} from '../db';
 import {inWorkspaceSession, royaltyAudit} from './db';
-import {demoAsOf, demoAssumptions, demoConnection, demoUsage} from './demo';
+import {demoAsOf, demoAssumptions, demoConnection, demoUsageFor} from './demo';
 import {computeRoyalties} from './engine';
 import type {readImport} from './imports';
 
@@ -198,7 +198,7 @@ export async function connectDemo(tx: QuerySession, workspace: Workspace, actor:
     INSERT INTO royalty.yt_connection (workspace_id, account, kind, capabilities, synthetic)
     VALUES ($1, $2, $3, $4::jsonb, true) ON CONFLICT (workspace_id) DO NOTHING
   `, [id, connection.account, connection.kind, JSON.stringify(connection.capabilities)]);
-  const usage = kind === 'artist_self' ? demoUsage.slice(0, 2).map(row => ({...row, labelBani: null})) : demoUsage;
+  const usage = demoUsageFor(kind);
   await tx.query(`
     INSERT INTO royalty.yt_usage_month (workspace_id,id,work_ref,month,country,views,label_bani,covered,conflict,ugc_views)
     SELECT $1,id,"workRef",month,country,views,"labelBani",covered,conflict,"ugcViews"
