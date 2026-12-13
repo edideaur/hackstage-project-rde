@@ -13,6 +13,7 @@ const statuses = {
   matched: {title: 'Song identified', dot: 'success'},
   no_match: {title: 'No song identified', dot: 'neutral'},
   rate_limited: {title: 'Shazam rate limit reached', dot: 'warning'},
+  proxy_unconfigured: {title: 'Recognition proxy is not configured', dot: 'warning'},
   unavailable: {title: 'Song recognition unavailable', dot: 'warning'},
 } as const;
 const timeFormat = new Intl.DateTimeFormat('en-GB', {timeStyle: 'medium', timeZone: 'Europe/London'});

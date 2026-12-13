@@ -32,7 +32,7 @@ jobs:
             | sha256sum --check
           chmod 755 "$cloudflared"
 
-      - name: Download the scanned release
+      - name: Download the release image
         uses: actions/download-artifact@v4
         with:
           name: quorum-release

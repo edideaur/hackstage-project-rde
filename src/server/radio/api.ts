@@ -5,19 +5,22 @@ import recognizeSource from './recognize.py' with {type: 'text'};
 const idleAfterMs = radioCheckIntervalMs * 3;
 const waiting: RadioSnapshot = {status: 'waiting', track: null, checkedAt: null};
 const unavailable: RadioResult = {status: 'unavailable', track: null};
+const proxyUrl = Bun.env.RADIO_PROXY?.trim();
+const transport = proxyUrl ? 'http-proxy' : Bun.env.NODE_ENV === 'production' ? 'unconfigured' : 'direct';
 
 function trackText(value: unknown) {
   return typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 250) : '';
 }
 
 async function recognize(): Promise<RadioResult> {
+  if (transport === 'unconfigured') return {status: 'proxy_unconfigured', track: null};
   const process = Bun.spawn([Bun.env.RADIO_PYTHON || 'python3', '-c', recognizeSource], {
     env: {
       PATH: Bun.env.PATH,
       HOME: Bun.env.HOME,
       PYTHONPATH: Bun.env.PYTHONPATH,
       SSL_CERT_FILE: Bun.env.SSL_CERT_FILE,
-      RADIO_PROXY: Bun.env.RADIO_PROXY,
+      RADIO_PROXY: proxyUrl,
     },
     stdout: 'pipe',
     stderr: 'ignore',
@@ -70,7 +73,7 @@ export function createRadioApiRoutes(sample: () => Promise<RadioResult> = recogn
           interval.unref();
           void check();
         }
-        return Response.json(latest, {headers: {'Cache-Control': 'no-store'}});
+        return Response.json(latest, {headers: {'Cache-Control': 'no-store', 'X-Radio-Transport': transport}});
       },
     },
   };

@@ -10,6 +10,7 @@ import {TopNav, TopNavHeading, TopNavItem} from '@astryxdesign/core/TopNav';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
 import {signInPath} from '../../../gallery-navigation';
 import {useRouteViewport} from '../../../gallery-route-viewport';
+import {radioPath} from '../../shared/radio';
 import {usePageEntrance} from '../use-page-entrance';
 import {InteractiveLogo} from './interactive-logo';
 import {QuorumLogo} from './logo';
@@ -85,6 +86,7 @@ export default function QuorumLanding() {
               <Button label="Deschide studioul" variant="primary" size="lg" href={labelsPath} width={compact ? '100%' : undefined}
                 endContent={<Icon className="quorum-arrow" icon="arrowUp" size="sm" style={{rotate: '90deg'}} />} />
               <Button label="Spațiul artiștilor" size="lg" href={membersPath} width={compact ? '100%' : undefined} />
+              <Button label="Detectare radio live" size="lg" href={radioPath} width={compact ? '100%' : undefined} />
             </HStack>
           </VStack>
           <Grid data-entrance-group="" columns={{minWidth: 340, max: 2, repeat: 'fit'}} gap={5} width="100%" maxWidth={1040}>
